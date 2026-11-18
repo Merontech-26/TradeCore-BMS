@@ -174,5 +174,6 @@
         "Zinazoisha",
         "zipo",
         "zote"
-    ]
+    ],
+    "python.terminal.useEnvFile": true
 }

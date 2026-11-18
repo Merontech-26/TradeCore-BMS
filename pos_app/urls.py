@@ -13,6 +13,7 @@ urlpatterns = [
     
     # --- WAFANYAKAZI ---
     path('wafanyakazi/', views.wafanyakazi_view, name='wafanyakazi'),
+    path('wafanyakazi/<int:user_id>/edit/', views.hariri_mfanyakazi, name='hariri_mfanyakazi'),
     path('sajili-mfanyakazi/', views.sajili_mfanyakazi, name='sajili_mfanyakazi'),
     path('badili-hali/<int:user_id>/', views.badili_hali_mfanyakazi, name='badili_hali_mfanyakazi'),
     path('futa-mfanyakazi/<int:user_id>/', views.futa_mfanyakazi, name='futa_mfanyakazi'),
@@ -20,6 +21,7 @@ urlpatterns = [
     # --- KURASA NYINGINEZO ---
     path('wateja/', views.wateja_view, name='wateja'),
     path('wateja/<int:customer_id>/edit/', views.edit_mteja, name='edit_mteja'),
+    path('wateja/<int:customer_id>/invoices/<str:invoice_number>/payments/', views.record_invoice_payment, name='record_invoice_payment'),
     path('wateja/import/', views.import_customers, name='import_customers'),
     path('mauzo/', views.mauzo_view, name='mauzo'),
     path('receipt/<int:sale_id>/', views.receipt_view, name='receipt'),
@@ -58,6 +60,10 @@ urlpatterns = [
     path('upload_profile_picture/', views.upload_profile_picture, name='upload_profile_picture'),
     path('delete_profile_picture/', views.delete_profile_picture, name='delete_profile_picture'),
     path('api/user/preferences/', views.user_preferences_api, name='user_preferences_api'),
+    path('api/user/lock-screensaver/', views.lock_screensaver_api, name='lock_screensaver_api'),
+    path('api/auth/lock-session/', views.lock_session, name='lock_session'),
+    path('api/auth/unlock-session/', views.unlock_session, name='auth_unlock_session'),
+    path('api/session/unlock/', views.unlock_session, name='unlock_session'),
     path('api/notifications/feed/', views.notifications_feed_api, name='notifications_feed_api'),
     
     path("password-reset/", auth_views.PasswordResetView.as_view(

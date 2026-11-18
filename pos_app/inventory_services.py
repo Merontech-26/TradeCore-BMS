@@ -2,6 +2,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 import uuid
 
@@ -26,14 +27,14 @@ LOCATION_SHOP = "SHOP"
 def _validate_duka_scope(duka):
     """Reject service calls that attempt to operate outside the active tenant."""
     if not duka or not getattr(duka, "pk", None):
-        raise ValueError("Duka haijapatikana.")
+        raise ValueError(_("Duka haijapatikana."))
     from .tenant import get_current_duka_id
     current_duka_id = get_current_duka_id()
     # None is intentionally allowed for shell/admin/maintenance callers that
     # explicitly provide a Duka. The web middleware uses a real tenant id or 0;
     # zero therefore acts as a fail-closed tenant and must not match any Duka.
     if current_duka_id is not None and int(current_duka_id) != int(duka.pk):
-        raise ValueError("Operesheni hii si ya biashara iliyopo kwenye request.")
+        raise ValueError(_("Operesheni hii si ya biashara iliyopo kwenye request."))
     return duka
 
 
@@ -48,7 +49,7 @@ def _validate_actor_scope(actor, duka):
         profile = getattr(actor, "profile", None)
         actor_duka = getattr(profile, "duka", None) if profile else None
     if actor_duka is not None and actor_duka.pk != duka.pk:
-        raise ValueError("Mtumiaji huyu si wa biashara hii.")
+        raise ValueError(_("Mtumiaji huyu si wa biashara hii."))
 
 
 def ensure_inventory_locations(duka):
@@ -106,10 +107,10 @@ def ensure_inventory_locations(duka):
 
 def ensure_product_stock(bidhaa, location):
     if not bidhaa or not location:
-        raise ValueError("Bidhaa na location vinahitajika.")
+        raise ValueError(_("Bidhaa na location vinahitajika."))
     _validate_duka_scope(location.duka)
     if bidhaa.duka_id != location.duka_id:
-        raise ValueError("Bidhaa na location lazima viwe vya biashara hii.")
+        raise ValueError(_("Bidhaa na location lazima viwe vya biashara hii."))
     obj, _ = ProductStock.objects.get_or_create(
         bidhaa=bidhaa,
         location=location,
@@ -125,7 +126,7 @@ def current_quantity(bidhaa, location):
         return int(bidhaa.idadi_stoo or 0)
     _validate_duka_scope(location.duka)
     if bidhaa.duka_id != location.duka_id:
-        raise ValueError("Bidhaa na location lazima viwe vya biashara hii.")
+        raise ValueError(_("Bidhaa na location lazima viwe vya biashara hii."))
     return int(
         ProductStock.objects.filter(
             bidhaa=bidhaa,
@@ -137,12 +138,12 @@ def current_quantity(bidhaa, location):
 
 def sync_legacy_total(bidhaa, duka=None):
     if not bidhaa or not getattr(bidhaa, "duka_id", None):
-        raise ValueError("Bidhaa yenye biashara inahitajika.")
+        raise ValueError(_("Bidhaa yenye biashara inahitajika."))
     if duka is None:
-        raise ValueError("Duka lazima litajwe wakati wa kusawazisha stock.")
+        raise ValueError(_("Duka lazima litajwe wakati wa kusawazisha stock."))
     _validate_duka_scope(duka)
     if bidhaa.duka_id != duka.pk:
-        raise ValueError("Bidhaa si ya biashara hii.")
+        raise ValueError(_("Bidhaa si ya biashara hii."))
 
     qs = ProductStock.objects.filter(
         bidhaa=bidhaa,
@@ -171,13 +172,13 @@ def add_stock(*, duka, bidhaa, location, quantity, actor, reference, reason="", 
     _validate_actor_scope(actor, duka)
     quantity = int(quantity or 0)
     if quantity <= 0:
-        raise ValueError("Quantity lazima iwe zaidi ya sifuri.")
+        raise ValueError(_("Quantity lazima iwe zaidi ya sifuri."))
     if not duka or not location:
-        raise ValueError("Duka na location vinahitajika.")
+        raise ValueError(_("Duka na location vinahitajika."))
     if location.duka_id != duka.id:
-        raise ValueError("Location si ya biashara hii.")
+        raise ValueError(_("Location si ya biashara hii."))
     if bidhaa.duka_id != duka.id:
-        raise ValueError("Bidhaa si ya biashara hii.")
+        raise ValueError(_("Bidhaa si ya biashara hii."))
     with transaction.atomic():
         # SURGERY FIX: Lock 'Bidhaa' kwanza (Parent Lock) kuepuka deadlocks na race conditions
         locked_bidhaa = Bidhaa.objects.select_for_update().get(pk=bidhaa.pk)
@@ -219,13 +220,13 @@ def deduct_stock(*, duka, bidhaa, location, quantity, actor, reference, reason="
     _validate_actor_scope(actor, duka)
     quantity = int(quantity or 0)
     if quantity <= 0:
-        raise ValueError("Quantity lazima iwe zaidi ya sifuri.")
+        raise ValueError(_("Quantity lazima iwe zaidi ya sifuri."))
     if not duka or not location:
-        raise ValueError("Duka na location vinahitajika.")
+        raise ValueError(_("Duka na location vinahitajika."))
     if location.duka_id != duka.id:
-        raise ValueError("Location si ya biashara hii.")
+        raise ValueError(_("Location si ya biashara hii."))
     if bidhaa.duka_id != duka.id:
-        raise ValueError("Bidhaa si ya biashara hii.")
+        raise ValueError(_("Bidhaa si ya biashara hii."))
     with transaction.atomic():
         # SURGERY FIX: Funga Bidhaa kwanza kuhakikisha muamala mmoja tu unagusa hii bidhaa kwa wakati mmoja
         locked_bidhaa = Bidhaa.objects.select_for_update().get(pk=bidhaa.pk)
@@ -235,14 +236,12 @@ def deduct_stock(*, duka, bidhaa, location, quantity, actor, reference, reason="
         ).first()
         if ps is None:
             raise ValueError(
-                f"{locked_bidhaa.jina_la_bidhaa} haina stock iliyosajiliwa "
-                f"kwenye {location.jina}."
+                _('%(jina_la_bidhaa)s haina stock iliyosajiliwa kwenye %(jina)s.') % {'jina_la_bidhaa': str(locked_bidhaa.jina_la_bidhaa), 'jina': str(location.jina)}
             )
         before = int(ps.quantity or 0)
         if before < quantity:
             raise ValueError(
-                f"Samahani, bidhaa '{locked_bidhaa.jina_la_bidhaa}' "
-                f"imebaki {before} tu kwenye {location.jina}!"
+                _("Samahani, bidhaa '%(jina_la_bidhaa)s' imebaki %(before)s tu kwenye %(jina)s!") % {'jina_la_bidhaa': str(locked_bidhaa.jina_la_bidhaa), 'before': str(before), 'jina': str(location.jina)}
             )
         ps.quantity = before - quantity
         ps.save(update_fields=["quantity", "updated_at"])
@@ -265,21 +264,21 @@ def perform_transfer(*, duka, source, destination, items, actor, reason_code="OT
     _validate_duka_scope(duka)
     _validate_actor_scope(actor, duka)
     if not duka or not source or not destination or source.id == destination.id:
-        raise ValueError("Source na destination lazima ziwe sahihi na tofauti.")
+        raise ValueError(_("Source na destination lazima ziwe sahihi na tofauti."))
     if source.duka_id != duka.id or destination.duka_id != duka.id:
-        raise ValueError("Source/destination si za biashara hii.")
+        raise ValueError(_("Source/destination si za biashara hii."))
     if not source.is_active or not destination.is_active:
-        raise ValueError("Source na destination lazima ziwe active.")
+        raise ValueError(_("Source na destination lazima ziwe active."))
     normalized_map = {}
     for item in items or []:
         pid = int(item.get("id"))
         qty = int(item.get("qty"))
         if qty <= 0:
-            raise ValueError("Kuna quantity isiyo sahihi.")
+            raise ValueError(_("Kuna quantity isiyo sahihi."))
         normalized_map[pid] = normalized_map.get(pid, 0) + qty
     normalized = sorted(normalized_map.items())
     if not normalized:
-        raise ValueError("Hakuna bidhaa kwenye transfer.")
+        raise ValueError(_("Hakuna bidhaa kwenye transfer."))
 
     with transaction.atomic():
         ref = unique_reference("TR")
@@ -297,13 +296,13 @@ def perform_transfer(*, duka, source, destination, items, actor, reason_code="OT
         for pid, qty in normalized:
             bidhaa = Bidhaa.objects.select_for_update().get(pk=pid)
             if bidhaa.duka_id != duka.id:
-                raise ValueError(f"Bidhaa {pid} si ya biashara hii.")
-            src, _ = ProductStock.objects.select_for_update().get_or_create(bidhaa=bidhaa, location=source, defaults={"quantity": 0})
-            dst, _ = ProductStock.objects.select_for_update().get_or_create(bidhaa=bidhaa, location=destination, defaults={"quantity": 0})
+                raise ValueError(_('Bidhaa %(pid)s si ya biashara hii.') % {'pid': str(pid)})
+            src, _created = ProductStock.objects.select_for_update().get_or_create(bidhaa=bidhaa, location=source, defaults={"quantity": 0})
+            dst, _created = ProductStock.objects.select_for_update().get_or_create(bidhaa=bidhaa, location=destination, defaults={"quantity": 0})
             src_before = int(src.quantity or 0)
             dst_before = int(dst.quantity or 0)
             if src_before < qty:
-                raise ValueError(f"{bidhaa.jina_la_bidhaa}: {source.jina} ina {src_before} tu, umeomba {qty}.")
+                raise ValueError(_('%(jina_la_bidhaa)s: %(jina)s ina %(src_before)s tu, umeomba %(qty)s.') % {'jina_la_bidhaa': str(bidhaa.jina_la_bidhaa), 'jina': str(source.jina), 'src_before': str(src_before), 'qty': str(qty)})
             
             src.quantity = src_before - qty
             src.save(update_fields=["quantity", "updated_at"])
@@ -339,7 +338,7 @@ def perform_transfer(*, duka, source, destination, items, actor, reason_code="OT
 def reject_transfer(transfer_id, actor, reason=""):
     reason = (reason or "").strip()
     if not reason:
-        raise ValueError("Andika sababu ya kukataa mzigo.")
+        raise ValueError(_("Andika sababu ya kukataa mzigo."))
     with transaction.atomic():
         transfer = (
             StockTransfer.objects
@@ -351,14 +350,14 @@ def reject_transfer(transfer_id, actor, reason=""):
         _validate_duka_scope(transfer.duka)
         _validate_actor_scope(actor, transfer.duka)
         if transfer.completed_at is not None:
-            raise ValueError("Mzigo huu tayari umeshashughulikiwa.")
+            raise ValueError(_("Mzigo huu tayari umeshashughulikiwa."))
         if (
             not transfer.source_location
             or not transfer.destination_location
             or transfer.source_location.duka_id != transfer.duka_id
             or transfer.destination_location.duka_id != transfer.duka_id
         ):
-            raise ValueError("Transfer ina locations zisizo za biashara hii.")
+            raise ValueError(_("Transfer ina locations zisizo za biashara hii."))
 
         restored = []
         # SURGERY FIX: Tunatumia order_by('bidhaa_id') kuzuia Deadlock
@@ -366,15 +365,15 @@ def reject_transfer(transfer_id, actor, reason=""):
             bidhaa = Bidhaa.objects.select_for_update().get(pk=item.bidhaa_id)
             if bidhaa.duka_id != transfer.duka_id:
                 raise ValueError(
-                    f"Bidhaa {bidhaa.id} si ya biashara ya transfer hii."
+                    _('Bidhaa %(id)s si ya biashara ya transfer hii.') % {'id': str(bidhaa.id)}
                 )
 
-            src, _ = ProductStock.objects.select_for_update().get_or_create(
+            src, _created = ProductStock.objects.select_for_update().get_or_create(
                 bidhaa=bidhaa,
                 location=transfer.source_location,
                 defaults={"quantity": 0},
             )
-            dst, _ = ProductStock.objects.select_for_update().get_or_create(
+            dst, _created = ProductStock.objects.select_for_update().get_or_create(
                 bidhaa=bidhaa,
                 location=transfer.destination_location,
                 defaults={"quantity": 0},
@@ -432,25 +431,25 @@ def receive_transfer(transfer_id, actor):
         _validate_duka_scope(transfer.duka)
         _validate_actor_scope(actor, transfer.duka)
         if transfer.completed_at is not None:
-            raise ValueError("Mzigo huu tayari umeshapokelewa au ulikataliwa.")
+            raise ValueError(_("Mzigo huu tayari umeshapokelewa au ulikataliwa."))
         if not transfer.source_location or not transfer.source_location.is_active:
-            raise ValueError("Source ya mzigo haipo au haijawezeshwa.")
+            raise ValueError(_("Source ya mzigo haipo au haijawezeshwa."))
         if not transfer.destination_location or not transfer.destination_location.is_active:
-            raise ValueError("Destination ya mzigo haipo au haijawezeshwa.")
+            raise ValueError(_("Destination ya mzigo haipo au haijawezeshwa."))
         if (
             transfer.source_location.duka_id != transfer.duka_id
             or transfer.destination_location.duka_id != transfer.duka_id
         ):
-            raise ValueError("Transfer ina locations zisizo za biashara hii.")
+            raise ValueError(_("Transfer ina locations zisizo za biashara hii."))
 
         # SURGERY FIX: Tumepanga kwa bidhaa_id kuzuia Deadlocks
         for item in transfer.items.order_by('bidhaa_id'):
             bidhaa = Bidhaa.objects.select_for_update().get(pk=item.bidhaa_id)
             if bidhaa.duka_id != transfer.duka_id:
                 raise ValueError(
-                    f"Bidhaa {bidhaa.id} si ya biashara ya transfer hii."
+                    _('Bidhaa %(id)s si ya biashara ya transfer hii.') % {'id': str(bidhaa.id)}
                 )
-            dst, _ = ProductStock.objects.select_for_update().get_or_create(
+            dst, _created = ProductStock.objects.select_for_update().get_or_create(
                 bidhaa=bidhaa,
                 location=transfer.destination_location,
                 defaults={"quantity": 0},
@@ -458,7 +457,7 @@ def receive_transfer(transfer_id, actor):
             dst_before = int(dst.quantity or 0)
             received_qty = int(item.quantity or 0)
             if received_qty <= 0:
-                raise ValueError(f"{bidhaa.jina_la_bidhaa}: quantity ya mzigo si sahihi.")
+                raise ValueError(_('%(jina_la_bidhaa)s: quantity ya mzigo si sahihi.') % {'jina_la_bidhaa': str(bidhaa.jina_la_bidhaa)})
 
             dst.quantity = dst_before + received_qty
             dst.save(update_fields=["quantity", "updated_at"])
@@ -494,9 +493,9 @@ def perform_adjustments(*, duka, location, items, actor, notes=None):
     _validate_duka_scope(duka)
     _validate_actor_scope(actor, duka)
     if not duka or not location:
-        raise ValueError("Location haijapatikana.")
+        raise ValueError(_("Location haijapatikana."))
     if location.duka_id != duka.id:
-        raise ValueError("Location si ya biashara hii.")
+        raise ValueError(_("Location si ya biashara hii."))
     changed = []
     with transaction.atomic():
         ref = unique_reference("ADJ")
@@ -506,15 +505,15 @@ def perform_adjustments(*, duka, location, items, actor, notes=None):
             pid = int(item.get("id"))
             qty = int(item.get("qty"))
             if qty <= 0:
-                raise ValueError("Adjustment quantity lazima iwe zaidi ya sifuri.")
+                raise ValueError(_("Adjustment quantity lazima iwe zaidi ya sifuri."))
             direction = (item.get("direction") or "ADD").upper()
             if direction not in {"ADD", "REMOVE"}:
-                raise ValueError("Adjustment direction lazima iwe ADD au REMOVE.")
+                raise ValueError(_("Adjustment direction lazima iwe ADD au REMOVE."))
             reason = (item.get("reason") or "").strip()
             bidhaa = Bidhaa.objects.select_for_update().get(pk=pid)
             if bidhaa.duka_id != duka.id:
-                raise ValueError(f"Bidhaa {pid} si ya biashara hii.")
-            ps, _ = ProductStock.objects.select_for_update().get_or_create(
+                raise ValueError(_('Bidhaa %(pid)s si ya biashara hii.') % {'pid': str(pid)})
+            ps, _created = ProductStock.objects.select_for_update().get_or_create(
                 bidhaa=bidhaa,
                 location=location,
                 defaults={"quantity": 0},
@@ -522,7 +521,7 @@ def perform_adjustments(*, duka, location, items, actor, notes=None):
             before = int(ps.quantity or 0)
             if direction == "REMOVE":
                 if qty > before:
-                    raise ValueError(f"{bidhaa.jina_la_bidhaa}: stock {before}, adjustment -{qty} haiwezekani.")
+                    raise ValueError(_('%(jina_la_bidhaa)s: stock %(before)s, adjustment -%(qty)s haiwezekani.') % {'jina_la_bidhaa': str(bidhaa.jina_la_bidhaa), 'before': str(before), 'qty': str(qty)})
                 after = before - qty
                 mtype = "DAMAGE" if ("harib" in reason.lower() or "damage" in reason.lower()) else "ADJUSTMENT"
             else:
@@ -544,9 +543,9 @@ def perform_stock_take(*, duka, location, items, actor, notes=None):
     _validate_duka_scope(duka)
     _validate_actor_scope(actor, duka)
     if not duka or not location:
-        raise ValueError("Location haijapatikana.")
+        raise ValueError(_("Location haijapatikana."))
     if location.duka_id != duka.id:
-        raise ValueError("Location si ya biashara hii.")
+        raise ValueError(_("Location si ya biashara hii."))
     with transaction.atomic():
         ref = unique_reference("ST")
         take = StockTake.objects.create(
@@ -565,19 +564,19 @@ def perform_stock_take(*, duka, location, items, actor, notes=None):
         for item in sorted_items:
             pid = int(item.get("id"))
             if pid in seen_product_ids:
-                raise ValueError(f"Bidhaa {pid} imejirudia ndani ya Stock Take moja.")
+                raise ValueError(_('Bidhaa %(pid)s imejirudia ndani ya Stock Take moja.') % {'pid': str(pid)})
             seen_product_ids.add(pid)
             raw_physical = item.get("physical")
             try:
                 physical = int(raw_physical or 0)
             except (TypeError, ValueError):
-                raise ValueError("Physical quantity lazima iwe namba halali.")
+                raise ValueError(_("Physical quantity lazima iwe namba halali."))
             if physical < 0:
-                raise ValueError("Physical quantity haiwezi kuwa chini ya sifuri.")
+                raise ValueError(_("Physical quantity haiwezi kuwa chini ya sifuri."))
             bidhaa = Bidhaa.objects.select_for_update().get(pk=pid)
             if bidhaa.duka_id != duka.id:
-                raise ValueError(f"Bidhaa {pid} si ya biashara hii.")
-            ps, _ = ProductStock.objects.select_for_update().get_or_create(
+                raise ValueError(_('Bidhaa %(pid)s si ya biashara hii.') % {'pid': str(pid)})
+            ps, _created = ProductStock.objects.select_for_update().get_or_create(
                 bidhaa=bidhaa,
                 location=location,
                 defaults={"quantity": 0},

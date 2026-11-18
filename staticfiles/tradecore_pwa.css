@@ -2052,7 +2052,7 @@ html.dark .tradecore-sync-delete { background:#342d39; color:#c2bac8; }
     /* 1. GLOBAL SMOOTH SCROLLING; the scoped body font rule above is authoritative. */
     html, body {
         -webkit-overflow-scrolling: touch !important; /* Smooth scroll ya simu */
-        scroll-behavior: smooth !important;
+        scroll-behavior: auto !important; /* Native finger scrolling; avoid animated scroll jank */
         overscroll-behavior-y: none !important; /* Inazuia page kuvutika nje ya mipaka */
     }
 
@@ -2915,7 +2915,7 @@ html.dark .tradecore-sync-delete { background:#342d39; color:#c2bac8; }
     #inventoryPwaStockQuickActions .tc-inventory-quick-action { transition: none !important; }
 }
 
-/* TRADECORE RELEASE 1.1.9 — Inventory responsive first-paint stabilization.
+/* TRADECORE RELEASE 1.2.2 — Inventory responsive first-paint stabilization.
    This is intentionally in the head-loaded PWA stylesheet, not at the bottom
    of inventory.html, so the browser has final dimensions before painting cards. */
 @media (max-width: 1023px) {
@@ -3131,5 +3131,117 @@ html.dark .tradecore-sync-delete { background:#342d39; color:#c2bac8; }
 @media (max-width: 680px) {
     #inventoryPwaStockQuickActions {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+/* Mobile scroll stays native across the PWA; Inventory has no second vertical
+   scroller, and its KPI cards stay inside the page gutter. */
+@media (max-width: 767px) {
+    html,
+    body {
+        scroll-behavior: auto !important;
+        overscroll-behavior-y: auto !important;
+        -webkit-overflow-scrolling: auto !important;
+    }
+
+    html:has(#inventoryPageRoot),
+    body:has(#inventoryPageRoot) {
+        scroll-behavior: auto !important;
+        -webkit-overflow-scrolling: auto !important;
+    }
+
+    body:has(#inventoryPageRoot) {
+        overflow-x: clip !important;
+        overflow-y: visible !important;
+        overscroll-behavior-y: auto !important;
+    }
+
+    body:has(#inventoryPageRoot) > main {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    body:has(#inventoryPageRoot) #inventoryPageRoot {
+        width: calc(100% - 24px) !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        box-sizing: border-box !important;
+    }
+
+    body:has(#inventoryPageRoot) #inventoryPageRoot #inventorySummaryCards {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 0 12px !important;
+    }
+
+    body:has(#inventoryPageRoot) #inventoryPageRoot #inventorySummaryCards > * {
+        order: 0 !important;
+        grid-column: auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        min-height: 64px !important;
+        padding: 9px 10px !important;
+        border-radius: 16px !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+    }
+
+    body:has(#inventoryPageRoot) #inventoryPageRoot #inventorySummaryCards > * > p:first-child {
+        margin: 0 !important;
+        font-size: 8px !important;
+        line-height: 1.2 !important;
+        letter-spacing: .04em !important;
+        overflow-wrap: anywhere !important;
+        text-wrap: balance;
+    }
+
+    body:has(#inventoryPageRoot) #inventoryPageRoot #inventorySummaryCards > * > p:nth-child(2) {
+        min-width: 0 !important;
+        margin: 3px 0 0 !important;
+        font-size: clamp(13px, 3.5vw, 17px) !important;
+        line-height: 1.12 !important;
+        overflow-wrap: anywhere !important;
+    }
+
+    body:has(#inventoryPageRoot) #inventoryPageRoot #inventoryStatusSwitch,
+    body:has(#inventoryPageRoot) #inventoryPageRoot #inventoryStatusSwitch .inventory-status-row,
+    body:has(#inventoryPageRoot) #inventoryPageRoot #inventoryCategoryControl,
+    body:has(#inventoryPageRoot) #inventoryPageRoot #inventoryInlineSearch,
+    body:has(#inventoryPageRoot) #inventoryPageRoot .inventory-table-card {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    body:has(#inventoryPageRoot) #inventoryPageRoot #inventoryCategoryFilter {
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    #inventoryPageRoot #inventoryGrid.inventory-product-grid {
+        max-height: none !important;
+        overflow-x: clip !important;
+        overflow-y: visible !important;
+        -webkit-overflow-scrolling: auto !important;
+        overscroll-behavior-y: auto !important;
+    }
+
+    #inventoryPageRoot .inventory-table-scroll {
+        overflow-x: auto !important;
+        overflow-y: clip !important;
+        padding-bottom: 14px !important;
+        scroll-padding-bottom: 0 !important;
+        -webkit-overflow-scrolling: touch !important;
     }
 }

@@ -5,11 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow, noarchive">
-    <meta name="tradecore-app-version" content="1.1.5">
+    <meta name="tradecore-app-version" content="1.2.5">
     <meta name="google" content="notranslate">
     <title>{% block title %}TradeCore POS{% endblock %}</title>
     {% load static %}
-    <link rel="manifest" href="{% static 'manifest.webmanifest' %}?v=1.1.5">
+    <link rel="manifest" href="{% static 'manifest.webmanifest' %}?v=1.2.5">
     <meta name="theme-color" content="#5b21b6">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -121,14 +121,72 @@
     </style>
 
     <script>
-        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        if (localStorage.getItem('tradecore_theme_{{ request.user.id|default:"session" }}') === 'dark' || (window.matchMedia('(prefers-color-scheme: dark)').matches && !localStorage.getItem('tradecore_theme_{{ request.user.id|default:"session" }}'))) {
             document.documentElement.classList.add('dark');
         } else {
             document.documentElement.classList.remove('dark');
         }
     </script>
+
+<style id="tradecore-toast-and-security-ui">
+#tradecoreDjangoMessages{right:auto!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;pointer-events:none!important}
+#tradecoreDjangoMessages [data-message-level]{pointer-events:auto;transition:opacity .25s ease,transform .25s ease}
+#toastNotification:not(.inset-0){top:50%!important;left:50%!important;right:auto!important}
+#tradecoreIdleLock{position:fixed;inset:0;z-index:30000;background:#0f172a;backdrop-filter:none;-webkit-backdrop-filter:none}
+#tradecoreIdleLock.has-wallpaper{background-color:#0f172a;background-image:linear-gradient(180deg,rgba(15,23,42,.3) 0%,rgba(15,23,42,.02) 48%,rgba(15,23,42,.38) 100%),var(--tradecore-lock-wallpaper);background-position:center;background-repeat:no-repeat;background-size:cover}
+#tradecoreIdleLock.uses-wallpaper-video{background-color:#0f172a;background-image:linear-gradient(180deg,rgba(15,23,42,.3) 0%,rgba(15,23,42,.02) 48%,rgba(15,23,42,.38) 100%)}
+#tradecoreIdleLock .tradecore-lock-wallpaper-video{position:absolute;inset:0;z-index:0;display:none;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#tradecoreIdleLock.uses-wallpaper-video #tradecoreIdleLockVideo{display:block}
+#tradecoreIdleLock.tradecore-lock-overlay{display:block;opacity:0;visibility:hidden;pointer-events:none;transition:opacity 350ms ease-in-out,visibility 350ms ease-in-out}
+#tradecoreIdleLock.tradecore-lock-overlay.is-active{opacity:1;visibility:visible;pointer-events:auto}
+#tradecoreIdleLock.tradecore-lock-overlay.is-closing{opacity:0;visibility:visible;pointer-events:auto}
+#tradecoreIdleLock .tradecore-lock-user{position:absolute;z-index:1;left:50%;bottom:calc(48px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;width:min(260px,calc(100vw - 32px));transform:translateX(-50%);color:#fff;text-align:center}
+#tradecoreIdleLock .tradecore-lock-avatar{width:46px;height:46px;flex:0 0 46px;overflow:hidden;border-radius:50%;border:1px solid rgba(255,255,255,.82);object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+#tradecoreIdleLock .tradecore-lock-avatar-fallback{display:flex;align-items:center;justify-content:center;background:rgba(91,33,182,.9);font-size:17px;font-weight:700}
+#tradecoreIdleLock .tradecore-lock-name{margin-top:8px;color:#fff;font-size:14px;font-weight:600;line-height:18px;text-shadow:0 1px 4px rgba(0,0,0,.42)}
+#tradecoreIdleLock .tradecore-lock-form{width:205px;max-width:100%;margin-top:8px}
+#tradecoreIdleLock .tradecore-lock-pill{position:relative;width:100%;height:32px;border:1px solid rgba(255,255,255,.22);border-radius:9999px;background:rgba(255,255,255,.2);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:border-color .18s ease,background-color .18s ease}
+#tradecoreIdleLock .tradecore-lock-pill:focus-within{border-color:rgba(255,255,255,.62);background:rgba(255,255,255,.25)}
+#tradecoreIdleLock .tradecore-lock-input{display:block;width:100%;height:30px;padding:0 35px 0 14px;border:0;border-radius:9999px;background:transparent;color:#fff;font-size:12px;line-height:30px;outline:none;text-align:left}
+#tradecoreIdleLock .tradecore-lock-input::placeholder{color:rgba(255,255,255,.65);opacity:1}
+#tradecoreIdleLock .tradecore-lock-submit{position:absolute;top:2px;right:3px;display:flex;width:26px;height:26px;align-items:center;justify-content:center;border:0;border-radius:50%;background:rgba(255,255,255,.24);color:#fff;font-size:19px;line-height:1;opacity:0;transform:scale(.8);pointer-events:none;transition:opacity .18s ease,transform .18s ease,background-color .18s ease}
+#tradecoreIdleLock .tradecore-lock-pill.has-value .tradecore-lock-submit{opacity:1;transform:scale(1);pointer-events:auto}
+#tradecoreIdleLock .tradecore-lock-submit:hover{background:rgba(255,255,255,.42)}
+#tradecoreIdleLock .tradecore-lock-status{min-height:16px;margin-top:5px;color:rgba(255,255,255,.88);font-size:11px;line-height:14px;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+#tradecoreIdleLock .tradecore-lock-switch{display:inline-block;margin-top:5px;color:rgba(255,255,255,.78);font-size:10px;text-decoration:underline;text-decoration-color:rgba(255,255,255,.4);text-underline-offset:2px;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+#tradecoreIdleLock .tradecore-lock-shake{animation:tradecore-lock-shake .34s ease-in-out}
+@keyframes tradecore-lock-shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+@media(prefers-reduced-motion:reduce){#tradecoreIdleLock.tradecore-lock-overlay,#tradecoreIdleLock .tradecore-lock-pill,#tradecoreIdleLock .tradecore-lock-submit{transition:none}.tradecore-lock-shake{animation:none!important}}
+</style>
 </head>
 <body data-tradecore-route="{{ request.resolver_match.url_name|default:'' }}" data-tradecore-user="{{ request.user.id|default:'session' }}" translate="no" class="font-sans min-h-screen p-4 md:py-6 md:px-[42px] flex flex-col md:flex-row gap-6">
+{% if request.user.is_authenticated %}
+<div id="tradecoreIdleLock" class="tradecore-lock-overlay{% if request.session.is_locked %} is-active{% endif %} has-wallpaper" data-wallpaper-preset="{% if request.user.profile.ui_preferences.lock_screensaver_preset %}{{ request.user.profile.ui_preferences.lock_screensaver_preset }}{% elif request.user.profile.lock_screensaver %}custom{% else %}aurora{% endif %}" data-wallpaper-fallback="{{ request.user.profile.ui_preferences.lock_screensaver_fallback|default:'aurora' }}" data-wallpaper-custom-url="{% if request.user.profile.lock_screensaver %}{{ request.user.profile.lock_screensaver.url }}{% endif %}" data-wallpaper-aurora="{% static 'wallpapers/aurora.svg' %}" data-wallpaper-dawn="{% static 'wallpapers/dawn.svg' %}" data-wallpaper-forest="{% static 'wallpapers/forest.svg' %}" data-wallpaper-video="{% static 'wallpapers/wallpaper-video.mp4' %}" data-wallpaper-custom-type="{{ request.user.profile.ui_preferences.lock_screensaver_type|default:'image' }}" data-lock-url="{% url 'lock_session' %}" data-unlock-url="{% url 'auth_unlock_session' %}" data-server-locked="{% if request.session.is_locked %}true{% else %}false{% endif %}" aria-hidden="{% if request.session.is_locked %}false{% else %}true{% endif %}" role="dialog" aria-modal="true" aria-label="{% trans 'Session locked' %}">
+  <video id="tradecoreIdleLockVideo" class="tradecore-lock-wallpaper-video" muted loop playsinline preload="none" aria-hidden="true"></video>
+  <div class="tradecore-lock-user">
+    {% if request.user.profile.picha %}<img src="{{ request.user.profile.picha.url }}" alt="" class="tradecore-lock-avatar">{% else %}<div class="tradecore-lock-avatar tradecore-lock-avatar-fallback" aria-hidden="true">{{ request.user.get_full_name|default:request.user.username|first|upper }}</div>{% endif %}
+    <h2 class="tradecore-lock-name">{{ request.user.get_full_name|default:request.user.username }}</h2>
+    <form id="tradecoreUnlockForm" class="tradecore-lock-form" autocomplete="off">
+      <label for="tradecoreUnlockPassword" class="sr-only">{% trans "Enter Password" %}</label>
+      <div id="tradecoreUnlockPill" class="tradecore-lock-pill">
+        <input id="tradecoreUnlockPassword" type="password" required autocomplete="current-password" class="tradecore-lock-input" placeholder="{% trans 'Enter Password' %}" aria-describedby="tradecoreUnlockStatus">
+        <button id="tradecoreUnlockSubmit" type="submit" class="tradecore-lock-submit" aria-label="{% trans 'Unlock' %}" title="{% trans 'Unlock' %}">→</button>
+      </div>
+      <p id="tradecoreUnlockStatus" class="tradecore-lock-status" role="status" aria-live="polite"></p>
+      <a class="tradecore-lock-switch" href="{% url 'logout' %}">{% trans "Switch User / Logout" %}</a>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+    {% if messages %}
+    <div id="tradecoreDjangoMessages" class="fixed left-1/2 top-1/2 z-[12000] flex w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 flex-col gap-2" aria-live="polite">
+        {% for message in messages %}
+        <div class="pointer-events-auto rounded-2xl border px-4 py-3 text-sm font-semibold shadow-xl {% if message.tags == 'error' %}border-rose-200 bg-rose-50 text-rose-900{% elif message.tags == 'warning' %}border-amber-200 bg-amber-50 text-amber-900{% else %}border-slate-200 bg-white text-slate-800{% endif %} {{ message.tags }}" data-message-level="{{ message.tags }}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
     {% if request.tradecore_read_only %}
     <div class="tradecore-readonly-banner">
         <strong>Trial imeisha.</strong>
@@ -169,8 +227,10 @@
             <a href="{% url 'mauzo' %}" class="sidebar-icon {% if request.resolver_match.url_name == 'mauzo' %}active{% endif %}" title="{% trans "Mauzo" %}">🛒</a>
             <!-- SURGERY: Cashier sasa ataona icon ya Matumizi -->
             <a href="{% url 'matumizi' %}" class="sidebar-icon {% if request.resolver_match.url_name == 'matumizi' %}active{% endif %}" title="{% trans "Matumizi" %}">💵</a>
-            {% if request.user.profile.jukumu == "admin" %}
+            {% if request.user.is_superuser or request.user.profile.ni_admin or request.user.profile.ruhusa_wateja %}
             <a href="{% url 'wateja' %}" class="sidebar-icon {% if request.resolver_match.url_name == 'wateja' %}active{% endif %}" title="{% trans "Wateja" %}">👤</a>
+            {% endif %}
+            {% if request.user.profile.jukumu == "admin" %}
             <a href="{% url 'ujumbe' %}" class="sidebar-icon {% if request.resolver_match.url_name == 'ujumbe' %}active{% endif %}" title="{% trans "Mawasiliano" %}">💬</a>
             <a href="{% url 'ripoti' %}" class="sidebar-icon {% if request.resolver_match.url_name == 'ripoti' %}active{% endif %}" title="{% trans "Ripoti" %}">📊</a>
             {% endif %}
@@ -254,10 +314,18 @@
                     {% if request.user.profile.jukumu == "admin" or request.user.profile.jukumu == "cashier" %}<a href="{% url 'mauzo' %}" class="px-5 py-2 rounded-full text-sm whitespace-nowrap {% if request.resolver_match.url_name == 'mauzo' %}bg-purple-900 text-amber-400 font-bold{% else %}text-gray-500 hover:text-gray-900 font-medium{% endif %}">{% trans "Mauzo" %}</a>{% endif %}
                     <!-- SURGERY: Storekeeper na Cashier wanaona link ya Matumizi kwenye menyu ya juu -->
                     {% if request.user.profile.jukumu == "admin" or request.user.profile.jukumu == "cashier" or request.user.profile.jukumu == "stoo" %}<a href="{% url 'matumizi' %}" class="px-5 py-2 rounded-full text-sm whitespace-nowrap {% if request.resolver_match.url_name == 'matumizi' %}bg-purple-900 text-amber-400 font-bold{% else %}text-gray-500 hover:text-gray-900 font-medium{% endif %}">{% trans "Matumizi" %}</a>{% endif %}
-                    {% if request.user.profile.ni_admin %}
+                    {% if request.user.is_superuser or request.user.profile.ni_admin or request.user.profile.ruhusa_wateja %}
                     <a href="{% url 'wateja' %}" class="px-5 py-2 rounded-full text-sm whitespace-nowrap {% if request.resolver_match.url_name == 'wateja' %}bg-purple-900 text-amber-400 font-bold{% else %}text-gray-500 hover:text-gray-900 font-medium{% endif %}">{% trans "Wateja" %}</a>
+                    {% endif %}
+                    {% if request.user.is_superuser or request.user.profile.ni_admin %}
                     <a href="{% url 'wafanyakazi' %}" class="px-5 py-2 rounded-full text-sm whitespace-nowrap {% if request.resolver_match.url_name == 'wafanyakazi' %}bg-purple-900 text-amber-400 font-bold{% else %}text-gray-500 hover:text-gray-900 font-medium{% endif %}">{% trans "Wafanyakazi" %}</a>
-                    <a href="{% url 'ujumbe' %}" class="px-5 py-2 rounded-full text-sm whitespace-nowrap {% if request.resolver_match.url_name == 'ujumbe' %}bg-purple-900 text-amber-400 font-bold{% else %}text-gray-500 hover:text-gray-900 font-medium{% endif %}">{% trans "Mawasiliano" %}</a>
+                    {% endif %}
+                    {% if communications_enabled %}
+                        {% if request.user.is_superuser or request.user.profile.ni_admin or request.user.profile.ruhusa_mawasiliano %}
+                        <a href="{% url 'ujumbe' %}" class="px-5 py-2 rounded-full text-sm whitespace-nowrap {% if request.resolver_match.url_name == 'ujumbe' %}bg-purple-900 text-amber-400 font-bold{% else %}text-gray-500 hover:text-gray-900 font-medium{% endif %}">{% trans "Mawasiliano" %}</a>
+                        {% endif %}
+                    {% endif %}
+                    {% if request.user.is_superuser or request.user.profile.ni_admin or request.user.profile.ruhusa_ripoti %}
                     <a href="{% url 'ripoti' %}" class="px-5 py-2 rounded-full text-sm whitespace-nowrap {% if request.resolver_match.url_name == 'ripoti' %}bg-purple-900 text-amber-400 font-bold{% else %}text-gray-500 hover:text-gray-900 font-medium{% endif %}">{% trans "Ripoti" %}</a>
                     {% endif %}
                 </div>
@@ -265,6 +333,9 @@
 
             <div class="flex items-center gap-2">
                 {% block topbar_actions %}{% endblock %}
+                <button type="button" id="tradecoreManualLockButton" class="flex h-10 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-slate-700 shadow-sm transition hover:border-purple-300 hover:bg-purple-50" aria-label="{% trans 'Lock screen now' %}" title="{% trans 'Lock screen now (Shift+L)' %}">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg><span class="text-xs font-bold">{% trans "Lock" %}</span>
+                </button>
 
                 <!-- Global Date Badge imeondolewa kupunguza mrundikano -->
 
@@ -362,10 +433,12 @@
                         <span class="tradecore-sheet-icon">💵</span><span class="tradecore-sheet-label">{% trans "Matumizi" %}</span><span class="tradecore-sheet-caption">{% trans "Rekodi gharama" %}</span>
                     </a>
                     {% endif %}
-                    {% if request.user.profile.ni_admin %}
+                    {% if request.user.is_superuser or request.user.profile.ni_admin or request.user.profile.ruhusa_wateja %}
                     <a class="tradecore-sheet-action" href="{% url 'wateja' %}">
                         <span class="tradecore-sheet-icon">👤</span><span class="tradecore-sheet-label">{% trans "Wateja" %}</span><span class="tradecore-sheet-caption">{% trans "Akaunti na madeni" %}</span>
                     </a>
+                    {% endif %}
+                    {% if request.user.profile.ni_admin %}
                     <a class="tradecore-sheet-action" href="{% url 'ripoti' %}">
                         <span class="tradecore-sheet-icon">📊</span><span class="tradecore-sheet-label">{% trans "Ripoti" %}</span><span class="tradecore-sheet-caption">{% trans "Angalia takwimu" %}</span>
                     </a>
@@ -503,10 +576,12 @@
                     </a>
                     {% endif %}
 
-                    {% if request.user.profile.ni_admin %}
+                    {% if request.user.is_superuser or request.user.profile.ni_admin or request.user.profile.ruhusa_wateja %}
                     <a class="tradecore-sheet-action" href="{% url 'wateja' %}">
                         <span class="tradecore-sheet-icon">👤</span><span class="tradecore-sheet-label">{% trans "Wateja" %}</span><span class="tradecore-sheet-caption">{% trans "Akaunti na madeni" %}</span>
                     </a>
+                    {% endif %}
+                    {% if request.user.profile.ni_admin %}
                     <a class="tradecore-sheet-action" href="{% url 'wafanyakazi' %}">
                         <span class="tradecore-sheet-icon">👥</span><span class="tradecore-sheet-label">{% trans "Wafanyakazi" %}</span><span class="tradecore-sheet-caption">{% trans "Wafanyakazi na ruhusa" %}</span>
                     </a>
@@ -569,7 +644,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
     </button>
 
-    {% if request.user.profile.jukumu == 'admin' %}
+    {% if request.user.is_superuser or request.user.profile.ni_admin or request.user.profile.ruhusa_wateja %}
         <a href="{% url 'wateja' %}" class="tradecore-mobile-tab" data-tradecore-route="wateja" aria-label="{% trans "Wateja" %}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3.8 20a6.2 6.2 0 0 1 10.4 0"/><path d="M16 6a2.8 2.8 0 1 1 0 5.6"/><path d="M15.5 14.5a5.5 5.5 0 0 1 4.7 5.5"/></svg><span>{% trans "Wateja" %}</span>
         </a>
@@ -589,7 +664,7 @@
             <p class="text-[8px] sm:text-[9px] font-semibold text-gray-400 tracking-wide leading-none">
                 {% trans "Imewezeshwa na" %} <span class="font-black text-purple-900">Meron Tech</span>
                 <span class="mx-1 text-gray-300">•</span>
-                <span class="font-bold text-gray-500">v1.1.5</span>
+                <span class="font-bold text-gray-500">v1.2.5</span>
             </p>
         </footer>
 
@@ -718,8 +793,28 @@
         </div>
     </div>
 
+    <div id="tradecorePrintOptionsText" class="hidden"
+        data-title="{% trans 'Choose print option' %}"
+        data-description="{% trans 'Choose a printer or Save as PDF in the browser print dialog.' %}"
+        data-print="{% trans 'Continue to browser print' %}"
+        data-cancel="{% trans 'Cancel' %}"
+        data-close="{% trans 'Close' %}"
+        data-receipt-title="{% trans 'Receipt print options' %}"
+        data-receipt-description="{% trans 'Choose whether to print the selected receipt size or download a PDF.' %}"
+        data-receipt-print="{% trans 'Print receipt' %}"
+        data-receipt-pdf="{% trans 'Download receipt PDF' %}"
+        data-receipt-size="{% trans 'Selected receipt size' %}"
+        data-pdf-options-title="{% trans 'PDF print options' %}"
+        data-pdf-options-description="{% trans 'Open the PDF preview to print with the browser or download the PDF file.' %}"
+        data-open-pdf-preview="{% trans 'Open PDF preview' %}"
+        data-download-pdf="{% trans 'Download PDF' %}"
+        data-popup-blocked="{% trans 'Allow pop-ups to open the PDF preview.' %}"
+        data-report-title="{% trans 'Report print options' %}"
+        data-report-description="{% trans 'Choose a printer or Save as PDF in the browser print dialog.' %}">
+    </div>
+
     <div id="settingsModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md hidden items-center justify-center z-[200] p-4 transition-opacity duration-300 opacity-0">
-        <div id="settingsModalCard" class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl relative border border-gray-100 transform scale-95 transition-all duration-300">
+        <div id="settingsModalCard" class="bg-white rounded-3xl max-h-[90vh] max-w-md w-full p-6 shadow-2xl relative border border-gray-100 transform scale-95 transition-all duration-300 overflow-y-auto">
             <div class="flex justify-between items-center pb-4 border-b border-gray-100 mb-6">
                 <h3 class="text-xl font-black text-gray-900">{% trans "Mipangilio ya Mfumo" %} ⚙️</h3>
                 <button onclick="fungaSettingsModal()" class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-gray-500 hover:text-rose-600 transition-colors">&times;</button>
@@ -742,9 +837,14 @@
                         <p class="text-xs font-bold text-gray-800">{% trans "Sauti za Risiti na Arifa" %}</p>
                         <p class="text-[10px] text-gray-400">{% trans "Washa sauti unapoingiza mzigo au kuuza" %}</p>
                     </div>
-                    <input type="checkbox" checked class="w-5 h-5 text-purple-900 rounded focus:ring-purple-900 cursor-pointer">
+                    <input type="checkbox" id="tradecoreSoundEnabled" checked onchange="try{localStorage.setItem('tradecore_sound_enabled',String(this.checked))}catch(e){}" class="w-5 h-5 text-purple-900 rounded focus:ring-purple-900 cursor-pointer">
                 </div>
-                
+                <button type="button" id="tradecoreOpenPrinterSettings" onclick="tradeCoreOpenPrinterSettings()" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-sm font-bold text-slate-800 shadow-sm hover:border-purple-300">🖨️ {% trans "Printer Settings" %}</button>
+                <button type="button" id="tradecoreOpenLockWallpaperSettings" onclick="tradeCoreOpenLockWallpaperSettings()" class="flex w-full items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left transition hover:border-purple-300 hover:bg-purple-50">
+                    <span class="flex items-center gap-3"><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-100 text-xl text-purple-800">▧</span><span><span class="block text-sm font-bold text-slate-800">{% trans "Wallpaper & Screensaver" %}</span><span class="mt-1 block text-[11px] text-slate-500">{% trans "Choose a system wallpaper or upload your own." %}</span></span></span>
+                    <span class="text-xl font-bold text-slate-400" aria-hidden="true">›</span>
+                </button>
+
                 <div class="pt-3 mt-1 border-t border-gray-100">
                     <label class="block text-xs font-bold text-gray-700 mb-2">{% trans "Muonekano" %}</label>
                     <select id="themeSelect" onchange="toggleTheme(this.value)" class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:border-purple-900 cursor-pointer">
@@ -767,6 +867,122 @@
             </div>
         </div>
     </div>
+
+<div id="tradecoreLockWallpaperModal" class="fixed inset-0 z-[250] hidden items-center justify-center bg-slate-950/70 p-3 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="tradecoreLockWallpaperTitle" onclick="if(event.target===this)tradeCoreCloseLockWallpaperSettings()">
+  <section id="tradecoreLockWallpaperSettings" class="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/20 bg-white shadow-2xl"
+      data-upload-url="{% url 'lock_screensaver_api' %}"
+      data-uploading="{% trans 'Uploading your wallpaper…' %}"
+      data-upload-success="{% trans 'Your wallpaper is now active on the lock screen.' %}"
+      data-apply-success="{% trans 'Wallpaper saved to your account.' %}"
+      data-remove-success="{% trans 'Uploaded wallpaper removed. The selected system wallpaper is active.' %}"
+      data-upload-failed="{% trans 'Could not save the wallpaper.' %}"
+      data-no-file="{% trans 'Choose an image or MP4 video first.' %}"
+      data-custom-name="{% trans 'Custom wallpaper' %}"
+      data-default-name="{% trans 'Aurora Valley' %}"
+      data-video-format="{% trans 'Choose an MP4 video.' %}"
+      data-video-too-large="{% trans 'MP4 video must be under 25 MB.' %}"
+      data-image-too-large="{% trans 'Image must be under 8 MB.' %}"
+      data-removing="{% trans 'Removing uploaded wallpaper…' %}"
+      data-applying="{% trans 'Applying wallpaper…' %}">
+    <header class="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-7">
+      <div><h2 id="tradecoreLockWallpaperTitle" class="text-lg font-black text-slate-900">{% trans "Wallpaper & Screensaver" %}</h2><p class="mt-1 text-xs text-slate-500">{% trans "Choose a system wallpaper or use an image from your device." %}</p></div>
+      <button type="button" onclick="tradeCoreCloseLockWallpaperSettings()" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200" aria-label="{% trans 'Close' %}">×</button>
+    </header>
+    <div class="grid min-h-0 flex-1 gap-5 overflow-y-auto p-4 sm:grid-cols-[1.15fr_.85fr] sm:p-6">
+      <div class="space-y-4">
+        <div class="overflow-hidden rounded-2xl bg-slate-900 shadow-inner">
+          <img id="tradecoreLockWallpaperPreview" class="aspect-video w-full object-cover" src="{% static 'wallpapers/aurora.svg' %}" alt="{% trans 'Selected lock-screen wallpaper preview' %}"><video id="tradecoreLockWallpaperPreviewVideo" class="hidden aspect-video w-full object-cover" muted loop playsinline preload="none" aria-label="{% trans 'Selected lock-screen video wallpaper preview' %}"></video>
+          <div class="flex items-center justify-between gap-3 px-4 py-3 text-white"><span id="tradecoreLockWallpaperPreviewName" class="text-sm font-bold">{% trans "Aurora Valley" %}</span><span class="rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide">{% trans "Lock screen" %}</span></div>
+        </div>
+        <div>
+          <div class="mb-3 flex items-center justify-between gap-3"><h3 class="text-sm font-black text-slate-800">{% trans "System wallpapers" %}</h3><span class="text-[10px] font-semibold text-slate-400">{% trans "Saved on this account" %}</span></div>
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3" role="group" aria-label="{% trans 'Choose a system wallpaper' %}">
+            <button type="button" data-wallpaper-preset-choice="aurora" data-wallpaper-name="{% trans 'Aurora Valley' %}" aria-pressed="false" class="overflow-hidden rounded-xl border-2 border-transparent text-left transition hover:border-purple-300">
+              <img src="{% static 'wallpapers/aurora.svg' %}" alt="" class="aspect-video w-full object-cover"><span class="block px-2 py-2 text-[10px] font-bold text-slate-700 sm:text-xs">{% trans "Aurora" %}</span>
+            </button>
+            <button type="button" data-wallpaper-preset-choice="dawn" data-wallpaper-name="{% trans 'Mountain Dawn' %}" aria-pressed="false" class="overflow-hidden rounded-xl border-2 border-transparent text-left transition hover:border-purple-300">
+              <img src="{% static 'wallpapers/dawn.svg' %}" alt="" class="aspect-video w-full object-cover"><span class="block px-2 py-2 text-[10px] font-bold text-slate-700 sm:text-xs">{% trans "Mountain Dawn" %}</span>
+            </button>
+            <button type="button" data-wallpaper-preset-choice="forest" data-wallpaper-name="{% trans 'Forest Lake' %}" aria-pressed="false" class="overflow-hidden rounded-xl border-2 border-transparent text-left transition hover:border-purple-300">
+              <img src="{% static 'wallpapers/forest.svg' %}" alt="" class="aspect-video w-full object-cover"><span class="block px-2 py-2 text-[10px] font-bold text-slate-700 sm:text-xs">{% trans "Forest Lake" %}</span>
+            </button>
+            <button type="button" data-wallpaper-preset-choice="wallpaper-video" data-wallpaper-name="{% trans 'Video wallpaper' %}" aria-pressed="false" class="overflow-hidden rounded-xl border-2 border-transparent text-left transition hover:border-purple-300">
+              <span class="flex aspect-video w-full items-center justify-center gap-2 bg-gradient-to-br from-sky-900 via-teal-700 to-emerald-500 text-white"><span class="flex h-8 w-8 items-center justify-center rounded-full bg-white/25 text-lg">▶</span><span class="text-[10px] font-bold">MP4</span></span><span class="block px-2 py-2 text-[10px] font-bold text-slate-700 sm:text-xs">{% trans "Video wallpaper" %}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <aside class="space-y-4">
+        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+          <h3 class="text-sm font-black text-slate-800">{% trans "Your wallpaper" %}</h3>
+          <p class="mt-1 text-[11px] leading-relaxed text-slate-500">{% trans "Choose a JPG, PNG or WebP image (up to 8 MB), or an MP4 video (up to 25 MB). Videos play silently and loop while the screen is locked." %}</p>
+          <input id="tradecoreLockWallpaperFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,.jpg,.jpeg,.png,.webp,.mp4" class="mt-3 block w-full text-xs text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-2 file:text-xs file:font-bold file:text-purple-800">
+          <button id="tradecoreLockWallpaperUpload" type="button" class="mt-3 w-full rounded-xl bg-purple-800 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-60">{% trans "Upload and use wallpaper" %}</button>
+          <button id="tradecoreLockWallpaperRemove" type="button" class="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 disabled:cursor-not-allowed disabled:opacity-50" {% if not request.user.profile.lock_screensaver %}disabled{% endif %}>{% trans "Remove uploaded image or video" %}</button>
+        </div>
+        <div class="rounded-2xl border border-purple-100 bg-purple-50 p-4">
+          <p class="text-xs font-bold text-purple-900">{% trans "Privacy when locked" %}</p>
+          <p class="mt-1 text-[11px] leading-relaxed text-purple-800/80">{% trans "The wallpaper fully covers the open page until the signed-in user unlocks with their password." %}</p>
+        </div>
+      </aside>
+    </div>
+    <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 sm:px-6">
+      <p id="tradecoreLockWallpaperStatus" class="min-h-5 flex-1 text-xs text-slate-500" role="status" aria-live="polite"></p>
+      <div class="flex items-center gap-2"><button type="button" id="tradecoreLockWallpaperDefault" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700">{% trans "Use system default" %}</button><button type="button" id="tradecoreLockWallpaperApply" class="rounded-xl bg-purple-900 px-4 py-2 text-xs font-black text-white">{% trans "Apply wallpaper" %}</button></div>
+    </footer>
+  </section>
+</div>
+<script src="{% static 'tradecore_lock_wallpaper.js' %}?v=1.2.5" defer></script>
+
+<div id="tradecorePrinterSettingsModal" class="fixed inset-0 z-[260] hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="tradecorePrinterSettingsTitle" onclick="if(event.target===this)tradeCoreClosePrinterSettings()">
+  <div class="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl">
+    <div class="mb-4 flex items-center justify-between gap-3"><h3 id="tradecorePrinterSettingsTitle" class="text-lg font-black text-slate-900">{% trans "Printer & Hardware Settings" %}</h3><button type="button" onclick="tradeCoreClosePrinterSettings()" class="rounded-full bg-slate-100 px-3 py-1 text-xl" aria-label="{% trans 'Close' %}">&times;</button></div>
+    <p class="mb-3 text-xs text-slate-500">{% trans "Pair USB or a compatible Bluetooth LE printer, or select a local system queue." %}</p>
+    <section id="tradecoreHardwareSettings" class="space-y-3 rounded-2xl border border-gray-200 bg-gray-50 p-4"
+                    data-no-device="{% trans 'No browser device selected.' %}"
+                    data-device-connected="{% trans 'Browser permission is available.' %}"
+                    data-device-saved="{% trans 'Device details are saved in this browser.' %}"
+                    data-secure-context="{% trans 'USB or serial pairing requires HTTPS or localhost.' %}"
+                    data-usb-unsupported="{% trans 'This browser does not support WebUSB device discovery.' %}"
+                    data-serial-unsupported="{% trans 'This browser does not support Web Serial device discovery.' %}"
+                    data-usb-no-match="{% trans 'No printer-class USB device was selected. Some printers use a vendor-specific interface; use the local print queue if this printer is not listed.' %}"
+                    data-pair-failed="{% trans 'Device pairing failed.' %}"
+                    data-bridge-token-prompt="{% trans 'Paste the temporary token shown by the local TradeCore print bridge.' %}"
+                    data-loading-queues="{% trans 'Loading local printer queues…' %}"
+                    data-bridge-unavailable="{% trans 'Local TSPL print bridge is unavailable. Start it on this computer and try again.' %}"
+                    data-no-queues="{% trans 'No CUPS printer queues were found. Install the printer in system settings first.' %}"
+                    data-queues-loaded="{% trans 'Local print queues loaded. Select a default queue and save.' %}"
+                    data-queue-saved="{% trans 'Default print queue saved in this browser.' %}"
+                    data-test-sending="{% trans 'Sending one TSPL test label…' %}"
+                    data-test-success="{% trans 'One test label was accepted by the local print queue.' %}"
+                    data-test-failed="{% trans 'Test print failed.' %}"
+                    data-storage-error="{% trans 'This browser could not save printer settings.' %}">
+                    <div><h4 class="text-sm font-black text-gray-800">{% trans "Printer & Hardware Settings" %}</h4><p class="mt-1 text-[11px] text-gray-500">{% trans "Pair a compatible USB printer or BLE printer, or print through a local CUPS queue." %}</p></div>
+                    <p id="tradecorePrinterDeviceStatus" class="break-words text-[11px] font-semibold text-gray-600" role="status" aria-live="polite">{% trans "No browser device selected." %}</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="tradecorePairUsbButton" type="button" class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-[11px] font-bold text-gray-700">{% trans "Detect / Pair USB" %}</button>
+                        <button id="tradecorePairBluetoothButton" type="button" class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-[11px] font-bold text-gray-700">{% trans "Pair Bluetooth LE" %}</button>
+                        <button id="tradecorePairSerialButton" type="button" class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-[11px] font-bold text-gray-700">{% trans "Detect Serial" %}</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input id="tradecoreBleServiceUuid" type="text" placeholder="BLE service UUID" class="min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-[10px]">
+                        <input id="tradecoreBleCharacteristicUuid" type="text" placeholder="BLE write characteristic UUID" class="min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-[10px]">
+                    </div>
+                    <div class="flex gap-2">
+                        <select id="tradecorePrinterQueue" aria-label="{% trans 'Default printer queue' %}" class="min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700"><option value="">{% trans "Load system printer queues" %}</option></select>
+                        <button id="tradecoreRefreshPrinterQueuesButton" type="button" class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-[10px] font-bold text-gray-700">{% trans "Refresh" %}</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button id="tradecoreSavePrinterQueueButton" type="button" class="rounded-xl bg-gray-800 px-2 py-2 text-[10px] font-bold text-white">{% trans "Save Default" %}</button>
+                        <button id="tradecoreTestPrinterButton" type="button" class="rounded-xl bg-purple-700 px-2 py-2 text-[10px] font-bold text-white">{% trans "Test Print" %}</button>
+                        <button id="tradecoreTestEscposBridgeButton" type="button" class="rounded-xl bg-emerald-700 px-2 py-2 text-[10px] font-bold text-white">{% trans "Test ESC/POS receipt" %}</button>
+                        <button id="tradecoreForgetPrinterButton" type="button" class="rounded-xl border border-gray-200 bg-white px-2 py-2 text-[10px] font-bold text-gray-600">{% trans "Clear Device" %}</button>
+                    </div>
+                    <p id="tradecorePrinterBridgeStatus" class="min-h-4 break-words text-[10px] text-gray-500" role="status" aria-live="polite"></p>
+                </section>
+  </div>
+</div>
+<script>function tradeCoreOpenPrinterSettings(){const m=document.getElementById('tradecorePrinterSettingsModal');if(m){m.classList.remove('hidden');m.classList.add('flex');window.TradeCoreHardwareSettings?.refresh?.();}}function tradeCoreClosePrinterSettings(){const m=document.getElementById('tradecorePrinterSettingsModal');if(m){m.classList.add('hidden');m.classList.remove('flex');}}</script>
 
     <div id="logoutModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md hidden items-center justify-center z-[200] p-4 transition-opacity duration-300 opacity-0">
         <div id="logoutModalCard" class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center transform scale-95 transition-all duration-300">
@@ -791,9 +1007,9 @@
 
     <script>
         document.addEventListener("DOMContentLoaded", function() {
-            if (localStorage.theme === 'dark') {
+            if (localStorage.getItem('tradecore_theme_{{ request.user.id|default:"session" }}') === 'dark') {
                 document.getElementById('themeSelect').value = 'dark';
-            } else if (localStorage.theme === 'light') {
+            } else if (localStorage.getItem('tradecore_theme_{{ request.user.id|default:"session" }}') === 'light') {
                 document.getElementById('themeSelect').value = 'light';
             } else {
                 document.getElementById('themeSelect').value = 'system';
@@ -921,12 +1137,12 @@
         function toggleTheme(theme) {
             if (theme === 'dark') {
                 document.documentElement.classList.add('dark');
-                localStorage.theme = 'dark';
+                localStorage.setItem('tradecore_theme_{{ request.user.id|default:"session" }}', 'dark');
             } else if (theme === 'light') {
                 document.documentElement.classList.remove('dark');
-                localStorage.theme = 'light';
+                localStorage.setItem('tradecore_theme_{{ request.user.id|default:"session" }}', 'light');
             } else {
-                localStorage.removeItem('theme');
+                localStorage.removeItem('tradecore_theme_{{ request.user.id|default:"session" }}');
                 if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
                     document.documentElement.classList.add('dark');
                 } else {
@@ -1181,7 +1397,7 @@
             }
         }
     </script>
-    <script src="{% static 'tradecore_pwa_update.js' %}?v=1.1.5" defer></script>
+    <script src="{% static 'tradecore_pwa_update.js' %}?v=1.2.5" defer></script>
     <script src="{% static 'tradecore_pwa.js' %}" defer></script>
 
     
@@ -1726,5 +1942,36 @@
 })();
 </script>
 
+
+<script src="{% static 'tradecore_hardware_settings.js' %}" defer></script>
+<script src="{% static 'tradecore_error_feedback.js' %}" defer></script>
+<script src="{% static 'tradecore_print_options.js' %}" defer></script>
+
+<script id="tradecore-session-lock-and-toast">
+(function(){
+ const overlay=document.getElementById('tradecoreIdleLock');
+ document.querySelectorAll('#tradecoreDjangoMessages [data-message-level]').forEach((node,index)=>{setTimeout(()=>{node.style.opacity='0';node.style.transform='translateY(8px)';setTimeout(()=>node.remove(),260)},2800+index*250)});
+ if(!overlay)return;
+ const form=document.getElementById('tradecoreUnlockForm'),input=document.getElementById('tradecoreUnlockPassword'),pill=document.getElementById('tradecoreUnlockPill'),status=document.getElementById('tradecoreUnlockStatus');
+ const idleMs=300000,lockKey='tradecore_locked_user_'+document.body.dataset.tradecoreUser;let timer=0,lastActivity=Date.now(),locked=overlay.dataset.serverLocked==='true',priorInert=[],previousOverflow='';
+ function csrfToken(){const field=document.querySelector('[name=csrfmiddlewaretoken]');if(field?.value)return field.value;const match=document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);try{return match?decodeURIComponent(match[1]):''}catch(e){return match?.[1]||''}}
+ function setPageLocked(value){if(value){previousOverflow=document.body.style.overflow;priorInert=[...document.body.children].filter(node=>node!==overlay).map(node=>[node,node.inert]);priorInert.forEach(([node])=>{node.inert=true});document.body.style.overflow='hidden';return}document.body.style.overflow=previousOverflow;priorInert.forEach(([node,wasInert])=>{node.inert=wasInert});priorInert=[]}
+ function showLock(){overlay.classList.remove('is-closing');overlay.classList.add('is-active');overlay.setAttribute('aria-hidden','false');setPageLocked(true);window.tradeCorePlayLockWallpaper?.();clearTimeout(timer);setTimeout(()=>input?.focus(),360)}
+ function persistLock(){fetch(overlay.dataset.lockUrl,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':csrfToken(),'X-Requested-With':'XMLHttpRequest'},body:'{}'}).catch(()=>{})}
+ function lock(persist=true){if(locked)return;locked=true;showLock();try{localStorage.setItem(lockKey,'1')}catch(e){}if(persist)persistLock()}
+ function finishUnlock(){overlay.classList.remove('is-active');overlay.classList.add('is-closing');setTimeout(()=>{if(locked)return;overlay.classList.remove('is-closing');overlay.setAttribute('aria-hidden','true');setPageLocked(false);window.tradeCorePauseLockWallpaper?.();lastActivity=Date.now();schedule()},360)}
+ function unlock(){locked=false;finishUnlock();try{localStorage.removeItem(lockKey)}catch(e){}}
+ function schedule(){clearTimeout(timer);if(!locked)timer=setTimeout(()=>lock(true),Math.max(0,idleMs-(Date.now()-lastActivity)))}
+ function activity(event){const target=event?.target;const editing=target&&(target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));if(event?.type==='keydown'&&event.shiftKey&&!event.altKey&&!event.ctrlKey&&!event.metaKey&&String(event.key||'').toLowerCase()==='l'&&!editing){event.preventDefault();lock(true);return}if(locked)return;lastActivity=Date.now();schedule()}
+ function updatePill(){pill?.classList.toggle('has-value',Boolean(input?.value))}
+ ['mousemove','mousedown','touchstart','scroll','pointerdown','pointermove','wheel'].forEach(name=>window.addEventListener(name,activity,{passive:true}));window.addEventListener('keydown',activity,{passive:false});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastActivity>=idleMs)lock(true)});
+ window.addEventListener('storage',event=>{if(event.key!==lockKey)return;if(event.newValue==='1')lock(false);else if(event.newValue===null&&locked){locked=false;finishUnlock()}});
+ document.getElementById('tradecoreManualLockButton')?.addEventListener('click',()=>lock(true));
+ input?.addEventListener('input',updatePill);updatePill();
+ if(locked){try{localStorage.setItem(lockKey,'1')}catch(e){}showLock()}else{try{if(localStorage.getItem(lockKey)==='1')lock(true)}catch(e){}schedule()}
+ form?.addEventListener('submit',async event=>{event.preventDefault();if(!input?.value)return;status.textContent='';try{const response=await fetch(overlay.dataset.unlockUrl,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':csrfToken(),'X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({password:input.value})});const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.message||'Could not unlock.');input.value='';updatePill();status.textContent='';unlock()}catch(error){status.textContent=error.message||'Could not unlock.';input.value='';updatePill();pill?.classList.remove('tradecore-lock-shake');void pill?.offsetWidth;pill?.classList.add('tradecore-lock-shake');pill?.addEventListener('animationend',()=>pill.classList.remove('tradecore-lock-shake'),{once:true});window.TradeCoreErrorFeedback?.play?.('session-unlock')}});
+})();
+</script>
 </body>
 </html>

@@ -1338,6 +1338,18 @@ body:has(#posContainer) #paymentDock {
                 </button>
             </div>
 
+            <input type="hidden" name="payment_kind" id="paymentKindInput" value="FULL">
+            <div class="mb-5 grid grid-cols-3 gap-2 rounded-2xl bg-gray-50 p-2">
+                <label class="cursor-pointer"><input type="radio" name="payment_kind_choice" value="FULL" checked class="peer sr-only"><span class="block rounded-xl border border-transparent bg-white px-2 py-3 text-center text-xs font-bold shadow-sm peer-checked:border-purple-500">{% trans "Full payment" %}</span></label>
+                <label class="cursor-pointer"><input type="radio" name="payment_kind_choice" value="PARTIAL" class="peer sr-only"><span class="block rounded-xl border border-transparent bg-white px-2 py-3 text-center text-xs font-bold shadow-sm peer-checked:border-purple-500">{% trans "Partial" %}</span></label>
+                <label class="cursor-pointer"><input type="radio" name="payment_kind_choice" value="CREDIT" class="peer sr-only"><span class="block rounded-xl border border-transparent bg-white px-2 py-3 text-center text-xs font-bold shadow-sm peer-checked:border-purple-500">{% trans "Credit" %}</span></label>
+            </div>
+            <div id="partialAmountWrap" class="mb-5 hidden">
+                <label for="partialAmountInput" class="mb-1 block text-xs font-bold text-gray-700">{% trans "Amount paid now (TZS)" %}</label>
+                <input id="partialAmountInput" name="amount_paid" type="number" min="0.01" step="0.01" inputmode="decimal" value="0" class="w-full rounded-xl border border-gray-200 px-4 py-3 text-lg font-black">
+                <p class="mt-1 text-[10px] text-gray-500">{% trans "The unpaid amount will be saved to the selected customer's ledger." %}</p>
+            </div>
+            <input type="hidden" id="fullAmountPaidInput" name="amount_paid" value="0">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                 
                 <div class="bg-gray-50 rounded-2xl p-6 border border-gray-100 flex flex-col justify-center items-center text-center">
@@ -3043,6 +3055,19 @@ function toggleModal(
 // PAYMENT MODAL
 // =========================================================
 
+function syncPaymentKindUi(){
+    const selected=document.querySelector('input[name="payment_kind_choice"]:checked')?.value||'FULL';
+    const kind=document.getElementById('paymentKindInput'),wrap=document.getElementById('partialAmountWrap');
+    const partial=document.getElementById('partialAmountInput'),full=document.getElementById('fullAmountPaidInput');
+    if(kind)kind.value=selected;
+    if(wrap)wrap.classList.toggle('hidden',selected!=='PARTIAL');
+    if(partial)partial.disabled=selected!=='PARTIAL';
+    if(full)full.disabled=selected==='PARTIAL';
+    if(full)full.value=String(Number(calculateTotal()||0));
+}
+document.querySelectorAll('input[name="payment_kind_choice"]').forEach(input=>input.addEventListener('change',syncPaymentKindUi));
+syncPaymentKindUi();
+
 function funguaMalipoModal() {
 
     if (cart.length === 0) {
@@ -4303,6 +4328,35 @@ function playSuccessChime() {
     }
 }
 
+function playIncomingTransferChime() {
+    try {
+        if (localStorage.getItem('tradecore_sound_enabled') === 'false') return;
+        const ctx = initAudio();
+        if (!ctx) return;
+        const play = () => {
+            const now = ctx.currentTime;
+            [880, 1174.66].forEach((frequency, index) => {
+                const start = now + index * 0.14;
+                const oscillator = ctx.createOscillator();
+                const gain = ctx.createGain();
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(frequency, start);
+                gain.gain.setValueAtTime(0.0001, start);
+                gain.gain.exponentialRampToValueAtTime(0.10, start + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.13);
+                oscillator.connect(gain);
+                gain.connect(ctx.destination);
+                oscillator.start(start);
+                oscillator.stop(start + 0.15);
+            });
+        };
+        if (ctx.state === 'suspended') ctx.resume().then(play).catch(() => {});
+        else play();
+    } catch (error) {
+        console.debug('Incoming-transfer audio unavailable', error);
+    }
+}
+
 window.kamilishaMalipoNaSMS = async function() {
     if (cart.length === 0) {
         showToast(POS_I18N.addProductFirst);
@@ -4316,8 +4370,15 @@ window.kamilishaMalipoNaSMS = async function() {
     const punguzoInput = document.getElementById('punguzoInput');
     const ongezekoInput = document.getElementById('ongezekoInput');
     const clientTransactionInput = document.getElementById('clientTransactionIdInput');
+    syncPaymentKindUi();
+    const paymentKind = document.getElementById('paymentKindInput')?.value || 'FULL';
+    const paymentAmount = Number(document.getElementById('partialAmountInput')?.value || 0);
+    if (paymentKind !== 'FULL' && !mtejaId) { showToast('{% trans "Chagua mteja kwa mkopo au malipo ya sehemu." %}'); return; }
 
     calculateTotal();
+    if (paymentKind === 'PARTIAL' && (!Number.isFinite(paymentAmount) || paymentAmount <= 0 || paymentAmount >= Number(calculateTotal() || 0))) { showToast('{% trans "Malipo ya sehemu lazima yawe chini ya jumla na zaidi ya sifuri." %}'); return; }
+    const fullPaid = document.getElementById('fullAmountPaidInput');
+    if (fullPaid) fullPaid.value = String(Number(calculateTotal() || 0));
 
     if (cartDataInput) cartDataInput.value = JSON.stringify(cart);
     if (mtejaIdInput) mtejaIdInput.value = mtejaId;
@@ -4554,6 +4615,7 @@ window.kamilishaMalipoNaSMS = async function() {
 let currentTransferData = null;
 let verifiedQuantities = new Map();
 let pendingTransfersCache = new Map();
+let pendingTransfersPollInFlight = false;
 
 function setTransferInbox(open){
   const panel=document.getElementById('posTransferInbox');
@@ -4602,22 +4664,29 @@ async function pollPendingTransfersForPOS(manual=false){
   const badge=document.getElementById('posTransferBadge');
   const body=document.getElementById('posTransferInboxBody');
   const sub=document.getElementById('posTransferInboxSub');
-  if(!fab||!badge||!body)return;
+  if(!fab||!badge||!body||pendingTransfersPollInFlight)return;
+  pendingTransfersPollInFlight=true;
   try{
     const res=await fetch('{% url "inventory_transfer" %}?pending=1',{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest','Accept':'application/json'}});
     const data=await res.json();
     if(!res.ok||!data.ok)throw new Error(data.message||`Imeshindikana (${res.status})`);
     const transfers=Array.isArray(data.transfers)?data.transfers:[];
-    const previousCount=Number(fab.dataset.pendingCount||0);
+    const previousIds=new Set(String(fab.dataset.pendingTransferIds||'').split('|').filter(Boolean));
+    const hasPreviousSnapshot=fab.dataset.pendingSnapshotReady==='1';
     pendingTransfersCache.clear();
     transfers.forEach(t=>pendingTransfersCache.set(String(t.id),t));
     badge.textContent=String(transfers.length);
     fab.classList.toggle('hidden',transfers.length===0);
-    if(transfers.length>previousCount){
+    const newTransfers=transfers.filter(t=>!previousIds.has(String(t.id)));
+    if(newTransfers.length){
       fab.classList.add('animate-pulse');setTimeout(()=>fab.classList.remove('animate-pulse'),1800);
-      showIncomingShipmentNotice(transfers.length);
+      if(hasPreviousSnapshot){
+        showIncomingShipmentNotice(newTransfers.length);
+        playIncomingTransferChime();
+      }
     }
-    fab.dataset.pendingCount=String(transfers.length);
+    fab.dataset.pendingTransferIds=transfers.map(t=>String(t.id)).join('|');
+    fab.dataset.pendingSnapshotReady='1';
     if(sub)sub.textContent=transfers.length?`${transfers.length} mzigo unaosubiri`:POS_I18N.noPendingShort;
     if(!transfers.length){body.innerHTML='<div class="pos-transfer-empty">{% trans "Hakuna mzigo unaosubiri kupokelewa." %}</div>';return;}
     body.innerHTML=transfers.map(t=>{
@@ -4631,6 +4700,8 @@ async function pollPendingTransfersForPOS(manual=false){
   }catch(err){
     body.innerHTML=`<div class="pos-transfer-error">Hakuweza kupata mizigo inayosubiri.<br><span class="font-medium">${escapeHtml(err.message||POS_I18N.networkErrorShort)}</span><button type="button" onclick="pollPendingTransfersForPOS(true)" class="mt-2 underline font-black">Jaribu tena</button></div>`;
     if(sub)sub.textContent=POS_I18N.connectionProblem;
+  }finally{
+    pendingTransfersPollInFlight=false;
   }
 }
 
@@ -4798,7 +4869,11 @@ async function submitReceiveTransfer(){
   }catch(e){showToast?.(e.message||'Kosa la Mtandao');btn.innerHTML=POS_I18N.tryAgain;btn.disabled=false}
 }
 
-document.addEventListener('DOMContentLoaded',()=>{pollPendingTransfersForPOS(false);setInterval(()=>pollPendingTransfersForPOS(false),25000)});
+document.addEventListener('DOMContentLoaded',()=>{
+  pollPendingTransfersForPOS(false);
+  setInterval(()=>{if(!document.hidden)pollPendingTransfersForPOS(false)},10000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollPendingTransfersForPOS(false)});
+});
 
 // Keyboard shortcuts for POS workflows; these are documented in the user guide.
 (function installTradeCorePOSShortcuts(){

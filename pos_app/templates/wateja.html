@@ -422,6 +422,7 @@
 <!-- =====================================================
      SUMMARY CARDS
 ===================================================== -->
+{% if can_view_customer_metrics %}
 
 <div class="grid grid-cols-1
             sm:grid-cols-2
@@ -695,7 +696,7 @@
     </button>
 
 </div>
-
+{% endif %}
 
 <!-- =====================================================
      SEARCH
@@ -1374,14 +1375,18 @@
                 {% trans 'Import Wateja' %}
             </h3>
 
-            <p class="text-xs text-gray-500 mt-2 leading-relaxed">CSV: majina_kamili, namba_ya_simu, whatsapp_no, email, eneo/location, anwani/address.</p>
+            <p class="text-xs text-gray-500 mt-2 leading-relaxed">
+                Format zinazokubalika: <strong class="text-gray-700">Phone Contacts (.vcf)</strong>, <strong class="text-gray-700">CSV (.csv)</strong>, <strong class="text-gray-700">Excel (.xlsx, .xls)</strong> au <strong class="text-gray-700">Text (.txt)</strong>.
+            </p>
 
         </div>
 
 
-        <div class="mt-6">
+        <form id="customerImportForm" method="POST" action="{% url 'import_customers' %}" enctype="multipart/form-data" class="w-full mt-6">
+            {% csrf_token %}
 
-            <label class="block
+            <label id="importDropzone"
+                   class="block
                           border-2
                           border-dashed
                           border-blue-200
@@ -1389,11 +1394,18 @@
                           rounded-2xl
                           p-6
                           text-center
-                          cursor-pointer">
+                          cursor-pointer
+                          transition-colors">
 
-                <input type="file" name="customer_file" id="customerImportFile" accept=".csv" form="customerImportForm" class="hidden" required>
+                <input type="file"
+                       name="customer_file"
+                       id="customerImportFile"
+                       accept=".csv,.vcf,.xlsx,.xls,.txt,text/csv,text/vcard,text/x-vcard,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                       class="hidden"
+                       required>
 
-                <svg class="w-8 h-8
+                <svg id="importDropzoneIcon"
+                     class="w-8 h-8
                             text-blue-400
                             mx-auto mb-2"
                      fill="none"
@@ -1411,18 +1423,29 @@
                 </svg>
 
                 <span id="importFileName"
-                      class="text-sm
+                      class="block
+                             text-sm
                              font-black
-                             text-blue-700">
-                    {% trans 'Chagua faili' %}
+                             text-blue-700
+                             break-all">
+                    {% trans 'Chagua faili la Contacts, CSV au Excel' %}
+                </span>
+
+                <span id="importFileGuide"
+                      class="block
+                             text-[11px]
+                             text-gray-500
+                             mt-1.5
+                             leading-snug">
+                    CSV/Excel: majina_kamili, namba_ya_simu, whatsapp_no, email, eneo, anwani
                 </span>
 
             </label>
 
-        </div>
-
-
-        <form id="customerImportForm" method="POST" action="{% url 'import_customers' %}" enctype="multipart/form-data" class="w-full mt-4">{% csrf_token %}<button type="submit" id="importBtn" class="tc-btn w-full bg-blue-600 hover:bg-blue-700 text-white">{% trans 'Import Wateja' %}</button></form>
+            <button type="submit" id="importBtn" class="tc-btn w-full mt-4 bg-blue-600 hover:bg-blue-700 text-white">
+                {% trans 'Import Wateja' %}
+            </button>
+        </form>
 
     </div>
 
@@ -2055,7 +2078,7 @@
 <!-- =====================================================
      DEBT MODAL
 ===================================================== -->
-
+{% if can_view_customer_metrics %}
 <div id="debtModal"
      class="fixed inset-0
             bg-slate-900/60
@@ -2223,6 +2246,19 @@
 <!-- =====================================================
      PREMIUM / FUTURE FEATURE MODAL
 ===================================================== -->
+{% endif %}
+
+
+<div id="invoiceRepaymentModal" class="fixed inset-0 z-[300] hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="invoiceRepaymentTitle">
+ <form id="invoiceRepaymentForm" class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
+  {% csrf_token %}<div class="mb-4 flex items-center justify-between"><h3 id="invoiceRepaymentTitle" class="text-lg font-black">Record customer repayment</h3><button type="button" data-close-repayment class="text-2xl">&times;</button></div>
+  <p id="invoiceRepaymentInvoice" class="mb-4 text-xs text-gray-500"></p>
+  <label class="mb-3 block text-xs font-bold">Amount paid (TZS)<input name="amount" type="number" min="0.01" step="0.01" required class="mt-1 w-full rounded-xl border px-3 py-3 text-lg" /></label>
+  <label class="mb-4 block text-xs font-bold">Payment method<select name="payment_method" class="mt-1 w-full rounded-xl border px-3 py-3"><option value="CASH">Cash</option><option value="MPESA">M-Pesa</option><option value="TIGOPESA">Tigo Pesa</option><option value="AIRTELMONEY">Airtel Money</option><option value="BANK">Bank</option></select></label>
+  <p id="invoiceRepaymentStatus" class="mb-3 min-h-4 text-xs" role="status" aria-live="polite"></p>
+  <div class="flex gap-2"><button type="button" data-close-repayment class="flex-1 rounded-xl bg-gray-100 px-4 py-3 font-bold">Cancel</button><button type="submit" class="flex-1 rounded-xl bg-purple-800 px-4 py-3 font-bold text-white">Save repayment</button></div>
+ </form>
+</div>
 
 <div id="premiumModal"
      class="fixed inset-0
@@ -2329,6 +2365,7 @@
 
 <script>
 /* PAGE-LOCAL I18N */
+const canRecordCustomerRepayments = {{ can_record_repayments|yesno:"true,false" }};
 const WATEJA_I18N = {
         historyJsonFailed: "{% trans 'Customer history JSON failed:' %}",
         noMatchingCustomer: "{% trans WATEJA_I18N.noMatchingCustomer %}",
@@ -2706,6 +2743,10 @@ const WATEJA_I18N = {
 
                 const viewUrl =
                     invoice.receipt_url || "#";
+                const amountPaid = Number(invoice.amount_paid || 0);
+                const remainingBalance = Number(invoice.remaining_balance || 0);
+                const paymentStatus = String(invoice.payment_status || "Paid");
+                const customerId = Number(history?.customer?.id || 0);
 
                 const downloadUrl =
                     viewUrl === "#"
@@ -2774,6 +2815,15 @@ const WATEJA_I18N = {
                                 </div>
                             </div>
 
+                        </div>
+
+                        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-purple-100 bg-purple-50/60 px-3 py-2">
+                            <div class="flex flex-wrap gap-x-4 gap-y-1 text-[10px] font-bold">
+                                <span>${WATEJA_I18N.paymentStatus || "Payment status"}: <span class="customer-invoice-status">${esc(paymentStatus)}</span></span>
+                                <span>${WATEJA_I18N.paidNow || "Paid"}: <span class="customer-invoice-paid">${formatCustomerMoney(amountPaid)}</span></span>
+                                <span class="text-rose-700">${WATEJA_I18N.remaining || "Remaining"}: <span class="customer-invoice-remaining">${formatCustomerMoney(remainingBalance)}</span></span>
+                            </div>
+                            ${canRecordCustomerRepayments && remainingBalance > 0 && invoice.invoice ? `<button type="button" class="record-invoice-payment tc-btn min-h-[36px] border border-purple-200 bg-white px-3 text-purple-700" data-customer-id="${customerId}" data-invoice="${esc(invoice.invoice)}" data-remaining="${remainingBalance}">Record repayment</button>` : ""}
                         </div>
 
                         <div class="mt-4 rounded-xl
@@ -3999,6 +4049,9 @@ const WATEJA_I18N = {
         );
 
 
+    const ALLOWED_IMPORT_EXTS = ['.csv', '.vcf', '.xlsx', '.xls', '.txt'];
+    const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
+
     customerImportFile?.addEventListener(
         'change',
         function () {
@@ -4008,22 +4061,109 @@ const WATEJA_I18N = {
                     'importFileName'
                 );
 
+            const guideElement =
+                document.getElementById(
+                    'importFileGuide'
+                );
+
+            const dropzone =
+                document.getElementById(
+                    'importDropzone'
+                );
+
             const file =
                 this.files?.[0];
 
-            if (
-                file &&
-                nameElement
-            ) {
-
-                nameElement.textContent =
-                    file.name;
-
-                showToast(
-                    WATEJA_I18N.importSelected
-                );
-
+            if (!file || !nameElement) {
+                return;
             }
+
+            const lowerName = file.name.toLowerCase();
+            const ext = lowerName.includes('.')
+                ? '.' + lowerName.split('.').pop()
+                : '';
+
+            if (!ALLOWED_IMPORT_EXTS.includes(ext)) {
+                this.value = '';
+                dropzone?.classList.remove(
+                    'border-blue-200', 'bg-blue-50',
+                    'border-emerald-300', 'bg-emerald-50'
+                );
+                dropzone?.classList.add(
+                    'border-rose-300', 'bg-rose-50'
+                );
+                nameElement.className =
+                    'block text-sm font-black text-rose-700 break-all';
+                nameElement.textContent =
+                    'Format haikubaliki (' + (ext || 'haijulikani') + ')';
+
+                if (guideElement) {
+                    guideElement.className =
+                        'block text-[11px] text-rose-600 font-semibold mt-1.5 leading-snug';
+                    guideElement.textContent =
+                        'Tumia faili la .vcf (Phone Contacts), .csv, .xlsx, .xls au .txt pekee.';
+                }
+
+                showToast('Faili limekataliwa: tumia .vcf, .csv au .xlsx');
+                return;
+            }
+
+            if (file.size > MAX_IMPORT_BYTES) {
+                this.value = '';
+                dropzone?.classList.remove(
+                    'border-blue-200', 'bg-blue-50',
+                    'border-emerald-300', 'bg-emerald-50'
+                );
+                dropzone?.classList.add(
+                    'border-rose-300', 'bg-rose-50'
+                );
+                nameElement.className =
+                    'block text-sm font-black text-rose-700 break-all';
+                nameElement.textContent =
+                    'Faili ni kubwa mno (Zaidi ya 10MB)';
+
+                if (guideElement) {
+                    guideElement.className =
+                        'block text-[11px] text-rose-600 font-semibold mt-1.5 leading-snug';
+                    guideElement.textContent =
+                        'Punguza ukubwa wa faili liwe chini ya 10MB kisha jaribu tena.';
+                }
+
+                showToast('Faili limezidi 10MB.');
+                return;
+            }
+
+            dropzone?.classList.remove(
+                'border-rose-300', 'bg-rose-50',
+                'border-blue-200', 'bg-blue-50'
+            );
+            dropzone?.classList.add(
+                'border-emerald-300', 'bg-emerald-50'
+            );
+            nameElement.className =
+                'block text-sm font-black text-emerald-700 break-all';
+            nameElement.textContent =
+                '✓ ' + file.name;
+
+            if (guideElement) {
+                guideElement.className =
+                    'block text-[11px] text-emerald-700 font-semibold mt-1.5 leading-snug';
+
+                if (ext === '.vcf') {
+                    guideElement.textContent =
+                        'Phone Contact (.vcf) imekubaliwa. Bonyeza "Import Wateja" kuvuta majina, simu na maeneo.';
+                } else if (ext === '.xlsx' || ext === '.xls') {
+                    guideElement.textContent =
+                        'Faili la Excel limekubaliwa. Hakikisha lina safu za majina na namba ya simu.';
+                } else {
+                    guideElement.textContent =
+                        'Faili limekubaliwa na liko tayari kuingizwa kwenye database.';
+                }
+            }
+
+            showToast(
+                WATEJA_I18N.importSelected
+            );
 
         }
     );
@@ -4263,7 +4403,7 @@ const WATEJA_I18N = {
                         invalid: 1,
                         failed: 0,
                         total_rows: 0,
-                        message: 'Chagua CSV file kwanza.',
+                        message: 'Chagua faili la .vcf, .csv, .xlsx au .txt kwanza.',
                         errors: [
                             'Hakuna faili lililochaguliwa.'
                         ]
@@ -4570,22 +4710,36 @@ const WATEJA_I18N = {
 
             if (contacts.length > 0) {
                 const contact = contacts[0];
+                const modal = document.getElementById('registerCustomerModal');
 
                 if (contact.name && contact.name.length > 0) {
-                    const jinaInput = document.getElementById('id_jina_kamili_wateja'); 
-                    if(jinaInput) jinaInput.value = contact.name[0];
+                    const jinaInput = modal?.querySelector('input[name="majina_kamili"]');
+                    if (jinaInput) jinaInput.value = contact.name[0].trim();
                 }
 
                 if (contact.tel && contact.tel.length > 0) {
-                    const nambaInput = document.getElementById('id_namba_ya_simu_wateja'); 
-                    let nambaSafi = contact.tel[0].replace(/[\s-]/g, '');
-                    if(nambaInput) nambaInput.value = nambaSafi;
+                    const nambaInput = modal?.querySelector('input[name="namba_ya_simu"]');
+                    let nambaSafi = contact.tel[0].replace(/[\s\-()]/g, '');
+                    if (nambaInput) nambaInput.value = nambaSafi;
                 }
+
+                showToast('Contact imevutwa kutoka kwenye simu.');
             }
         } catch (error) {
             console.error("Mteja amecancel au kuna kosa:", error);
         }
     }
+
+    const repaymentModal=document.getElementById('invoiceRepaymentModal');
+    const repaymentForm=document.getElementById('invoiceRepaymentForm');
+    let activeRepaymentButton=null;
+    document.addEventListener('click',event=>{
+      const button=event.target.closest('.record-invoice-payment');
+      if(button){activeRepaymentButton=button;repaymentForm.dataset.customerId=button.dataset.customerId;repaymentForm.dataset.invoice=button.dataset.invoice;repaymentForm.elements.amount.max=button.dataset.remaining;document.getElementById('invoiceRepaymentInvoice').textContent=`Invoice ${button.dataset.invoice} · Remaining TZS ${Number(button.dataset.remaining).toLocaleString('en-TZ')}`;document.getElementById('invoiceRepaymentStatus').textContent='';repaymentModal.classList.remove('hidden');repaymentModal.classList.add('flex');return;}
+      if(event.target.closest('[data-close-repayment]')){repaymentModal?.classList.add('hidden');repaymentModal?.classList.remove('flex');}
+    });
+    repaymentForm?.addEventListener('submit',async event=>{
+      event.preventDefault();const status=document.getElementById('invoiceRepaymentStatus');const customerId=repaymentForm.dataset.customerId||'';const invoice=repaymentForm.dataset.invoice||'';const base="{% url 'record_invoice_payment' 0 'INVOICE' %}";const url=base.replace('/0/invoices/INVOICE/',`/${encodeURIComponent(customerId)}/invoices/${encodeURIComponent(invoice)}/`);const formData=new FormData(repaymentForm);formData.append('idempotency_key',`repay:${crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2)}`);status.textContent='Saving…';try{const response=await fetch(url,{method:'POST',body:formData,credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest','Accept':'application/json'}});const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.message||'Repayment could not be saved.');const card=activeRepaymentButton?.closest('.rounded-2xl.border');if(card){const paidNode=card.querySelector('.customer-invoice-paid'),dueNode=card.querySelector('.customer-invoice-remaining'),statusNode=card.querySelector('.customer-invoice-status');if(paidNode)paidNode.textContent=formatCustomerMoney(data.amount_paid);if(dueNode)dueNode.textContent=formatCustomerMoney(data.remaining_balance);if(statusNode)statusNode.textContent=data.payment_status;if(Number(data.remaining_balance)<=0)activeRepaymentButton.remove();else activeRepaymentButton.dataset.remaining=String(data.remaining_balance)}repaymentModal.classList.add('hidden');repaymentModal.classList.remove('flex');showToast('Repayment saved.')}catch(error){status.textContent=error.message||'Repayment failed.';showToast(status.textContent)}});
 </script>
 
 

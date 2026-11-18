@@ -73,7 +73,26 @@ if not SECRET_KEY:
             "SECRET_KEY must be set in the environment when DEBUG=False."
         )
 
-ALLOWED_HOSTS = ['tradecore.merontech.co.tz', '127.0.0.1', 'localhost', '*']
+_DEFAULT_ALLOWED_HOSTS = (
+    ["tradecore.merontech.co.tz", "127.0.0.1", "localhost"]
+    if DEBUG
+    else ["tradecore.merontech.co.tz"]
+)
+ALLOWED_HOSTS = _env_list("ALLOWED_HOSTS", _DEFAULT_ALLOWED_HOSTS)
+if not DEBUG:
+    if not ALLOWED_HOSTS:
+        raise ImproperlyConfigured(
+            "ALLOWED_HOSTS must contain the exact public hostname(s) in production."
+        )
+    if any(host == "*" or host.startswith(".") for host in ALLOWED_HOSTS):
+        raise ImproperlyConfigured(
+            "Wildcard ALLOWED_HOSTS entries are not allowed in production; list exact hostnames."
+        )
+# Trust X-Forwarded-For only when the operator knows how many reverse-proxy
+# hops append that header. Zero (the safe default) uses REMOTE_ADDR directly.
+TRADECORE_X_FORWARDED_FOR_HOPS = max(
+    0, min(_env_int("TRADECORE_X_FORWARDED_FOR_HOPS", 0), 5)
+)
 
 # Canonical public origin used by TradeCore's marketing page, robots.txt and sitemap.
 # Override this in production if the public product page is hosted on another domain.
@@ -96,11 +115,46 @@ if (
         "TRADECORE_PUBLIC_SITE_URL must be an absolute http(s) origin without a path, query, fragment, or credentials."
     )
 
-CSRF_TRUSTED_ORIGINS = [
-    'https://tradecore.merontech.co.tz',
-    'http://127.0.0.1',
-    'http://localhost',
-]
+# Use a fixed application origin for links sent to customers. Building these
+# links from request.build_absolute_uri() lets an accepted Host header choose
+# the hostname embedded in receipts, scanner QR codes, or WhatsApp reports.
+TRADECORE_APP_BASE_URL = os.environ.get(
+    "TRADECORE_APP_BASE_URL",
+    "http://127.0.0.1:8000" if DEBUG else "https://tradecore.merontech.co.tz",
+).strip().rstrip("/")
+_app_base_origin = urlparse(TRADECORE_APP_BASE_URL)
+if (
+    _app_base_origin.scheme not in {"http", "https"}
+    or not _app_base_origin.netloc
+    or _app_base_origin.path not in {"", "/"}
+    or _app_base_origin.query
+    or _app_base_origin.fragment
+    or _app_base_origin.username
+    or _app_base_origin.password
+):
+    raise ImproperlyConfigured(
+        "TRADECORE_APP_BASE_URL must be an absolute http(s) origin without a path, query, fragment, or credentials."
+    )
+if not DEBUG and _app_base_origin.scheme != "https":
+    raise ImproperlyConfigured("TRADECORE_APP_BASE_URL must use HTTPS in production.")
+if _app_base_origin.hostname and _app_base_origin.hostname.lower() not in {
+    host.lower().lstrip(".") for host in ALLOWED_HOSTS
+}:
+    raise ImproperlyConfigured(
+        "TRADECORE_APP_BASE_URL hostname must also appear in ALLOWED_HOSTS."
+    )
+
+CSRF_TRUSTED_ORIGINS = _validate_origins(
+    "CSRF_TRUSTED_ORIGINS",
+    _env_list(
+        "CSRF_TRUSTED_ORIGINS",
+        [
+            "https://tradecore.merontech.co.tz",
+            "http://127.0.0.1",
+            "http://localhost",
+        ],
+    ),
+)
 
 
 # -----------------------------------------------------------------------------
@@ -119,6 +173,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "pos_app.security_headers.TradeCoreSecurityHeadersMiddleware",
     # WhiteNoise serves collected static assets directly from the Django app.
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -180,6 +235,7 @@ else:
 
     SECURE_CONTENT_TYPE_NOSNIFF = True
     SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+    SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
     X_FRAME_OPTIONS = "DENY"
 
 

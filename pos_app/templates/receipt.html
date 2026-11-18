@@ -555,7 +555,7 @@
         </select>
       </label>
 
-      <button type="button" class="receipt-action print" id="printReceiptButton" onclick="printReceipt()">
+      <button type="button" class="receipt-action print" id="printReceiptButton" onclick="openReceiptPrintOptions()">
         <svg class="inline h-4 w-4 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#tc-icon-printer"></use></svg> {% trans "Print Receipt" %}
       </button>
 
@@ -848,6 +848,28 @@
     url.searchParams.set('download','pdf');
     url.searchParams.set('size',size);
     button.dataset.downloadUrl = url.toString();
+  }
+
+  function openReceiptPrintOptions(){
+    const options = window.TradeCorePrintOptions;
+    if (!options) return printReceipt();
+    const selector = document.getElementById('printSizeSelect');
+    const selectedSize = selector?.selectedOptions?.[0]?.textContent || selector?.value || '';
+    options.open({
+      title: options.text('receiptTitle', 'Receipt print options'),
+      description: options.text('receiptDescription', 'Choose whether to print the selected receipt size or download a PDF.'),
+      actions: [
+        {
+          label: options.text('receiptPrint', 'Print receipt'),
+          detail: `${options.text('receiptSize', 'Selected receipt size')}: ${selectedSize}`,
+          run: () => printReceipt()
+        },
+        {
+          label: options.text('receiptPdf', 'Download receipt PDF'),
+          run: () => downloadReceiptPdf(document.getElementById('downloadReceiptButton'))
+        }
+      ]
+    });
   }
 
   function printReceipt(){

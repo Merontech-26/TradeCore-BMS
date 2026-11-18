@@ -1477,7 +1477,7 @@
 
             {% if messages %}
                 {% for message in messages %}
-                    <div class="tc-form-message">{{ message }}</div>
+                    <div class="tc-form-message {{ message.tags }}" data-message-level="{{ message.tags }}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">{{ message }}</div>
                 {% endfor %}
             {% endif %}
 
@@ -1997,5 +1997,7 @@
 })();
 </script>
 
+
+<script src="{% static 'tradecore_error_feedback.js' %}" defer></script>
 </body>
 </html>

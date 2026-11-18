@@ -24,6 +24,7 @@ from django.db.models import Q, Sum
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 from calendar import monthrange
 
 from .tenant import (
@@ -45,10 +46,17 @@ def _tenant_id_from_context():
         return None
 
 
-def _assert_current_tenant(duka_id, message="Record hai ya biashara nyingine."):
+def _assert_current_tenant(duka_id, message=_("Record hai ya biashara nyingine.")):
     tenant_id = _tenant_id_from_context()
     if tenant_id is not None and duka_id is not None and int(duka_id) != int(tenant_id):
         raise ValueError(message)
+
+
+def lock_screensaver_upload_to(instance, filename):
+    extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else "img"
+    if extension not in {"jpg", "jpeg", "png", "webp", "mp4"}:
+        extension = "bin"
+    return f"screensavers/user_{instance.user_id}/{uuid.uuid4().hex}.{extension}"
 
 
 # =========================================================
@@ -73,42 +81,73 @@ class Profile(models.Model):
     # Legacy Roles (Still kept for basic structure)
     ni_admin = models.BooleanField(
         default=False,
-        verbose_name="Bosi Mkuu (Admin)",
+        verbose_name=_("Bosi Mkuu (Admin)"),
     )
     ni_cashier = models.BooleanField(
         default=True,
-        verbose_name="Mhudumu wa Kaunta",
+        verbose_name=_("Mhudumu wa Kaunta"),
     )
     ni_stoo = models.BooleanField(
         default=False,
-        verbose_name="Msimamizi wa Stoo",
+        verbose_name=_("Msimamizi wa Stoo"),
     )
 
     # SURGERY: DYNAMIC PERMISSIONS (Ruhusa Maalum zinazochaguliwa kwa Checkbox)
-    ruhusa_mauzo = models.BooleanField(default=False, verbose_name="Ruhusa ya Mauzo (POS)")
-    ruhusa_stoo = models.BooleanField(default=False, verbose_name="Ruhusa ya Stoo na Bidhaa")
-    ruhusa_wateja = models.BooleanField(default=False, verbose_name="Ruhusa ya Wateja")
-    ruhusa_matumizi = models.BooleanField(default=False, verbose_name="Ruhusa ya Matumizi")
-    ruhusa_ripoti = models.BooleanField(default=False, verbose_name="Ruhusa ya Ripoti")
-    ruhusa_mawasiliano = models.BooleanField(default=False, verbose_name="Ruhusa ya Mawasiliano")
+    ruhusa_mauzo = models.BooleanField(default=False, verbose_name=_("Ruhusa ya Mauzo (POS)"))
+    ruhusa_stoo = models.BooleanField(default=False, verbose_name=_("Ruhusa ya Stoo na Bidhaa"))
+    ruhusa_wateja = models.BooleanField(default=False, verbose_name=_("Ruhusa ya Wateja"))
+    ruhusa_matumizi = models.BooleanField(default=False, verbose_name=_("Ruhusa ya Matumizi"))
+    ruhusa_ripoti = models.BooleanField(default=False, verbose_name=_("Ruhusa ya Ripoti"))
+    ruhusa_mawasiliano = models.BooleanField(default=False, verbose_name=_("Ruhusa ya Mawasiliano"))
 
     picha = models.ImageField(
         upload_to="wafanyakazi/",
         null=True,
         blank=True,
     )
+    phone_number = models.CharField(
+        max_length=30,
+        blank=True,
+        default="",
+        verbose_name=_("Namba ya simu"),
+    )
+    assigned_location = models.ForeignKey(
+        "StockLocation",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="assigned_staff",
+        verbose_name=_("Tawi / eneo alilopangiwa"),
+    )
     # Per-user interface preferences (theme, text scale and optional sounds).
     # Kept separate from business data and safe to extend without changing
     # existing permissions, stock or sales workflows.
     ui_preferences = models.JSONField(default=dict, blank=True)
+    lock_screensaver = models.FileField(
+        upload_to=lock_screensaver_upload_to,
+        null=True,
+        blank=True,
+    )
     muda_wa_mwisho = models.DateTimeField(
         null=True,
         blank=True,
     )
 
     class Meta:
-        verbose_name = "Profile"
-        verbose_name_plural = "Profiles"
+        verbose_name = _("Profile")
+        verbose_name_plural = _("Profiles")
+
+    def save(self, *args, **kwargs):
+        if self.assigned_location_id and self.duka_id:
+            location_duka_id = (
+                StockLocation.all_objects
+                .filter(pk=self.assigned_location_id)
+                .values_list("duka_id", flat=True)
+                .first()
+            )
+            if location_duka_id != self.duka_id:
+                raise ValueError(_("Eneo la mfanyakazi lazima liwe la biashara yake."))
+        return super().save(*args, **kwargs)
 
     def __str__(self):
         if self.ni_admin:
@@ -196,14 +235,14 @@ class VochaYaDuka(models.Model):
     salio_la_sms = models.PositiveIntegerField(default=0)
 
     class Meta:
-        verbose_name = "Vocha ya Duka"
-        verbose_name_plural = "Vocha za Duka"
+        verbose_name = _("Vocha ya Duka")
+        verbose_name_plural = _("Vocha za Duka")
 
     def save(self, *args, **kwargs):
         tenant_id = _tenant_id_from_context()
         if self.duka_id is None and tenant_id is not None:
             self.duka_id = tenant_id
-        _assert_current_tenant(self.duka_id, "Vocha hii ni ya biashara nyingine.")
+        _assert_current_tenant(self.duka_id, _("Vocha hii ni ya biashara nyingine."))
         return super().save(*args, **kwargs)
 
     def __str__(self):
@@ -289,12 +328,12 @@ class Mteja(models.Model):
     )
 
     class Meta:
-        verbose_name = "Mteja"
-        verbose_name_plural = "Wateja"
+        verbose_name = _("Mteja")
+        verbose_name_plural = _("Wateja")
         ordering = ["majina_kamili"]
 
     def save(self, *args, **kwargs):
-        _assert_current_tenant(self.duka_id, "Mteja huyu ni wa biashara nyingine.")
+        _assert_current_tenant(self.duka_id, _("Mteja huyu ni wa biashara nyingine."))
         return super().save(*args, **kwargs)
 
     def __str__(self):
@@ -302,8 +341,8 @@ class Mteja(models.Model):
     
 class BusinessSubscription(models.Model):
     PLAN_CHOICES = (
-        ("TRIAL", "30-Day Demo"),
-        ("PREMIUM", "Premium Plan"),
+        ("TRIAL", _("30-Day Demo")),
+        ("PREMIUM", _("Premium Plan")),
     )
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="subscription")
@@ -360,9 +399,9 @@ class BusinessSubscription(models.Model):
         try:
             months = int(months)
         except (TypeError, ValueError):
-            raise ValueError("Idadi ya miezi lazima iwe zaidi ya sifuri.")
+            raise ValueError(_("Idadi ya miezi lazima iwe zaidi ya sifuri."))
         if months <= 0:
-            raise ValueError("Idadi ya miezi lazima iwe zaidi ya sifuri.")
+            raise ValueError(_("Idadi ya miezi lazima iwe zaidi ya sifuri."))
 
         base = (
             self.premium_end_date
@@ -391,22 +430,22 @@ class BusinessSubscription(models.Model):
 
 class PaymentTransaction(models.Model):
     STATUS_CHOICES = (
-        ("INITIATED", "Initiated"),
-        ("PENDING", "Pending"),
-        ("SUCCESSFUL", "Successful"),
-        ("FAILED", "Failed"),
-        ("CANCELLED", "Cancelled"),
-        ("PENDING_BANK", "Pending Bank Verification"),
+        ("INITIATED", _("Initiated")),
+        ("PENDING", _("Pending")),
+        ("SUCCESSFUL", _("Successful")),
+        ("FAILED", _("Failed")),
+        ("CANCELLED", _("Cancelled")),
+        ("PENDING_BANK", _("Pending Bank Verification")),
     )
     METHOD_CHOICES = (
-        ("MOBILE_MONEY", "Mobile Money"),
-        ("BANK_TRANSFER", "Bank Transfer"),
+        ("MOBILE_MONEY", _("Mobile Money")),
+        ("BANK_TRANSFER", _("Bank Transfer")),
     )
     NETWORK_CHOICES = (
-        ("AIRTEL", "Airtel Money"),
-        ("TIGO", "Tigo / Mixx by Yas"),
-        ("HALOPESA", "HaloPesa"),
-        ("VODAFONE", "Vodacom M-Pesa"),
+        ("AIRTEL", _("Airtel Money")),
+        ("TIGO", _("Tigo / Mixx by Yas")),
+        ("HALOPESA", _("HaloPesa")),
+        ("VODAFONE", _("Vodacom M-Pesa")),
     )
 
     user = models.ForeignKey(
@@ -456,14 +495,14 @@ class Kategoria(models.Model):
         choices=BUSINESS_TYPE_CHOICES,
         default="GENERAL",
         db_index=True,
-        verbose_name="Aina ya Biashara",
+        verbose_name=_("Aina ya Biashara"),
     )
 
     is_custom = models.BooleanField(default=False)
 
     class Meta:
-        verbose_name = "Kategoria"
-        verbose_name_plural = "Makategoria"
+        verbose_name = _("Kategoria")
+        verbose_name_plural = _("Makategoria")
         ordering = ["jina"]
         constraints = [
             models.UniqueConstraint(
@@ -523,11 +562,11 @@ class Bidhaa(models.Model):
     )
     tarehe_iliyoingia = models.DateTimeField(auto_now_add=True)
     
-    barcode = models.CharField(max_length=255, blank=True, null=True, unique=False, verbose_name="Barcode ya Bidhaa")
+    barcode = models.CharField(max_length=255, blank=True, null=True, unique=False, verbose_name=_("Barcode ya Bidhaa"))
 
     class Meta:
-        verbose_name = "Bidhaa"
-        verbose_name_plural = "Bidhaa"
+        verbose_name = _("Bidhaa")
+        verbose_name_plural = _("Bidhaa")
         ordering = ["jina_la_bidhaa"]
         constraints = [
             models.UniqueConstraint(
@@ -543,7 +582,7 @@ class Bidhaa(models.Model):
         ]
 
     def save(self, *args, **kwargs):
-        _assert_current_tenant(self.duka_id, "Bidhaa hii ni ya biashara nyingine.")
+        _assert_current_tenant(self.duka_id, _("Bidhaa hii ni ya biashara nyingine."))
         return super().save(*args, **kwargs)
 
     @property
@@ -600,27 +639,27 @@ class MzigoUlioingia(models.Model):
     tarehe = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Mzigo Uliingia (GRN)"
-        verbose_name_plural = "Mizigo Iliyoingia (GRN)"
+        verbose_name = _("Mzigo Uliingia (GRN)")
+        verbose_name_plural = _("Mizigo Iliyoingia (GRN)")
         ordering = ["-tarehe"]
 
     def save(self, *args, **kwargs):
         if not self.bidhaa_id:
-            raise ValueError("Bidhaa lazima ichaguliwe kwenye mzigo unaoingia.")
+            raise ValueError(_("Bidhaa lazima ichaguliwe kwenye mzigo unaoingia."))
         if int(self.quantity or 0) <= 0:
-            raise ValueError("Quantity ya mzigo lazima iwe zaidi ya sifuri.")
+            raise ValueError(_("Quantity ya mzigo lazima iwe zaidi ya sifuri."))
 
         bidhaa = Bidhaa.all_objects.only("duka_id").get(pk=self.bidhaa_id)
         if self.duka_id is None:
             self.duka_id = bidhaa.duka_id
         if self.duka_id != bidhaa.duka_id:
-            raise ValueError("Mzigo na bidhaa lazima viwe vya biashara moja.")
-        _assert_current_tenant(self.duka_id, "Mzigo huu ni wa biashara nyingine.")
+            raise ValueError(_("Mzigo na bidhaa lazima viwe vya biashara moja."))
+        _assert_current_tenant(self.duka_id, _("Mzigo huu ni wa biashara nyingine."))
 
         if self.location_id:
             location = StockLocation.all_objects.only("duka_id").get(pk=self.location_id)
             if location.duka_id != self.duka_id:
-                raise ValueError("Stock location si ya biashara ya mzigo huu.")
+                raise ValueError(_("Stock location si ya biashara ya mzigo huu."))
 
         return super().save(*args, **kwargs)
 
@@ -701,7 +740,7 @@ class Duka(models.Model):
     inventory_location_mode = models.BooleanField(
         default=True,
         db_index=True,
-        verbose_name="Tumia stock kwa Locations",
+        verbose_name=_("Tumia stock kwa Locations"),
     )
 
     business_type = models.CharField(
@@ -709,12 +748,12 @@ class Duka(models.Model):
         choices=BUSINESS_TYPE_CHOICES,
         default="GENERAL",
         db_index=True,
-        verbose_name="Aina ya Biashara",
+        verbose_name=_("Aina ya Biashara"),
     )
 
     class Meta:
-        verbose_name = "Duka"
-        verbose_name_plural = "Maduka"
+        verbose_name = _("Duka")
+        verbose_name_plural = _("Maduka")
 
     def __str__(self):
         return (
@@ -730,10 +769,10 @@ class StockLocation(models.Model):
     objects = DukaTenantManager()
     all_objects = models.Manager()
     KIND_CHOICES = (
-        ("STORE", "Store / Chumba cha Stoo"),
-        ("SHOP", "Duka / POS"),
-        ("WAREHOUSE", "Warehouse"),
-        ("OTHER", "Other"),
+        ("STORE", _("Store / Chumba cha Stoo")),
+        ("SHOP", _("Duka / POS")),
+        ("WAREHOUSE", _("Warehouse")),
+        ("OTHER", _("Other")),
     )
 
     duka = models.ForeignKey(
@@ -749,8 +788,8 @@ class StockLocation(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Stock Location"
-        verbose_name_plural = "Stock Locations"
+        verbose_name = _("Stock Location")
+        verbose_name_plural = _("Stock Locations")
         constraints = [
             models.UniqueConstraint(fields=["duka", "code"], name="uniq_stock_location_duka_code"),
         ]
@@ -777,8 +816,8 @@ class ProductStock(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "Product Stock"
-        verbose_name_plural = "Product Stocks"
+        verbose_name = _("Product Stock")
+        verbose_name_plural = _("Product Stocks")
         constraints = [
             models.UniqueConstraint(fields=["bidhaa", "location"], name="uniq_product_stock_location"),
         ]
@@ -792,8 +831,8 @@ class ProductStock(models.Model):
         if location is None:
             location = StockLocation.all_objects.only("duka_id").get(pk=self.location_id)
         if bidhaa.duka_id != location.duka_id:
-            raise ValueError("Bidhaa na stock location lazima viwe vya biashara moja.")
-        _assert_current_tenant(location.duka_id, "Stock hii ni ya biashara nyingine.")
+            raise ValueError(_("Bidhaa na stock location lazima viwe vya biashara moja."))
+        _assert_current_tenant(location.duka_id, _("Stock hii ni ya biashara nyingine."))
         return super().save(*args, **kwargs)
 
     def __str__(self):
@@ -804,13 +843,13 @@ class StockTransfer(models.Model):
     objects = DukaTenantManager()
     all_objects = models.Manager()
     REASON_CHOICES = (
-        ("REPLENISHMENT", "Replenishment / Kupeleka Duka"),
-        ("RETURN_TO_STORE", "Return to Store"),
-        ("DAMAGED", "Damaged Product"),
-        ("EXPIRED", "Expired Product"),
-        ("CUSTOMER_RETURN", "Customer Return"),
-        ("REDISTRIBUTION", "Redistribution"),
-        ("OTHER", "Other"),
+        ("REPLENISHMENT", _("Replenishment / Kupeleka Duka")),
+        ("RETURN_TO_STORE", _("Return to Store")),
+        ("DAMAGED", _("Damaged Product")),
+        ("EXPIRED", _("Expired Product")),
+        ("CUSTOMER_RETURN", _("Customer Return")),
+        ("REDISTRIBUTION", _("Redistribution")),
+        ("OTHER", _("Other")),
     )
 
     duka = models.ForeignKey(Duka, on_delete=models.CASCADE, related_name="stock_transfers")
@@ -826,8 +865,8 @@ class StockTransfer(models.Model):
     received_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="stock_transfers_received")
 
     class Meta:
-        verbose_name = "Stock Transfer"
-        verbose_name_plural = "Stock Transfers"
+        verbose_name = _("Stock Transfer")
+        verbose_name_plural = _("Stock Transfers")
         ordering = ["-created_at"]
 
     def save(self, *args, **kwargs):
@@ -839,8 +878,8 @@ class StockTransfer(models.Model):
             if destination is None:
                 destination = StockLocation.all_objects.only("duka_id").get(pk=self.destination_location_id)
             if source.duka_id != self.duka_id or destination.duka_id != self.duka_id:
-                raise ValueError("Transfer na locations lazima viwe vya biashara moja.")
-        _assert_current_tenant(self.duka_id, "Transfer hii ni ya biashara nyingine.")
+                raise ValueError(_("Transfer na locations lazima viwe vya biashara moja."))
+        _assert_current_tenant(self.duka_id, _("Transfer hii ni ya biashara nyingine."))
         return super().save(*args, **kwargs)
 
     def __str__(self):
@@ -859,15 +898,15 @@ class StockTransferItem(models.Model):
     destination_after = models.PositiveIntegerField(default=0)
 
     class Meta:
-        verbose_name = "Stock Transfer Item"
-        verbose_name_plural = "Stock Transfer Items"
+        verbose_name = _("Stock Transfer Item")
+        verbose_name_plural = _("Stock Transfer Items")
         constraints = [
             models.UniqueConstraint(fields=["transfer", "bidhaa"], name="uniq_transfer_product"),
         ]
 
     def save(self, *args, **kwargs):
         if int(self.quantity or 0) <= 0:
-            raise ValueError("Quantity ya transfer lazima iwe zaidi ya sifuri.")
+            raise ValueError(_("Quantity ya transfer lazima iwe zaidi ya sifuri."))
         transfer = self._state.fields_cache.get("transfer")
         if transfer is None:
             transfer = StockTransfer.all_objects.only("duka_id").get(pk=self.transfer_id)
@@ -875,8 +914,8 @@ class StockTransferItem(models.Model):
         if bidhaa is None:
             bidhaa = Bidhaa.all_objects.only("duka_id").get(pk=self.bidhaa_id)
         if bidhaa.duka_id != transfer.duka_id:
-            raise ValueError("Bidhaa na transfer lazima viwe vya biashara moja.")
-        _assert_current_tenant(transfer.duka_id, "Transfer item hii ni ya biashara nyingine.")
+            raise ValueError(_("Bidhaa na transfer lazima viwe vya biashara moja."))
+        _assert_current_tenant(transfer.duka_id, _("Transfer item hii ni ya biashara nyingine."))
         return super().save(*args, **kwargs)
 
 
@@ -884,8 +923,8 @@ class StockTake(models.Model):
     objects = DukaTenantManager()
     all_objects = models.Manager()
     STATUS_CHOICES = (
-        ("COMPLETED", "Completed"),
-        ("CANCELLED", "Cancelled"),
+        ("COMPLETED", _("Completed")),
+        ("CANCELLED", _("Cancelled")),
     )
 
     duka = models.ForeignKey(Duka, on_delete=models.CASCADE, related_name="stock_takes")
@@ -899,8 +938,8 @@ class StockTake(models.Model):
     completed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        verbose_name = "Stock Take"
-        verbose_name_plural = "Stock Takes"
+        verbose_name = _("Stock Take")
+        verbose_name_plural = _("Stock Takes")
         ordering = ["-created_at"]
 
     def save(self, *args, **kwargs):
@@ -908,8 +947,8 @@ class StockTake(models.Model):
         if location is None:
             location = StockLocation.all_objects.only("duka_id").get(pk=self.location_id)
         if location.duka_id != self.duka_id:
-            raise ValueError("Stock take na location lazima viwe vya biashara moja.")
-        _assert_current_tenant(self.duka_id, "Stock take hii ni ya biashara nyingine.")
+            raise ValueError(_("Stock take na location lazima viwe vya biashara moja."))
+        _assert_current_tenant(self.duka_id, _("Stock take hii ni ya biashara nyingine."))
         return super().save(*args, **kwargs)
 
 
@@ -924,8 +963,8 @@ class StockTakeItem(models.Model):
     notes = models.TextField(blank=True, null=True)
 
     class Meta:
-        verbose_name = "Stock Take Item"
-        verbose_name_plural = "Stock Take Items"
+        verbose_name = _("Stock Take Item")
+        verbose_name_plural = _("Stock Take Items")
         constraints = [
             models.UniqueConstraint(fields=["stock_take", "bidhaa"], name="uniq_stock_take_product"),
         ]
@@ -938,8 +977,8 @@ class StockTakeItem(models.Model):
         if bidhaa is None:
             bidhaa = Bidhaa.all_objects.only("duka_id").get(pk=self.bidhaa_id)
         if bidhaa.duka_id != stock_take.duka_id:
-            raise ValueError("Bidhaa na stock take lazima viwe vya biashara moja.")
-        _assert_current_tenant(stock_take.duka_id, "Stock take item hii ni ya biashara nyingine.")
+            raise ValueError(_("Bidhaa na stock take lazima viwe vya biashara moja."))
+        _assert_current_tenant(stock_take.duka_id, _("Stock take item hii ni ya biashara nyingine."))
         return super().save(*args, **kwargs)
 
 
@@ -947,14 +986,14 @@ class StockMovement(models.Model):
     objects = DukaTenantManager()
     all_objects = models.Manager()
     TYPE_CHOICES = (
-        ("OPENING", "Opening Stock"),
-        ("STOCK_IN", "Stock In"),
-        ("SALE", "Sale"),
-        ("TRANSFER", "Transfer"),
-        ("RETURN", "Return"),
-        ("ADJUSTMENT", "Adjustment"),
-        ("DAMAGE", "Damage"),
-        ("STOCK_TAKE", "Stock Take"),
+        ("OPENING", _("Opening Stock")),
+        ("STOCK_IN", _("Stock In")),
+        ("SALE", _("Sale")),
+        ("TRANSFER", _("Transfer")),
+        ("RETURN", _("Return")),
+        ("ADJUSTMENT", _("Adjustment")),
+        ("DAMAGE", _("Damage")),
+        ("STOCK_TAKE", _("Stock Take")),
     )
 
     duka = models.ForeignKey(Duka, on_delete=models.CASCADE, related_name="stock_movements")
@@ -980,8 +1019,8 @@ class StockMovement(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
-        verbose_name = "Stock Movement"
-        verbose_name_plural = "Stock Movements"
+        verbose_name = _("Stock Movement")
+        verbose_name_plural = _("Stock Movements")
         indexes = [
             models.Index(fields=["duka", "bidhaa", "created_at"]),
             models.Index(fields=["duka", "movement_type", "created_at"]),
@@ -990,13 +1029,13 @@ class StockMovement(models.Model):
 
     def save(self, *args, **kwargs):
         if int(self.quantity or 0) <= 0:
-            raise ValueError("Quantity ya stock movement lazima iwe zaidi ya sifuri.")
+            raise ValueError(_("Quantity ya stock movement lazima iwe zaidi ya sifuri."))
 
         bidhaa = self._state.fields_cache.get("bidhaa")
         if bidhaa is None:
             bidhaa = Bidhaa.all_objects.only("duka_id").get(pk=self.bidhaa_id)
         if bidhaa.duka_id != self.duka_id:
-            raise ValueError("Stock movement na bidhaa lazima viwe vya biashara moja.")
+            raise ValueError(_("Stock movement na bidhaa lazima viwe vya biashara moja."))
 
         location_fields = {
             "location": self.location_id,
@@ -1010,7 +1049,7 @@ class StockMovement(models.Model):
             if location is None:
                 location = StockLocation.all_objects.only("duka_id").get(pk=location_id)
             if location.duka_id != self.duka_id:
-                raise ValueError("Stock movement location si ya biashara hii.")
+                raise ValueError(_("Stock movement location si ya biashara hii."))
 
         related_models = {
             "sale": Mauzo,
@@ -1026,10 +1065,10 @@ class StockMovement(models.Model):
                 relation = model.all_objects.only("duka_id").get(pk=relation_id)
             if relation.duka_id != self.duka_id:
                 raise ValueError(
-                    f"Stock movement {relation_name.replace('_', ' ')} si ya biashara hii."
+                    _('Stock movement %(value)s si ya biashara hii.') % {'value': str(relation_name.replace('_', ' '))}
                 )
 
-        _assert_current_tenant(self.duka_id, "Stock movement hii ni ya biashara nyingine.")
+        _assert_current_tenant(self.duka_id, _("Stock movement hii ni ya biashara nyingine."))
         return super().save(*args, **kwargs)
 
 
@@ -1040,16 +1079,17 @@ class Mauzo(models.Model):
     objects = DukaTenantManager()
     all_objects = models.Manager()
     PAYMENT_CHOICES = (
-        ("CASH", "Cash (Pesa Mkononi)"),
-        ("MPESA", "M-Pesa"),
-        ("TIGOPESA", "Tigo Pesa"),
-        ("AIRTELMONEY", "Airtel Money"),
-        ("BANK", "Bank Transfer / Kadi"),
+        ("CASH", _("Cash (Pesa Mkononi)")),
+        ("MPESA", _("M-Pesa")),
+        ("TIGOPESA", _("Tigo Pesa")),
+        ("AIRTELMONEY", _("Airtel Money")),
+        ("BANK", _("Bank Transfer / Kadi")),
+        ("CREDIT", _("Mkopo (Credit)")),
     )
 
     DISCOUNT_MARKUP_CHOICES = (
-        ("TZS", "TZS (Pesa)"),
-        ("PERCENT", "Asilimia (%)"),
+        ("TZS", _("TZS (Pesa)")),
+        ("PERCENT", _("Asilimia (%)")),
     )
 
     bidhaa = models.ForeignKey(
@@ -1140,8 +1180,8 @@ class Mauzo(models.Model):
     )
 
     class Meta:
-        verbose_name = "Mauzo"
-        verbose_name_plural = "Mauzo"
+        verbose_name = _("Mauzo")
+        verbose_name_plural = _("Mauzo")
         ordering = ["-tarehe_ya_mauzo"]
 
     def _calculate_discount(self, subtotal):
@@ -1171,7 +1211,7 @@ class Mauzo(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.bidhaa_id:
-            raise ValueError("Bidhaa lazima ichaguliwe kwenye mauzo.")
+            raise ValueError(_("Bidhaa lazima ichaguliwe kwenye mauzo."))
 
         # Derive the tenant from the product for legacy callers that did not
         # pass duka explicitly, while still refusing cross-tenant writes.
@@ -1179,13 +1219,13 @@ class Mauzo(models.Model):
         if self.duka_id is None:
             self.duka_id = bidhaa_ref.duka_id
         if self.duka_id != bidhaa_ref.duka_id:
-            raise ValueError("Mauzo na bidhaa lazima viwe vya biashara moja.")
-        _assert_current_tenant(self.duka_id, "Mauzo haya ni ya biashara nyingine.")
+            raise ValueError(_("Mauzo na bidhaa lazima viwe vya biashara moja."))
+        _assert_current_tenant(self.duka_id, _("Mauzo haya ni ya biashara nyingine."))
 
         if self.mteja_id:
             mteja = Mteja.all_objects.only("duka_id").get(pk=self.mteja_id)
             if mteja.duka_id != self.duka_id:
-                raise ValueError("Mteja si wa biashara ya mauzo haya.")
+                raise ValueError(_("Mteja si wa biashara ya mauzo haya."))
 
         if self.stock_location_id:
             location = self._state.fields_cache.get("stock_location")
@@ -1194,11 +1234,11 @@ class Mauzo(models.Model):
                     "duka_id", "is_active", "is_sales_location"
                 ).get(pk=self.stock_location_id)
             if location.duka_id != self.duka_id:
-                raise ValueError("Stock location si ya biashara ya mauzo haya.")
+                raise ValueError(_("Stock location si ya biashara ya mauzo haya."))
             if not location.is_active:
-                raise ValueError("Stock location ya mauzo imezimwa.")
+                raise ValueError(_("Stock location ya mauzo imezimwa."))
             if not location.is_sales_location:
-                raise ValueError("Mauzo lazima yatoke kwenye selling location ya biashara.")
+                raise ValueError(_("Mauzo lazima yatoke kwenye selling location ya biashara."))
 
         is_new = self.pk is None
 
@@ -1207,7 +1247,7 @@ class Mauzo(models.Model):
             return
 
         if self.idadi <= 0:
-            raise ValueError("Idadi ya bidhaa lazima iwe zaidi ya sifuri.")
+            raise ValueError(_("Idadi ya bidhaa lazima iwe zaidi ya sifuri."))
 
         with transaction.atomic():
             bidhaa = (
@@ -1217,9 +1257,9 @@ class Mauzo(models.Model):
             )
 
             if self.duka_id and bidhaa.duka_id != self.duka_id:
-                raise ValueError("Bidhaa hii si ya biashara iliyochaguliwa.")
+                raise ValueError(_("Bidhaa hii si ya biashara iliyochaguliwa."))
             if self.duka_id and self.stock_location_id and self.stock_location.duka_id != self.duka_id:
-                raise ValueError("Stock location si ya biashara hii.")
+                raise ValueError(_("Stock location si ya biashara hii."))
 
             # SURGERY FIX: Kamata Cost na Selling price za wakati huu kuzilinda zisibadilike
             self.bei_ya_kuuzia_stoo = bidhaa.bei_ya_kuuzia
@@ -1245,8 +1285,7 @@ class Mauzo(models.Model):
                 # use the original aggregate stock field.
                 if bidhaa.idadi_stoo < self.idadi:
                     raise ValueError(
-                        f"Samahani, bidhaa '{bidhaa.jina_la_bidhaa}' "
-                        f"imebaki stoo idadi {bidhaa.idadi_stoo} tu!"
+                        _("Samahani, bidhaa '%(jina_la_bidhaa)s' imebaki stoo idadi %(idadi_stoo)s tu!") % {'jina_la_bidhaa': str(bidhaa.jina_la_bidhaa), 'idadi_stoo': str(bidhaa.idadi_stoo)}
                     )
                 bidhaa.idadi_stoo -= self.idadi
                 bidhaa.save(update_fields=["idadi_stoo"])
@@ -1254,6 +1293,82 @@ class Mauzo(models.Model):
 
     def __str__(self):
         return f"Mauzo: {self.bidhaa.jina_la_bidhaa} x {self.idadi}"
+
+
+class SalePayment(models.Model):
+    """Invoice-level payment entries, including the initial tender and repayments."""
+
+    objects = DukaTenantManager()
+    all_objects = models.Manager()
+
+    KIND_CHOICES = (
+        ("INITIAL", _("Initial payment")),
+        ("REPAYMENT", _("Debt repayment")),
+    )
+
+    duka = models.ForeignKey(
+        Duka,
+        on_delete=models.CASCADE,
+        related_name="sale_payments",
+        db_index=True,
+    )
+    mteja = models.ForeignKey(
+        Mteja,
+        on_delete=models.PROTECT,
+        related_name="sale_payments",
+    )
+    invoice_number = models.CharField(max_length=50, db_index=True)
+    amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.00"))],
+    )
+    payment_method = models.CharField(
+        max_length=20,
+        choices=Mauzo.PAYMENT_CHOICES,
+        default="CASH",
+    )
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES, default="INITIAL")
+    recorded_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="sale_payments_recorded",
+    )
+    idempotency_key = models.CharField(
+        max_length=100,
+        unique=True,
+        null=True,
+        blank=True,
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = _("Sale payment")
+        verbose_name_plural = _("Sale payments")
+        ordering = ["created_at", "pk"]
+        indexes = [
+            models.Index(fields=["duka", "invoice_number"], name="sale_pay_duka_invoice_idx"),
+            models.Index(fields=["mteja", "created_at"], name="sale_pay_customer_time_idx"),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.mteja_id:
+            customer_duka_id = Mteja.all_objects.filter(pk=self.mteja_id).values_list("duka_id", flat=True).first()
+            if customer_duka_id != self.duka_id:
+                raise ValueError(_("Malipo na mteja lazima viwe vya biashara moja."))
+        if self.invoice_number and not Mauzo.all_objects.filter(
+            duka_id=self.duka_id,
+            mteja_id=self.mteja_id,
+            namba_ya_invoice=self.invoice_number,
+        ).exists():
+            raise ValueError(_("Invoice hii haipo kwa mteja na biashara iliyochaguliwa."))
+        _assert_current_tenant(self.duka_id, _("Malipo haya ni ya biashara nyingine."))
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.invoice_number}: {self.amount}"
 
 
 # =========================================================
@@ -1270,10 +1385,10 @@ class PurchaseRequest(models.Model):
         db_index=True,
     )
     STATUS_CHOICES = (
-        ("PENDING", "Pending"),
-        ("APPROVED", "Approved"),
-        ("REJECTED", "Rejected"),
-        ("CANCELLED", "Cancelled"),
+        ("PENDING", _("Pending")),
+        ("APPROVED", _("Approved")),
+        ("REJECTED", _("Rejected")),
+        ("CANCELLED", _("Cancelled")),
     )
 
     request_number = models.UUIDField(
@@ -1310,12 +1425,12 @@ class PurchaseRequest(models.Model):
     reviewed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        verbose_name = "Purchase Request"
-        verbose_name_plural = "Purchase Requests"
+        verbose_name = _("Purchase Request")
+        verbose_name_plural = _("Purchase Requests")
         ordering = ["-created_at"]
 
     def save(self, *args, **kwargs):
-        _assert_current_tenant(self.duka_id, "Purchase request hii ni ya biashara nyingine.")
+        _assert_current_tenant(self.duka_id, _("Purchase request hii ni ya biashara nyingine."))
         return super().save(*args, **kwargs)
 
     @property
@@ -1356,17 +1471,17 @@ class PurchaseRequestItem(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Purchase Request Item"
-        verbose_name_plural = "Purchase Request Items"
+        verbose_name = _("Purchase Request Item")
+        verbose_name_plural = _("Purchase Request Items")
 
     def save(self, *args, **kwargs):
         if int(self.quantity or 0) <= 0:
-            raise ValueError("Quantity ya purchase request lazima iwe zaidi ya sifuri.")
+            raise ValueError(_("Quantity ya purchase request lazima iwe zaidi ya sifuri."))
         purchase_request = PurchaseRequest.all_objects.only("duka_id").get(pk=self.purchase_request_id)
         bidhaa = Bidhaa.all_objects.only("duka_id").get(pk=self.bidhaa_id)
         if bidhaa.duka_id != purchase_request.duka_id:
-            raise ValueError("Bidhaa na purchase request lazima viwe vya biashara moja.")
-        _assert_current_tenant(purchase_request.duka_id, "Purchase request item hii ni ya biashara nyingine.")
+            raise ValueError(_("Bidhaa na purchase request lazima viwe vya biashara moja."))
+        _assert_current_tenant(purchase_request.duka_id, _("Purchase request item hii ni ya biashara nyingine."))
         return super().save(*args, **kwargs)
 
     @property
@@ -1384,11 +1499,11 @@ class Notification(models.Model):
     objects = models.Manager()
     all_objects = models.Manager()
     TYPE_CHOICES = (
-        ("PURCHASE_REQUEST", "Purchase Request"),
-        ("LOW_STOCK", "Low Stock"),
-        ("SALE", "Sale"),
-        ("STOCK", "Stock"),
-        ("SYSTEM", "System"),
+        ("PURCHASE_REQUEST", _("Purchase Request")),
+        ("LOW_STOCK", _("Low Stock")),
+        ("SALE", _("Sale")),
+        ("STOCK", _("Stock")),
+        ("SYSTEM", _("System")),
     )
 
     recipient = models.ForeignKey(
@@ -1420,8 +1535,8 @@ class Notification(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Notification"
-        verbose_name_plural = "Notifications"
+        verbose_name = _("Notification")
+        verbose_name_plural = _("Notifications")
         ordering = ["-created_at"]
 
     def __str__(self):
@@ -1456,15 +1571,15 @@ class ActivityLog(models.Model):
     muda = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Activity Log"
-        verbose_name_plural = "Activity Logs"
+        verbose_name = _("Activity Log")
+        verbose_name_plural = _("Activity Logs")
         ordering = ["-muda"]
 
     def save(self, *args, **kwargs):
         tenant_id = _tenant_id_from_context()
         if self.duka_id is None and tenant_id is not None:
             self.duka_id = tenant_id
-        _assert_current_tenant(self.duka_id, "Activity hii ni ya biashara nyingine.")
+        _assert_current_tenant(self.duka_id, _("Activity hii ni ya biashara nyingine."))
         return super().save(*args, **kwargs)
 
     def __str__(self):
@@ -1477,9 +1592,9 @@ class ActivityLog(models.Model):
 # =========================================================
 class LoginHistory(models.Model):
     STATUS_CHOICES = (
-        ("SUCCESS", "Success"),
-        ("FAILED", "Failed"),
-        ("LOCKED", "Locked Out"),
+        ("SUCCESS", _("Success")),
+        ("FAILED", _("Failed")),
+        ("LOCKED", _("Locked Out")),
     )
 
     user = models.ForeignKey(
@@ -1511,8 +1626,12 @@ class LoginHistory(models.Model):
 
     class Meta:
         ordering = ["-timestamp"]
-        verbose_name = "Login History"
-        verbose_name_plural = "Login Histories"
+        verbose_name = _("Login History")
+        verbose_name_plural = _("Login Histories")
+        indexes = [
+            models.Index(fields=["timestamp", "ip_address"], name="login_time_ip_idx"),
+            models.Index(fields=["timestamp", "username_attempt"], name="login_time_user_idx"),
+        ]
 
     def __str__(self):
         return (
@@ -1537,19 +1656,19 @@ class Matumizi(models.Model):
     )
 
     CATEGORY_CHOICES = (
-        ("Fuel", "Fuel"),
-        ("Transport", "Transport"),
-        ("Salary", "Salary"),
-        ("Maintenance", "Maintenance"),
-        ("Electricity", "Electricity"),
-        ("Internet", "Internet"),
-        ("Meal", "Meal"),
-        ("Others", "Others"),
+        ("Fuel", _("Fuel")),
+        ("Transport", _("Transport")),
+        ("Salary", _("Salary")),
+        ("Maintenance", _("Maintenance")),
+        ("Electricity", _("Electricity")),
+        ("Internet", _("Internet")),
+        ("Meal", _("Meal")),
+        ("Others", _("Others")),
     )
 
     STATUS_CHOICES = (
-        ("PAID", "Paid"),
-        ("PENDING", "Pending"),
+        ("PAID", _("Paid")),
+        ("PENDING", _("Pending")),
     )
 
     category = models.CharField(
@@ -1602,15 +1721,15 @@ class Matumizi(models.Model):
     )
 
     class Meta:
-        verbose_name = "Matumizi"
-        verbose_name_plural = "Matumizi"
+        verbose_name = _("Matumizi")
+        verbose_name_plural = _("Matumizi")
         ordering = ["-created_at"]
 
     def save(self, *args, **kwargs):
         tenant_id = _tenant_id_from_context()
         if self.duka_id is None and tenant_id is not None:
             self.duka_id = tenant_id
-        _assert_current_tenant(self.duka_id, "Matumizi haya ni ya biashara nyingine.")
+        _assert_current_tenant(self.duka_id, _("Matumizi haya ni ya biashara nyingine."))
         return super().save(*args, **kwargs)
 
     def __str__(self):
@@ -1628,18 +1747,18 @@ class SaleReturn(models.Model):
     all_objects = models.Manager()
 
     STATUS_CHOICES = (
-        ("PENDING", "Pending"),
-        ("APPROVED", "Approved"),
-        ("REJECTED", "Rejected"),
+        ("PENDING", _("Pending")),
+        ("APPROVED", _("Approved")),
+        ("REJECTED", _("Rejected")),
     )
 
     REFUND_METHOD_CHOICES = (
-        ("ORIGINAL", "Original Payment Method"),
-        ("CASH", "Cash"),
-        ("MPESA", "M-Pesa"),
-        ("TIGOPESA", "Tigo Pesa"),
-        ("AIRTELMONEY", "Airtel Money"),
-        ("BANK", "Bank Transfer"),
+        ("ORIGINAL", _("Original Payment Method")),
+        ("CASH", _("Cash")),
+        ("MPESA", _("M-Pesa")),
+        ("TIGOPESA", _("Tigo Pesa")),
+        ("AIRTELMONEY", _("Airtel Money")),
+        ("BANK", _("Bank Transfer")),
     )
 
     sale = models.ForeignKey(
@@ -1704,8 +1823,8 @@ class SaleReturn(models.Model):
     )
 
     class Meta:
-        verbose_name = "Sale Return / Refund"
-        verbose_name_plural = "Sale Returns / Refunds"
+        verbose_name = _("Sale Return / Refund")
+        verbose_name_plural = _("Sale Returns / Refunds")
         ordering = ["-created_at"]
 
     def save(self, *args, **kwargs):
@@ -1713,14 +1832,14 @@ class SaleReturn(models.Model):
         if sale is None:
             sale = Mauzo.all_objects.only("duka_id", "idadi").get(pk=self.sale_id)
         if sale.duka_id is None:
-            raise ValueError("Mauzo ya return hayana biashara iliyowekwa.")
+            raise ValueError(_("Mauzo ya return hayana biashara iliyowekwa."))
         if int(self.quantity_returned or 0) <= 0:
-            raise ValueError("Quantity ya return lazima iwe zaidi ya sifuri.")
+            raise ValueError(_("Quantity ya return lazima iwe zaidi ya sifuri."))
         if self.refund_amount is None or self.refund_amount < Decimal("0.00"):
-            raise ValueError("Refund amount haiwezi kuwa chini ya sifuri.")
+            raise ValueError(_("Refund amount haiwezi kuwa chini ya sifuri."))
         if int(self.quantity_returned) > int(sale.idadi):
-            raise ValueError("Quantity ya return haiwezi kuzidi quantity ya mauzo haya.")
-        _assert_current_tenant(sale.duka_id, "Return hii ni ya biashara nyingine.")
+            raise ValueError(_("Quantity ya return haiwezi kuzidi quantity ya mauzo haya."))
+        _assert_current_tenant(sale.duka_id, _("Return hii ni ya biashara nyingine."))
         return super().save(*args, **kwargs)
 
     def __str__(self):
@@ -1765,8 +1884,8 @@ class CustomerCampaign(models.Model):
     )
 
     CHANNEL_CHOICES = (
-        ("WHATSAPP", "WhatsApp"),
-        ("SMS", "SMS"),
+        ("WHATSAPP", _("WhatsApp")),
+        ("SMS", _("SMS")),
     )
 
     created_by = models.ForeignKey(
@@ -1803,7 +1922,7 @@ class CustomerCampaign(models.Model):
         ordering = ["-created_at"]
 
     def save(self, *args, **kwargs):
-        _assert_current_tenant(self.duka_id, "Campaign hii ni ya biashara nyingine.")
+        _assert_current_tenant(self.duka_id, _("Campaign hii ni ya biashara nyingine."))
         return super().save(*args, **kwargs)
 
 # =========================================================
@@ -1839,13 +1958,13 @@ class DailyReportSettings(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "Daily Report Setting"
-        verbose_name_plural = "Daily Report Settings"
+        verbose_name = _("Daily Report Setting")
+        verbose_name_plural = _("Daily Report Settings")
 
     def save(self, *args, **kwargs):
         _assert_current_tenant(
             self.duka_id,
-            "Mipangilio ya ripoti hii ni ya biashara nyingine.",
+            _("Mipangilio ya ripoti hii ni ya biashara nyingine."),
         )
         return super().save(*args, **kwargs)
 
@@ -1865,26 +1984,26 @@ class CommunicationLog(models.Model):
     )
 
     CHANNEL_CHOICES = (
-        ("SMS", "SMS"),
-        ("WHATSAPP", "WhatsApp"),
+        ("SMS", _("SMS")),
+        ("WHATSAPP", _("WhatsApp")),
     )
 
     STATUS_CHOICES = (
-        ("PENDING", "Pending"),
-        ("SENT", "Sent"),
-        ("DELIVERED", "Delivered"),
-        ("FAILED", "Failed"),
+        ("PENDING", _("Pending")),
+        ("SENT", _("Sent")),
+        ("DELIVERED", _("Delivered")),
+        ("FAILED", _("Failed")),
     )
     
     MESSAGE_TYPE_CHOICES = (
-        ("MANUAL", "Manual Message"),
-        ("AFTER_SALE", "After Sale"),
-        ("PAYMENT", "Payment Confirmation"),
-        ("DEBT_REMINDER", "Debt Reminder"),
-        ("DAILY_REPORT", "Daily Report"),
-        ("LOW_STOCK", "Low Stock"),
-        ("FOLLOW_UP", "Customer Follow-up"),
-        ("AI_PRODUCT_CARE", "AI Product Care"),
+        ("MANUAL", _("Manual Message")),
+        ("AFTER_SALE", _("After Sale")),
+        ("PAYMENT", _("Payment Confirmation")),
+        ("DEBT_REMINDER", _("Debt Reminder")),
+        ("DAILY_REPORT", _("Daily Report")),
+        ("LOW_STOCK", _("Low Stock")),
+        ("FOLLOW_UP", _("Customer Follow-up")),
+        ("AI_PRODUCT_CARE", _("AI Product Care")),
     )
 
     customer = models.ForeignKey(
@@ -1953,16 +2072,16 @@ class CommunicationLog(models.Model):
     )
 
     class Meta:
-        verbose_name = "Communication Log"
-        verbose_name_plural = "Communication Logs"
+        verbose_name = _("Communication Log")
+        verbose_name_plural = _("Communication Logs")
         ordering = ["-created_at"]
 
     def save(self, *args, **kwargs):
-        _assert_current_tenant(self.duka_id, "Communication log hii ni ya biashara nyingine.")
+        _assert_current_tenant(self.duka_id, _("Communication log hii ni ya biashara nyingine."))
         if self.customer_id:
             customer = Mteja.all_objects.only("duka_id").get(pk=self.customer_id)
             if customer.duka_id != self.duka_id:
-                raise ValueError("Customer wa ujumbe si wa biashara hii.")
+                raise ValueError(_("Customer wa ujumbe si wa biashara hii."))
         return super().save(*args, **kwargs)
 
     def __str__(self):

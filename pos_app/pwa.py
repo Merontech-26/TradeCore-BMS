@@ -4,17 +4,25 @@ from django.views.decorators.http import require_GET
 
 
 # TradeCore application release. Keep in sync with templates and the PWA updater.
-APP_VERSION = "1.1.9"
+APP_VERSION = "1.2.5"
 
 # Static asset cache + safe client-side background-sync queue.
 # No Django business data is cached here. Sales data lives in the PWA's
 # IndexedDB queue and is posted back to the existing /mauzo/ endpoint.
-SERVICE_WORKER_JS = r'''const APP_VERSION = "1.1.9";
-const CACHE_NAME = "tradecore-static-v1.1.9-owner-scope-inventory-firstpaint-01";
+SERVICE_WORKER_JS = r'''const APP_VERSION = "1.2.5";
+const CACHE_NAME = "tradecore-static-v1.2.5-video-wallpaper-01";
 const CACHE_PREFIX = "tradecore-static-";
 const STATIC_ASSETS = [
   "/static/tradecore_pwa.css",
   "/static/tradecore_pwa.js",
+  "/static/tradecore_hardware_settings.js",
+  "/static/tradecore_error_feedback.js",
+  "/static/tradecore_print_options.js",
+  "/static/tradecore_lock_wallpaper.js",
+  "/static/wallpapers/aurora.svg",
+  "/static/wallpapers/dawn.svg",
+  "/static/wallpapers/forest.svg",
+  "/static/wallpapers/wallpaper-video.mp4",
   "/static/logo.png",
   "/static/tradecore-icon-192.png",
   "/static/tradecore-icon-512.png"

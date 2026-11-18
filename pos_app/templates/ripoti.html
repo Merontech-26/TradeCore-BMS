@@ -2314,8 +2314,20 @@ tfoot td { background: #f1f5f9; font-weight: 800; border-top: 2px solid #cbd5e1;
 
         // 4. Subiri nusu sekunde ili chati ipate muda wa kuchoreka, kisha fungua Print Dialog!
         setTimeout(() => {
-            printFrame.contentWindow.focus();
-            printFrame.contentWindow.print();
+            const dispatchPrint = () => {
+                printFrame.contentWindow.focus();
+                printFrame.contentWindow.print();
+            };
+            if (window.TradeCorePrintOptions) {
+                const options = window.TradeCorePrintOptions;
+                options.open({
+                    title: options.text('reportTitle', 'Report print options'),
+                    description: options.text('reportDescription', 'Choose a printer or Save as PDF in the browser print dialog.'),
+                    actions: [{ label: options.text('print', 'Continue to browser print'), run: dispatchPrint }]
+                });
+            } else {
+                dispatchPrint();
+            }
         }, 500);
     };
     

@@ -1,4 +1,5 @@
 import json
+import ipaddress
 import hmac
 import hashlib
 import logging
@@ -7,6 +8,7 @@ import io
 import os
 import re
 import time
+from urllib.parse import urlencode
 from threading import Lock
 import uuid
 import base64
@@ -21,6 +23,9 @@ from datetime import datetime, timedelta
 from reportlab.lib.units import mm
 from reportlab.graphics.barcode import createBarcodeDrawing
 from reportlab.graphics import renderSVG
+from reportlab.pdfgen import canvas as pdf_canvas
+from PIL import Image, ImageDraw, ImageFont
+from xml.etree import ElementTree
 from django.db.models.deletion import ProtectedError
 from django.utils.html import escape
 from openpyxl import load_workbook
@@ -36,7 +41,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib.sessions.backends.db import SessionStore
 from django.contrib.sessions.models import Session
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import (
     Count,
     DecimalField,
@@ -52,6 +57,7 @@ from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from .models import (
     ActivityLog,
@@ -70,6 +76,7 @@ from .models import (
     PurchaseRequest,
     PurchaseRequestItem,
     SaleReturn,
+    SalePayment,
     VochaYaDuka,
     CommunicationLog,
     DailyReportSettings,
@@ -97,13 +104,24 @@ from .tenant import reset_current_duka, set_current_duka_id
 logger = logging.getLogger(__name__)
 
 
+def _tradecore_app_url(path, *, query=None):
+    """Build customer-facing links from the configured canonical app origin."""
+    path = str(path or "/")
+    if not path.startswith("/"):
+        path = "/" + path
+    url = f"{settings.TRADECORE_APP_BASE_URL.rstrip('/')}{path}"
+    if query:
+        url = f"{url}?{urlencode(query)}"
+    return url
+
+
 def _communications_feature_disabled_response(*, json_response=False):
     """Return a not-found response while outbound communications are disabled."""
     if getattr(settings, "TRADECORE_COMMUNICATIONS_ENABLED", False):
         return None
     if json_response:
-        return JsonResponse({"ok": False, "message": "Mawasiliano hayajawashwa kwenye version hii."}, status=404)
-    return HttpResponse("Not Found", status=404)
+        return JsonResponse({"ok": False, "message": _("Mawasiliano hayajawashwa kwenye version hii.")}, status=404)
+    return HttpResponse(_("Not Found"), status=404)
 
 # AI image provider guard: keep automatic product-image generation gentle
 # enough for normal API rate limits. This is process-local and additive; it
@@ -187,12 +205,24 @@ def get_profile_role(user):
 
 
 def get_client_ip(request):
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
+    remote_addr = (request.META.get("REMOTE_ADDR") or "").strip()
+    trusted_hops = int(getattr(settings, "TRADECORE_X_FORWARDED_FOR_HOPS", 0) or 0)
+    if trusted_hops <= 0:
+        return remote_addr or None
 
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-
-    return request.META.get("REMOTE_ADDR")
+    forwarded = [
+        value.strip()
+        for value in (request.META.get("HTTP_X_FORWARDED_FOR") or "").split(",")
+        if value.strip()
+    ]
+    if len(forwarded) < trusted_hops:
+        return remote_addr or None
+    candidate = forwarded[-trusted_hops]
+    try:
+        ipaddress.ip_address(candidate)
+    except ValueError:
+        return remote_addr or None
+    return candidate
 
 
 def redirect_by_role(user):
@@ -239,7 +269,7 @@ def user_can(request, *roles):
 def require_roles(request, *roles):
     if user_can(request, *roles):
         return None
-    messages.error(request, "Huna ruhusa ya kufungua ukurasa huu.")
+    messages.error(request, _("Huna ruhusa ya kufungua ukurasa huu."))
     return redirect_by_role(request.user)
 
 
@@ -518,7 +548,7 @@ def inventory_view(request):
         name = (request.POST.get("name") or "").strip()
         business_type = getattr(duka, "business_type", "GENERAL") if duka else "GENERAL"
         if not name:
-            return JsonResponse({"ok": False, "message": "Andika jina la category."}, status=400)
+            return JsonResponse({"ok": False, "message": _("Andika jina la category.")}, status=400)
         category, created = Kategoria.objects.get_or_create(jina=name, business_type=business_type, defaults={"is_custom": True})
         return JsonResponse({"ok": True, "id": category.id, "name": category.jina, "created": created}) if _is_ajax(request) else redirect("stoo_bidhaa")
 
@@ -766,7 +796,7 @@ def inventory_view(request):
             return JsonResponse({"ok": False, "message": str(exc)}, status=400)
         except Exception:
             logger.exception("Supplier order PDF generation failed for user=%s", request.user.username)
-            return JsonResponse({"ok": False, "message": "PDF haikuweza kutengenezwa. Jaribu tena."}, status=500)
+            return JsonResponse({"ok": False, "message": _("PDF haikuweza kutengenezwa. Jaribu tena.")}, status=500)
 
     # Existing import/completion actions remain available.
     if request.method == "POST" and action == "complete_imported_product":
@@ -879,7 +909,7 @@ def inventory_scan_api(request):
     duka = get_store_profile(request)
     store, shop = ensure_inventory_locations(duka)
     q = (request.GET.get("q") or "").strip()
-    if not q: return JsonResponse({"ok": False, "message": "Barcode haijawekwa."}, status=400)
+    if not q: return JsonResponse({"ok": False, "message": _("Barcode haijawekwa.")}, status=400)
     qs = Bidhaa.objects.select_related("kategoria").filter(duka=duka)
     # Barcode/QR/name must win over numeric product-ID matches. A short
     # numeric barcode can otherwise collide with another product's integer ID.
@@ -895,7 +925,7 @@ def inventory_scan_api(request):
     if bidhaa is None and q.isdigit():
         bidhaa = qs.filter(id=int(q)).first()
     if not bidhaa:
-        return JsonResponse({"ok": False, "message": "Bidhaa haijapatikana.", "barcode": q}, status=404)
+        return JsonResponse({"ok": False, "message": _("Bidhaa haijapatikana."), "barcode": q}, status=404)
     store_stock = current_quantity(bidhaa, store) if store else int(bidhaa.idadi_stoo or 0)
     shop_stock = current_quantity(bidhaa, shop) if shop else 0
     return JsonResponse({"ok": True, "product": {"id": bidhaa.id, "name": bidhaa.jina_la_bidhaa, "barcode": bidhaa.barcode or "", "category": bidhaa.kategoria.jina if bidhaa.kategoria else "Kawaida", "buying": str(bidhaa.bei_ya_kununulia), "selling": str(bidhaa.bei_ya_kuuzia), "store_stock": store_stock, "shop_stock": shop_stock, "total": store_stock+shop_stock}})
@@ -911,17 +941,17 @@ def inventory_snapshot_api(request):
 
     duka = get_store_profile(request)
     if not duka:
-        return JsonResponse({"ok": False, "message": "Biashara haijapatikana."}, status=400)
+        return JsonResponse({"ok": False, "message": _("Biashara haijapatikana.")}, status=400)
 
     raw_ids = (request.GET.get("ids") or "").strip()
     if len(raw_ids) > 3000:
-        return JsonResponse({"ok": False, "message": "Orodha ya bidhaa ni kubwa kuliko inavyoruhusiwa."}, status=400)
+        return JsonResponse({"ok": False, "message": _("Orodha ya bidhaa ni kubwa kuliko inavyoruhusiwa.")}, status=400)
     try:
         product_ids = list(dict.fromkeys(int(value) for value in raw_ids.split(",") if value.strip()))
     except (TypeError, ValueError):
-        return JsonResponse({"ok": False, "message": "Orodha ya bidhaa si sahihi."}, status=400)
+        return JsonResponse({"ok": False, "message": _("Orodha ya bidhaa si sahihi.")}, status=400)
     if not product_ids or len(product_ids) > 200 or any(value <= 0 for value in product_ids):
-        return JsonResponse({"ok": False, "message": "Chagua bidhaa 1 hadi 200 kwa refresh."}, status=400)
+        return JsonResponse({"ok": False, "message": _("Chagua bidhaa 1 hadi 200 kwa refresh.")}, status=400)
 
     products = list(
         Bidhaa.objects.filter(duka=duka, id__in=product_ids)
@@ -1012,10 +1042,10 @@ def inventory_product_detail(request, product_id):
 def inventory_stock_in(request):
     denied = require_roles(request, 'admin', 'stoo')
     if denied: return denied
-    if request.method != "POST": return JsonResponse({"ok": False, "message": "POST only."}, status=405)
+    if request.method != "POST": return JsonResponse({"ok": False, "message": _("POST only.")}, status=405)
     duka = get_store_profile(request)
     store, _ = ensure_inventory_locations(duka)
-    if not duka or not store: return JsonResponse({"ok": False, "message": "Inventory locations hazijapatikana."}, status=400)
+    if not duka or not store: return JsonResponse({"ok": False, "message": _("Inventory locations hazijapatikana.")}, status=400)
     try:
         items = json.loads(request.POST.get("items") or "[]")
         supplier = (request.POST.get("supplier") or "").strip()
@@ -1066,7 +1096,7 @@ def inventory_transfer(request):
             data.append({"id": t.id, "reference": t.reference, "from": t.source_location.jina if t.source_location else "", "to": t.destination_location.jina if t.destination_location else "", "sender": sender, "date": timezone.localtime(t.created_at).strftime("%d %b %Y %H:%M"), "items": items})
         return JsonResponse({"ok": True, "transfers": data})
 
-    if request.method != "POST": return JsonResponse({"ok": False, "message": "POST only."}, status=405)
+    if request.method != "POST": return JsonResponse({"ok": False, "message": _("POST only.")}, status=405)
 
     action = request.POST.get("action")
     
@@ -1100,7 +1130,7 @@ def inventory_transfer(request):
             create_activity(request.user, f"Amepokea mzigo dukani: {transfer.reference}", "stoo")
             return JsonResponse({
                 "ok": True,
-                "message": "Mzigo umepokelewa kikamilifu!",
+                "message": _("Mzigo umepokelewa kikamilifu!"),
                 "reference": transfer.reference,
                 "received_units": received_units,
                 "items": received_items,
@@ -1122,7 +1152,7 @@ def inventory_transfer(request):
             from .inventory_services import reject_transfer
             transfer, restored = reject_transfer(transfer_id, request.user, reason)
             create_activity(request.user, f"Amekataa mzigo: {transfer.reference} — {reason}", "stoo")
-            return JsonResponse({"ok": True, "message": "Mzigo umekataliwa na stock imerudishwa Store.", "reference": transfer.reference, "restored": restored})
+            return JsonResponse({"ok": True, "message": _("Mzigo umekataliwa na stock imerudishwa Store."), "reference": transfer.reference, "restored": restored})
         except Exception as e:
             return JsonResponse({"ok": False, "message": str(e)}, status=400)
 
@@ -1153,7 +1183,7 @@ def inventory_transfer(request):
 def inventory_adjustment(request):
     denied=require_roles(request,'admin','stoo')
     if denied:return denied
-    if request.method!="POST":return JsonResponse({"ok":False,"message":"POST only."},status=405)
+    if request.method!="POST":return JsonResponse({"ok":False,"message":_("POST only.")},status=405)
     duka=get_store_profile(request); store,_=ensure_inventory_locations(duka)
     try:
         items=json.loads(request.POST.get("items") or "[]")
@@ -1172,7 +1202,7 @@ def inventory_adjustment(request):
 def inventory_stock_take(request):
     denied=require_roles(request,'admin','stoo')
     if denied:return denied
-    if request.method!="POST":return JsonResponse({"ok":False,"message":"POST only."},status=405)
+    if request.method!="POST":return JsonResponse({"ok":False,"message":_("POST only.")},status=405)
     duka=get_store_profile(request); store,_=ensure_inventory_locations(duka)
     try:
         items=json.loads(request.POST.get("items") or "[]")
@@ -1280,15 +1310,15 @@ def sajili_bidhaa(request):
     maelezo = (request.POST.get("maelekezo_maalum") or "").strip()
 
     if not jina or bei_k < 0 or bei_u < 0:
-        messages.error(request, "Jaza taarifa sahihi za bidhaa.")
+        messages.error(request, _("Jaza taarifa sahihi za bidhaa."))
         return redirect("stoo_bidhaa")
     if Bidhaa.objects.filter(barcode=barcode).exists():
-        messages.error(request, f"Barcode {barcode} tayari imesajiliwa kwenye bidhaa nyingine.")
+        messages.error(request, _('Barcode %(barcode)s tayari imesajiliwa kwenye bidhaa nyingine.') % {'barcode': str(barcode)})
         return redirect("stoo_bidhaa")
 
     duka = get_store_profile(request)
     if duka is None:
-        messages.error(request, "Biashara ya mtumiaji haijapatikana.")
+        messages.error(request, _("Biashara ya mtumiaji haijapatikana."))
         return redirect("stoo_bidhaa")
     kategoria = _category_allowed_for_store(kategoria_id, duka) if kategoria_id else None
     bidhaa = Bidhaa.objects.create(
@@ -1306,7 +1336,7 @@ def sajili_bidhaa(request):
         if idadi > 0 and store_location:
             add_stock(duka=duka, bidhaa=bidhaa, location=store_location, quantity=idadi, actor=request.user, reference=f"OPEN-{bidhaa.id}", reason="Opening stock ya bidhaa mpya", movement_type="OPENING")
     create_activity(request.user, f"Bidhaa mpya imesajiliwa: {bidhaa.jina_la_bidhaa} [{bidhaa.barcode}]", "stoo")
-    messages.success(request, f"Bidhaa '{bidhaa.jina_la_bidhaa}' imesajiliwa. Barcode: {bidhaa.barcode}")
+    messages.success(request, _("Bidhaa '%(jina_la_bidhaa)s' imesajiliwa. Barcode: %(barcode)s") % {'jina_la_bidhaa': str(bidhaa.jina_la_bidhaa), 'barcode': str(bidhaa.barcode)})
     return redirect("stoo_bidhaa")
 
 
@@ -1321,16 +1351,16 @@ def edit_product(request, product_id):
     jina = (request.POST.get("jina_la_bidhaa") or "").strip()
     barcode = (request.POST.get("barcode") or bidhaa.barcode or "").strip()
     if not jina or not barcode:
-        messages.error(request, "Jina na barcode ni lazima.")
+        messages.error(request, _("Jina na barcode ni lazima."))
         return redirect("stoo_bidhaa")
     if Bidhaa.objects.filter(barcode=barcode).exclude(pk=bidhaa.pk).exists():
-        messages.error(request, f"Barcode {barcode} tayari ipo kwenye bidhaa nyingine.")
+        messages.error(request, _('Barcode %(barcode)s tayari ipo kwenye bidhaa nyingine.') % {'barcode': str(barcode)})
         return redirect("stoo_bidhaa")
     duka = get_store_profile(request)
     category_id = request.POST.get("kategoria_id")
     selected_category = _category_allowed_for_store(category_id, duka) if category_id else None
     if category_id and not selected_category:
-        messages.error(request, "Category uliyochagua si ya biashara hii.")
+        messages.error(request, _("Category uliyochagua si ya biashara hii."))
         return redirect("stoo_bidhaa")
     bidhaa.jina_la_bidhaa = jina
     bidhaa.barcode = barcode
@@ -1351,7 +1381,7 @@ def edit_product(request, product_id):
         bidhaa.idadi_stoo = requested_stock
     bidhaa.save()
     create_activity(request.user, f"Bidhaa imehaririwa: {bidhaa.jina_la_bidhaa}", "stoo")
-    messages.success(request, "Taarifa za bidhaa zimesasishwa.")
+    messages.success(request, _("Taarifa za bidhaa zimesasishwa."))
     return redirect("stoo_bidhaa")
 
 
@@ -1364,7 +1394,7 @@ def delete_product(request, product_id):
             return JsonResponse({
                 "ok": False,
                 "code": "forbidden",
-                "message": "Huna ruhusa ya kufanya operation hii.",
+                "message": _("Huna ruhusa ya kufanya operation hii."),
             }, status=403)
         return denied
 
@@ -1373,7 +1403,7 @@ def delete_product(request, product_id):
             return JsonResponse({
                 "ok": False,
                 "code": "method_not_allowed",
-                "message": "Tumia POST kufanya operation hii.",
+                "message": _("Tumia POST kufanya operation hii."),
             }, status=405)
         return redirect("stoo_bidhaa")
 
@@ -1544,8 +1574,112 @@ def regenerate_product_barcode(request, product_id):
             "barcode": bidhaa.barcode,
             "barcode_image": barcode_svg_data_uri(bidhaa.barcode),
         })
-    messages.success(request, "Barcode mpya imetengenezwa.")
+    messages.success(request, _("Barcode mpya imetengenezwa."))
     return redirect("stoo_bidhaa")
+
+
+def _barcode_export_dimensions(request):
+    """Read physical label dimensions shared by PDF, PNG and SVG exports."""
+    try:
+        width = float(request.GET.get("width", "50"))
+        height = float(request.GET.get("height", "30"))
+        if not (10 <= width <= 100 and 10 <= height <= 100):
+            raise ValueError("Sticker dimensions out of bounds")
+        return width, height
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError("Vipimo vya sticker si sahihi (10–100 mm).")
+
+
+def _barcode_label_svg(barcode_svg, product_name, width_mm, height_mm):
+    """Wrap the existing barcode drawing in a one-label, physical-size SVG."""
+    source = ElementTree.fromstring(barcode_svg)
+    source_width = float(source.attrib.get("width") or 200)
+    source_height = float(source.attrib.get("height") or 60)
+    width_px = width_mm * 96 / 25.4
+    height_px = height_mm * 96 / 25.4
+    scale = min((width_px - 18) / source_width, (height_px - 42) / source_height, 1)
+    if scale < 0.5:
+        raise ValueError("Sticker ni ndogo mno kwa barcode hii kusomeka vizuri.")
+    name = escape(str(product_name or ""))
+    barcode = re.sub(r"^<\?xml[^>]*>\s*", "", barcode_svg, flags=re.I)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width_mm:g}mm" '
+        f'height="{height_mm:g}mm" viewBox="0 0 {width_px:.4f} {height_px:.4f}">'
+        '<rect width="100%" height="100%" fill="white"/>'
+        f'<text x="50%" y="18" font-family="Arial,sans-serif" font-weight="bold" '
+        f'font-size="11" text-anchor="middle">{name}</text>'
+        f'<g transform="translate({(width_px-source_width*scale)/2:.4f},'
+        f'{height_px-12-source_height*scale:.4f}) scale({scale:.6f})">{barcode}</g></svg>'
+    )
+
+
+def _barcode_label_png(barcode_svg, product_name, width_mm, height_mm):
+    """Render one label at 300 DPI and keep that resolution in PNG metadata."""
+    dpi = 300
+    px_per_mm = dpi / 25.4
+    width_px = max(1, round(width_mm * px_per_mm))
+    height_px = max(1, round(height_mm * px_per_mm))
+    image = Image.new("RGB", (width_px, height_px), "white")
+    draw = ImageDraw.Draw(image)
+    font_size = max(10, round(7 * dpi / 72))
+    font = None
+    for font_path in (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+        "C:/Windows/Fonts/arialbd.ttf",
+    ):
+        try:
+            font = ImageFont.truetype(font_path, font_size)
+            break
+        except OSError:
+            continue
+    if font is None:
+        font = ImageFont.load_default()
+
+    label = str(product_name or "")
+    max_text_width = width_px - round(5 * px_per_mm)
+    while label and draw.textbbox((0, 0), label, font=font)[2] > max_text_width:
+        label = label[:-1]
+    if label != str(product_name or "") and label:
+        label = label.rstrip() + "…"
+    draw.text((width_px / 2, 2.5 * px_per_mm), label, fill="black", font=font, anchor="mt")
+
+    source = ElementTree.fromstring(barcode_svg)
+    source_width = float(source.attrib.get("width") or 200)
+    source_height = float(source.attrib.get("height") or 60)
+    available_width = width_px - round(5 * px_per_mm)
+    available_height = height_px - round(11 * px_per_mm)
+    scale = min(available_width / source_width, available_height / source_height, 1)
+    if scale < 0.5:
+        raise ValueError("Sticker ni ndogo mno kwa barcode hii kusomeka vizuri.")
+    x_offset = (width_px - source_width * scale) / 2
+    y_offset = height_px - round(2.5 * px_per_mm) - source_height * scale
+    for rect in source.iter():
+        if rect.tag.rsplit("}", 1)[-1] != "rect":
+            continue
+        style = rect.attrib.get("style", "")
+        fill = re.search(r"(?:^|;)\s*fill\s*:\s*([^;]+)", style, flags=re.I)
+        color = (fill.group(1).strip().lower() if fill else rect.attrib.get("fill", "black").lower())
+        if color in {"none", "white", "#fff", "#ffffff", "rgb(100%,100%,100%)"}:
+            continue
+        try:
+            x = float(rect.attrib.get("x", "0"))
+            y = float(rect.attrib.get("y", "0"))
+            bar_width = float(rect.attrib.get("width", "0"))
+            bar_height = float(rect.attrib.get("height", "0"))
+        except ValueError:
+            continue
+        if bar_width <= 0 or bar_height <= 0:
+            continue
+        left = round(x_offset + x * scale)
+        top = round(y_offset + (source_height - y - bar_height) * scale)
+        right = round(x_offset + (x + bar_width) * scale)
+        bottom = round(y_offset + (source_height - y) * scale)
+        draw.rectangle((left, top, right, bottom), fill="black")
+
+    output = BytesIO()
+    image.save(output, format="PNG", dpi=(dpi, dpi), optimize=True)
+    return output.getvalue()
 
 @login_required(login_url="login")
 def print_product_barcode(request, product_id):
@@ -1557,7 +1691,7 @@ def print_product_barcode(request, product_id):
     barcode_value = str(bidhaa.barcode or '').strip()
 
     if not barcode_value:
-        return HttpResponse("Barcode haijapatikana kwa bidhaa hii.", status=400)
+        return HttpResponse(_("Barcode haijapatikana kwa bidhaa hii."), status=400)
 
     try:
         barcode_svg = _barcode_svg(
@@ -1571,9 +1705,76 @@ def print_product_barcode(request, product_id):
             product_id,
         )
         return HttpResponse(
-            "Barcode halisi imeshindikana kutengenezwa. Hakuna fake barcode itakayochapishwa.",
+            _("Barcode halisi imeshindikana kutengenezwa. Hakuna fake barcode itakayochapishwa."),
             status=500,
         )
+
+    export_format = request.GET.get("format")
+    if export_format in {"pdf", "png", "label-svg"}:
+        try:
+            width, height = _barcode_export_dimensions(request)
+        except ValueError as error:
+            return HttpResponse(str(error), status=400)
+
+        if export_format == "label-svg":
+            try:
+                label = _barcode_label_svg(barcode_svg, bidhaa.jina_la_bidhaa, width, height)
+            except (ValueError, ElementTree.ParseError) as error:
+                return HttpResponse(str(error), status=400)
+            response = HttpResponse(label, content_type="image/svg+xml; charset=utf-8")
+            response["Content-Disposition"] = 'attachment; filename="tradecore-label-%s.svg"' % product_id
+            response["Cache-Control"] = "private, no-store, max-age=0"
+            response["X-Content-Type-Options"] = "nosniff"
+            return response
+
+        if export_format == "png":
+            try:
+                label = _barcode_label_png(barcode_svg, bidhaa.jina_la_bidhaa, width, height)
+            except (ValueError, ElementTree.ParseError) as error:
+                return HttpResponse(str(error), status=400)
+            response = HttpResponse(label, content_type="image/png")
+            response["Content-Disposition"] = 'attachment; filename="tradecore-label-%s.png"' % product_id
+            response["Cache-Control"] = "private, no-store, max-age=0"
+            response["X-Content-Type-Options"] = "nosniff"
+            response["X-Image-DPI"] = "300"
+            return response
+
+    # One physical sticker per PDF; copies are selected in the Print Label app.
+    if export_format == "pdf":
+        output = BytesIO()
+        pdf = pdf_canvas.Canvas(output, pagesize=(width * mm, height * mm), pageCompression=1)
+        # Fit real machine-readable barcode inside the selected media dimensions.
+        name = str(bidhaa.jina_la_bidhaa or "")
+        pdf.setFont("Helvetica-Bold", 7)
+        available = width * mm - 5 * mm
+        while name and pdf.stringWidth(name, "Helvetica-Bold", 7) > available:
+            name = name[:-1]
+        pdf.drawCentredString(width * mm / 2, height * mm - 5.5 * mm, name)
+        try:
+            kind = "EAN13" if _is_valid_ean13(barcode_value) else "Code128"
+            if kind == "Code128" and any(ord(c) < 32 or ord(c) > 127 for c in barcode_value):
+                raise ValueError("Unsupported barcode characters")
+            drawing = createBarcodeDrawing(kind, value=barcode_value, barHeight=12 * mm,
+                                           barWidth=(0.31 if kind == "EAN13" else 0.33) * mm,
+                                           humanReadable=False)
+            scale = min(1.0, available / drawing.width, (height * mm - 11 * mm) / drawing.height)
+            if scale < 0.50:
+                return HttpResponse(_("Sticker ni ndogo mno kwa barcode hii kusomeka vizuri."), status=400)
+            pdf.saveState()
+            pdf.translate((width * mm - drawing.width * scale) / 2, 2.5 * mm)
+            pdf.scale(scale, scale)
+            drawing.drawOn(pdf, 0, 0)
+            pdf.restoreState()
+        except Exception:
+            logger.exception("PDF barcode drawing failed for product %s", product_id)
+            return HttpResponse(_("Barcode PDF imeshindikana kutengenezwa."), status=400)
+        pdf.showPage()
+        pdf.save()
+        response = HttpResponse(output.getvalue(), content_type="application/pdf")
+        response["Content-Disposition"] = 'attachment; filename="tradecore-label-%s.pdf"' % product_id
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
 
     # Read-only image response used by Inventory > Barcode > View.
     # The same authenticated route is reused; no barcode mutation or print is triggered.
@@ -1645,44 +1846,109 @@ button{border:0;border-radius:12px;padding:10px 15px;font-weight:800;cursor:poin
 }
 </style>
 </head>
-<body>
-<div class="topbar no-print"><div class="topbar-inner"><div><div class="title">Barcode Print Studio</div><div class="subtitle">Thermal label roll only — hakuna A4. Bei na namba ya barcode hazichapishwi kwenye label.</div></div><div class="actions"><button class="btn-back" type="button" onclick="history.back()">← Rudi</button><button class="btn-print" type="button" onclick="window.print()">🖨 Print Labels</button></div></div></div>
+<body data-tradecore-user="__TRADECORE_USER_ID__">
+<div class="topbar no-print"><div class="topbar-inner"><div><div class="title">Barcode Print Studio</div><div class="subtitle">Thermal label roll only — kila export ina label moja. Weka copies kwenye Print Label app.</div></div><div class="actions"><button class="btn-back" type="button" onclick="history.back()">← Rudi</button><button class="btn-print" type="button" onclick="downloadPdf()">⬇ PDF</button><button class="btn-print" type="button" onclick="downloadImage('png')">⬇ PNG</button><button class="btn-print" type="button" onclick="downloadImage('svg')">⬇ SVG</button><button class="btn-print" type="button" onclick="printDirectTspl()">Direct Print · TSPL Bridge</button><button class="btn-back" type="button" onclick="showDirectPrintHelp()">Printer Help</button><button class="btn-back" type="button" onclick="openPrintOptions()">Browser Print</button></div></div></div>
 <div class="layout">
 <aside class="panel no-print">
 <div class="section-title">Printer / Roll</div><div class="field"><label for="printerProfile">Upana wa Roll / Printer</label><select id="printerProfile"></select></div>
 <div class="section-title">Label / Sticker</div><div class="field"><label for="labelProfile">Chagua Design / Size</label><select id="labelProfile"></select></div>
 <div id="customBox" class="custom-box"><div class="section-title" style="color:#6d28d9">Custom Size</div><div class="grid2"><div class="field"><label for="customWidth">Label Width (mm)</label><input id="customWidth" type="number" min="10" step="0.1" value="50"></div><div class="field"><label for="customHeight">Label Height (mm)</label><input id="customHeight" type="number" min="10" step="0.1" value="30"></div></div><div class="field"><label for="customGap">Gap / Preview spacing (mm)</label><input id="customGap" type="number" min="0" step="0.1" value="2"></div><div class="field"><label for="customRollWidth">Roll / Media Width (mm)</label><input id="customRollWidth" type="number" min="20" step="0.1" value="58"></div></div>
-<div class="section-title">Quantity</div><div class="field"><label for="quantity">Idadi ya Labels</label><input id="quantity" type="number" min="1" max="500" step="1" value="3"></div>
-<div class="summary"><div class="summary-row"><span>Roll width</span><strong id="summaryPrinter">58 mm</strong></div><div class="summary-row"><span>Label size</span><strong id="summaryLabel">50 × 30 mm</strong></div><div class="summary-row"><span>Gap / preview</span><strong id="summaryGap">2 mm</strong></div><div class="summary-row"><span>Quantity</span><strong id="summaryQty">3</strong></div><div class="summary-row"><span>Print page</span><strong id="summaryPage">58 × 30 mm</strong></div><div class="summary-row"><span>Fit</span><strong id="summaryFit" class="fit-ok">OK</strong></div></div>
-<div id="fitMessage" class="live-note">Kila label itatumwa kama print page yake kwenye thermal printer.</div>
+<div class="summary"><div class="summary-row"><span>Roll width</span><strong id="summaryPrinter">58 mm</strong></div><div class="summary-row"><span>Label size</span><strong id="summaryLabel">50 × 30 mm</strong></div><div class="summary-row"><span>Preview gap</span><strong id="summaryGap">2 mm</strong></div><div class="summary-row"><span>File</span><strong>1 label</strong></div><div class="summary-row"><span>Print page</span><strong id="summaryPage">58 × 30 mm</strong></div><div class="summary-row"><span>Fit</span><strong id="summaryFit" class="fit-ok">OK</strong></div></div>
+<div id="fitMessage" class="live-note">Kila file au browser print ina label moja. Weka copies kwenye Print Label app.</div>
 <div class="help"><strong>__PRODUCT_NAME_HELP__</strong>__CATEGORY_HELP__<br>Barcode value imehifadhiwa database; hapa tunabadilisha presentation na print geometry tu.</div>
 </aside>
-<main class="stage"> <div><div class="preview-roll"><div id="paper" class="paper"><div class="preview-label">LIVE THERMAL ROLL PREVIEW</div><div id="labelStack" class="label-stack"></div></div></div><div class="roll-note no-print">Print itatoa label moja kwa moja baada ya nyingine kwenye thermal roll. Chrome itahesabu kila sticker kama page moja; hakuna A4.</div></div></main>
+<main class="stage"> <div><div class="preview-roll"><div id="paper" class="paper"><div class="preview-label">ONE LABEL · LIVE PREVIEW</div><div id="labelStack" class="label-stack"></div></div></div><div class="roll-note no-print">Studio inatengeneza label moja kwa file au browser print. Chagua copies kwenye Print Label app.</div></div></main>
 </div>
+<div id="studioPrintOptions" class="studio-print-options no-print" aria-hidden="true"><div class="studio-print-card" role="dialog" aria-modal="true" aria-labelledby="studioPrintOptionsTitle"><div class="studio-print-head"><div><strong id="studioPrintOptionsTitle">__TC_STUDIO_PRINT_TITLE__</strong><p>__TC_STUDIO_PRINT_DESCRIPTION__</p></div><button type="button" onclick="closePrintOptions()" aria-label="__TC_STUDIO_CLOSE__">×</button></div><div class="studio-print-actions"><button type="button" onclick="runStudioPrintAction('print')">__TC_STUDIO_BROWSER_PRINT__</button><button type="button" onclick="runStudioPrintAction('pdf')">__TC_STUDIO_DOWNLOAD_PDF__</button><button type="button" onclick="runStudioPrintAction('png')">__TC_STUDIO_DOWNLOAD_PNG__</button><button type="button" onclick="runStudioPrintAction('svg')">__TC_STUDIO_DOWNLOAD_SVG__</button><button type="button" onclick="runStudioPrintAction('tspl')">__TC_STUDIO_DIRECT_TSPL__</button></div><button class="studio-print-cancel" type="button" onclick="closePrintOptions()">__TC_STUDIO_CANCEL__</button></div></div>
+<style>.studio-print-options{display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.58);align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif}.studio-print-options.is-open{display:flex}.studio-print-card{width:min(440px,100%);border-radius:22px;background:#fff;padding:20px;box-shadow:0 24px 70px rgba(15,23,42,.25)}.studio-print-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.studio-print-head strong{font-size:18px}.studio-print-head p{margin:5px 0 0;color:#64748b;font-size:12px}.studio-print-head button{border:0;border-radius:50%;width:32px;height:32px;font-size:20px;background:#f1f5f9;cursor:pointer}.studio-print-actions{display:grid;gap:8px;margin-top:18px}.studio-print-actions button,.studio-print-cancel{border:0;border-radius:12px;padding:12px;text-align:left;font-weight:800;cursor:pointer}.studio-print-actions button{background:#6d28d9;color:#fff}.studio-print-cancel{width:100%;margin-top:10px;background:#f1f5f9;color:#475569;text-align:center}</style>
 <style id="dynamicPrintStyle"></style>
 <script>
+function openPrintOptions(){document.getElementById('studioPrintOptions')?.classList.add('is-open')}
+function closePrintOptions(){document.getElementById('studioPrintOptions')?.classList.remove('is-open')}
+function runStudioPrintAction(action){closePrintOptions();if(action==='print')window.print();else if(action==='pdf')downloadPdf();else if(action==='png')downloadImage('png');else if(action==='svg')downloadImage('svg');else if(action==='tspl')printDirectTspl()}
 const PRINTERS=[{id:'thermal58',name:'Thermal Roll — 58 mm',width:58},{id:'thermal80',name:'Thermal Roll — 80 mm',width:80}];
 const LABEL_PRESETS=[{id:'40x20',name:'Small Barcode — 40 × 20 mm',width:40,height:20,gap:2,recommendedRoll:58},{id:'40x30',name:'Small Barcode — 40 × 30 mm',width:40,height:30,gap:2,recommendedRoll:58},{id:'50x25',name:'Barcode — 50 × 25 mm',width:50,height:25,gap:2,recommendedRoll:58},{id:'50x30',name:'Barcode — 50 × 30 mm',width:50,height:30,gap:2,recommendedRoll:58},{id:'60x30',name:'Barcode — 60 × 30 mm',width:60,height:30,gap:2,recommendedRoll:80},{id:'70x40',name:'Large Barcode — 70 × 40 mm',width:70,height:40,gap:2,recommendedRoll:80},{id:'80x50',name:'Large Label — 80 × 50 mm',width:80,height:50,gap:3,recommendedRoll:80},{id:'custom',name:'Custom — Weka vipimo',custom:true}];
 const PRODUCT_NAME=__PRODUCT_NAME_JSON__;
 const BARCODE_VALUE=__BARCODE_VALUE_JSON__;
 const BARCODE_SVG=__BARCODE_SVG_JSON__;
-const printerSelect=document.getElementById('printerProfile'),labelSelect=document.getElementById('labelProfile'),customBox=document.getElementById('customBox'),customWidth=document.getElementById('customWidth'),customHeight=document.getElementById('customHeight'),customGap=document.getElementById('customGap'),customRollWidth=document.getElementById('customRollWidth'),quantityInput=document.getElementById('quantity'),paper=document.getElementById('paper'),stack=document.getElementById('labelStack');
+const printerSelect=document.getElementById('printerProfile'),labelSelect=document.getElementById('labelProfile'),customBox=document.getElementById('customBox'),customWidth=document.getElementById('customWidth'),customHeight=document.getElementById('customHeight'),customGap=document.getElementById('customGap'),customRollWidth=document.getElementById('customRollWidth'),paper=document.getElementById('paper'),stack=document.getElementById('labelStack');
 PRINTERS.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;printerSelect.appendChild(o)});
 LABEL_PRESETS.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;labelSelect.appendChild(o)});
 printerSelect.value='thermal58';labelSelect.value='50x30';
 function getLabel(){const p=LABEL_PRESETS.find(x=>x.id===labelSelect.value);if(p&&!p.custom)return p;return {id:'custom',custom:true,width:Math.max(10,Number(customWidth.value)||50),height:Math.max(10,Number(customHeight.value)||30),gap:Math.max(0,Number(customGap.value)||0),recommendedRoll:Math.max(20,Number(customRollWidth.value)||58)}}
 function getRollWidth(){return labelSelect.value==='custom'?Math.max(20,Number(customRollWidth.value)||58):(PRINTERS.find(p=>p.id===printerSelect.value)||PRINTERS[0]).width}
-function getQuantity(){let q=Math.round(Number(quantityInput.value)||1);q=Math.max(1,Math.min(500,q));quantityInput.value=q;return q}
 function updateDynamicPrintStyle(roll,label){document.getElementById('dynamicPrintStyle').textContent=`@media print{.paper,.label-stack{width:${roll}mm!important}.print-page{width:${roll}mm!important;height:${label.height}mm!important;min-height:${label.height}mm!important}.label{width:${label.width}mm!important;height:${label.height}mm!important}}@page{size:${roll}mm ${label.height}mm;margin:0}`}
-function updateFit(roll,label){const fit=document.getElementById('summaryFit'),msg=document.getElementById('fitMessage');if(label.width<=roll){fit.textContent='OK';fit.className='fit-ok';msg.textContent='Kila label itatumwa kama print page yake kwenye thermal printer.'}else{fit.textContent='Too Wide';fit.className='fit-warning';msg.textContent='Label ni pana kuliko roll. Chagua roll pana zaidi au punguza Label Width.'}}
-function renderPreview(){customBox.style.display=labelSelect.value==='custom'?'block':'none';const label=getLabel(),roll=getRollWidth(),qty=getQuantity();const totalHeight=(label.height*qty)+(label.gap*Math.max(0,qty-1));paper.style.width=roll+'mm';paper.style.height=totalHeight+'mm';stack.innerHTML='';for(let i=0;i<qty;i++){const page=document.createElement('div');page.className='print-page';page.style.width=roll+'mm';page.style.height=label.height+'mm';const el=document.createElement('div');el.className='label';el.style.width=label.width+'mm';el.style.height=label.height+'mm';const name=document.createElement('div');name.className='product-name';name.textContent=PRODUCT_NAME;const bw=document.createElement('div');bw.className='barcode-wrap';bw.innerHTML=BARCODE_SVG;el.appendChild(name);el.appendChild(bw);page.appendChild(el);stack.appendChild(page);if(i<qty-1&&label.gap>0){const gap=document.createElement('div');gap.className='screen-gap';gap.style.height=label.gap+'mm';stack.appendChild(gap)}}document.getElementById('summaryPrinter').textContent=roll.toFixed(1)+' mm';document.getElementById('summaryLabel').textContent=label.width.toFixed(1)+' × '+label.height.toFixed(1)+' mm';document.getElementById('summaryGap').textContent=label.gap.toFixed(1)+' mm';document.getElementById('summaryQty').textContent=qty;document.getElementById('summaryPage').textContent=roll.toFixed(1)+' × '+label.height.toFixed(1)+' mm';updateFit(roll,label);updateDynamicPrintStyle(roll,label)}
+function updateFit(roll,label){const fit=document.getElementById('summaryFit'),msg=document.getElementById('fitMessage');if(label.width<=roll){fit.textContent='OK';fit.className='fit-ok';msg.textContent='Kila file au browser print ina label moja. Weka copies kwenye Print Label app.'}else{fit.textContent='Too Wide';fit.className='fit-warning';msg.textContent='Label ni pana kuliko roll. Chagua roll pana zaidi au punguza Label Width.'}}
+function renderPreview(){customBox.style.display=labelSelect.value==='custom'?'block':'none';const label=getLabel(),roll=getRollWidth();paper.style.width=roll+'mm';paper.style.height=label.height+'mm';stack.replaceChildren();const page=document.createElement('div');page.className='print-page';page.style.width=roll+'mm';page.style.height=label.height+'mm';const el=document.createElement('div');el.className='label';el.style.width=label.width+'mm';el.style.height=label.height+'mm';const name=document.createElement('div');name.className='product-name';name.textContent=PRODUCT_NAME;const bw=document.createElement('div');bw.className='barcode-wrap';bw.innerHTML=BARCODE_SVG;el.appendChild(name);el.appendChild(bw);page.appendChild(el);stack.appendChild(page);document.getElementById('summaryPrinter').textContent=roll.toFixed(1)+' mm';document.getElementById('summaryLabel').textContent=label.width.toFixed(1)+' × '+label.height.toFixed(1)+' mm';document.getElementById('summaryGap').textContent=label.gap.toFixed(1)+' mm';document.getElementById('summaryPage').textContent=roll.toFixed(1)+' × '+label.height.toFixed(1)+' mm';updateFit(roll,label);updateDynamicPrintStyle(roll,label)}
 function syncPresetRoll(){const p=LABEL_PRESETS.find(x=>x.id===labelSelect.value);if(p&&p.recommendedRoll)printerSelect.value=p.recommendedRoll===80?'thermal80':'thermal58';renderPreview()}
-printerSelect.addEventListener('change',renderPreview);labelSelect.addEventListener('change',syncPresetRoll);[customWidth,customHeight,customGap,customRollWidth,quantityInput].forEach(el=>el.addEventListener('input',renderPreview));renderPreview();
+function downloadPdf(){const l=getLabel();if(l.width>getRollWidth()){alert('Label ni pana kuliko roll.');return}const url=new URL(window.location.href);url.search='';url.searchParams.set('format','pdf');url.searchParams.set('width',l.width);url.searchParams.set('height',l.height);window.location.href=url.toString()}
+function saveBlob(blob,filename){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)}
+async function downloadImage(type){try{const l=getLabel();if(l.width>getRollWidth())throw Error('Label ni pana kuliko roll');const url=new URL(window.location.href);url.search='';url.searchParams.set('format',type==='svg'?'label-svg':'png');url.searchParams.set('width',l.width);url.searchParams.set('height',l.height);const response=await fetch(url.toString(),{credentials:'same-origin',cache:'no-store'});if(!response.ok)throw Error((await response.text())||'Image imeshindikana');const blob=await response.blob();const filename=`tradecore-label-${l.width}x${l.height}.${type}`;saveBlob(blob,filename)}catch(e){alert(e.message||'Image imeshindikana')}}
+const printerUserScope=String(document.body.dataset.tradecoreUser||'session').replace(/[^a-zA-Z0-9_-]/g,'');
+const printerQueueKey=`tradecore_default_printer_${printerUserScope}_v2`;
+const printerTokenKey=`tradecore_pos5820_bridge_token_${printerUserScope}`;
+function readPrinterPreference(key,legacyKey,storage){try{let value=storage.getItem(key);if(!value){value=storage.getItem(legacyKey);if(value){storage.setItem(key,value);storage.removeItem(legacyKey)}}return value||''}catch(e){return ''}}
+async function printDirectTspl(){try{const l=getLabel();if(l.width>50||l.width>getRollWidth())throw Error('POS-5820 TSPL bridge inaunga mkono label hadi 50 mm pekee.');let token=readPrinterPreference(printerTokenKey,'tradecore_pos5820_bridge_token',sessionStorage);if(!token){token=window.prompt('Weka token iliyoonyeshwa na local print bridge.');if(!token)return}const response=await fetch('http://127.0.0.1:8765/print',{method:'POST',mode:'cors',credentials:'omit',headers:{'Authorization':`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({printer:readPrinterPreference(printerQueueKey,'tradecore_default_printer_v1',localStorage)||undefined,width_mm:l.width,height_mm:l.height,product_name:PRODUCT_NAME,barcode:BARCODE_VALUE})});const data=await response.json().catch(()=>({}));if(!response.ok){if(response.status===401)sessionStorage.removeItem(printerTokenKey);throw Error(data.error||'Local print bridge haikupatikana.')}sessionStorage.setItem(printerTokenKey,token);alert(data.message||'Label moja imetumwa kwa POS-5820.')}catch(e){alert(e.message||'Direct print imeshindikana. Hakuna print iliyotumwa.')}}
+function showDirectPrintHelp(){alert('POS-5820 clones zinaweza kutumia TSPL au ESC/POS. Direct Print hufanya kazi kwa printer yenye TSPL pekee na local print bridge inayoendesha kwenye kompyuta iliyounganishwa na printer. USB/Bluetooth hupitia print queue ya mfumo; browser haiunganishi Bluetooth Classic moja kwa moja. Hakikisha lebo/manual ya kifaa inasema TSPL kabla ya kutuma.')} 
+printerSelect.addEventListener('change',renderPreview);labelSelect.addEventListener('change',syncPresetRoll);[customWidth,customHeight,customGap,customRollWidth].forEach(el=>el.addEventListener('input',renderPreview));renderPreview();
 </script>
 </body>
 </html>'''
 
+    studio_i18n = {
+        'Barcode Print Studio': _('Barcode Print Studio'),
+        'Thermal label roll only — kila export ina label moja. Weka copies kwenye Print Label app.': _('Thermal label roll only — kila export ina label moja. Weka copies kwenye Print Label app.'),
+        '← Rudi': _('← Rudi'),
+        'Direct Print · TSPL Bridge': _('Direct Print · TSPL Bridge'),
+        'Printer Help': _('Printer Help'),
+        'Browser Print': _('Browser Print'),
+        'Printer / Roll': _('Printer / Roll'),
+        'Upana wa Roll / Printer': _('Upana wa Roll / Printer'),
+        'Label / Sticker': _('Label / Sticker'),
+        'Chagua Design / Size': _('Chagua Design / Size'),
+        'Custom Size': _('Custom Size'),
+        'Label Width (mm)': _('Label Width (mm)'),
+        'Label Height (mm)': _('Label Height (mm)'),
+        'Gap / Preview spacing (mm)': _('Gap / Preview spacing (mm)'),
+        'Roll / Media Width (mm)': _('Roll / Media Width (mm)'),
+        'Roll width': _('Roll width'),
+        'Label size': _('Label size'),
+        'Preview gap': _('Preview gap'),
+        'File': _('File'),
+        '1 label': _('1 label'),
+        'Print page': _('Print page'),
+        'Fit': _('Fit'),
+        'OK': _('OK'),
+        'Too Wide': _('Too Wide'),
+        'Kila file au browser print ina label moja. Weka copies kwenye Print Label app.': _('Kila file au browser print ina label moja. Weka copies kwenye Print Label app.'),
+        'Label ni pana kuliko roll. Chagua roll pana zaidi au punguza Label Width.': _('Label ni pana kuliko roll. Chagua roll pana zaidi au punguza Label Width.'),
+        'Barcode value imehifadhiwa database; hapa tunabadilisha presentation na print geometry tu.': _('Barcode value imehifadhiwa database; hapa tunabadilisha presentation na print geometry tu.'),
+        'ONE LABEL · LIVE PREVIEW': _('ONE LABEL · LIVE PREVIEW'),
+        'Studio inatengeneza label moja kwa file au browser print. Chagua copies kwenye Print Label app.': _('Studio inatengeneza label moja kwa file au browser print. Chagua copies kwenye Print Label app.'),
+        'Thermal Roll — 58 mm': _('Thermal Roll — 58 mm'),
+        'Thermal Roll — 80 mm': _('Thermal Roll — 80 mm'),
+        'Small Barcode — 40 × 20 mm': _('Small Barcode — 40 × 20 mm'),
+        'Small Barcode — 40 × 30 mm': _('Small Barcode — 40 × 30 mm'),
+        'Barcode — 50 × 25 mm': _('Barcode — 50 × 25 mm'),
+        'Barcode — 50 × 30 mm': _('Barcode — 50 × 30 mm'),
+        'Barcode — 60 × 30 mm': _('Barcode — 60 × 30 mm'),
+        'Large Barcode — 70 × 40 mm': _('Large Barcode — 70 × 40 mm'),
+        'Large Label — 80 × 50 mm': _('Large Label — 80 × 50 mm'),
+        'Custom — Weka vipimo': _('Custom — Weka vipimo'),
+        'Label ni pana kuliko roll.': _('Label ni pana kuliko roll.'),
+        'Label ni pana kuliko roll': _('Label ni pana kuliko roll'),
+        'Image imeshindikana': _('Image imeshindikana'),
+        'POS-5820 TSPL bridge inaunga mkono label hadi 50 mm pekee.': _('POS-5820 TSPL bridge inaunga mkono label hadi 50 mm pekee.'),
+        'Weka token iliyoonyeshwa na local print bridge.': _('Weka token iliyoonyeshwa na local print bridge.'),
+        'Local print bridge haikupatikana.': _('Local print bridge haikupatikana.'),
+        'Label moja imetumwa kwa POS-5820.': _('Label moja imetumwa kwa POS-5820.'),
+        'Direct print imeshindikana. Hakuna print iliyotumwa.': _('Direct print imeshindikana. Hakuna print iliyotumwa.'),
+        'POS-5820 clones zinaweza kutumia TSPL au ESC/POS. Direct Print hufanya kazi kwa printer yenye TSPL pekee na local print bridge inayoendesha kwenye kompyuta iliyounganishwa na printer. USB/Bluetooth hupitia print queue ya mfumo; browser haiunganishi Bluetooth Classic moja kwa moja. Hakikisha lebo/manual ya kifaa inasema TSPL kabla ya kutuma.': _('POS-5820 clones zinaweza kutumia TSPL au ESC/POS. Direct Print hufanya kazi kwa printer yenye TSPL pekee na local print bridge inayoendesha kwenye kompyuta iliyounganishwa na printer. USB/Bluetooth hupitia print queue ya mfumo; browser haiunganishi Bluetooth Classic moja kwa moja. Hakikisha lebo/manual ya kifaa inasema TSPL kabla ya kutuma.'),
+    }
+    for studio_source, studio_translation in studio_i18n.items():
+        html = html.replace(studio_source, str(studio_translation))
     replacements = {
+        '__TRADECORE_USER_ID__': str(request.user.pk),
         '__PRODUCT_NAME_TITLE__': str(bidhaa.jina_la_bidhaa).replace('&','&amp;').replace('<','&lt;').replace('>','&gt;').replace('"','&quot;'),
         '__PRODUCT_NAME_HELP__': safe_name,
         '__CATEGORY_HELP__': (" · " + category_name) if category_name else "",
@@ -1692,6 +1958,15 @@ printerSelect.addEventListener('change',renderPreview);labelSelect.addEventListe
         '__ROLL_WIDTH_DEFAULT_MM__': '58',
         '__LABEL_WIDTH_DEFAULT_MM__': '50',
         '__LABEL_HEIGHT_DEFAULT_MM__': '30',
+        '__TC_STUDIO_PRINT_TITLE__': escape(str(_('Choose print option'))),
+        '__TC_STUDIO_PRINT_DESCRIPTION__': escape(str(_('Choose an output for this single-label design.'))),
+        '__TC_STUDIO_CLOSE__': escape(str(_('Close'))),
+        '__TC_STUDIO_BROWSER_PRINT__': escape(str(_('Browser print dialog'))),
+        '__TC_STUDIO_DOWNLOAD_PDF__': escape(str(_('Download PDF'))),
+        '__TC_STUDIO_DOWNLOAD_PNG__': escape(str(_('Download PNG'))),
+        '__TC_STUDIO_DOWNLOAD_SVG__': escape(str(_('Download SVG'))),
+        '__TC_STUDIO_DIRECT_TSPL__': escape(str(_('Direct TSPL print'))),
+        '__TC_STUDIO_CANCEL__': escape(str(_('Cancel'))),
     }
     for key, value in replacements.items():
         html = html.replace(key, value)
@@ -1718,7 +1993,7 @@ def import_products(request):
         return redirect("stoo_bidhaa")
     upload = request.FILES.get("excel_file")
     if not upload:
-        messages.error(request, "Chagua Excel file kwanza.")
+        messages.error(request, _("Chagua Excel file kwanza."))
         return redirect("stoo_bidhaa")
     try:
         # Current dependency set uses openpyxl, so XLSX/XLSM are the supported formats.
@@ -1837,10 +2112,10 @@ def import_products(request):
                 queue.append({"id": bidhaa.id, "fields": missing_fields})
 
         _save_import_queue(request, queue)
-        messages.success(request, f"Excel imeingizwa: bidhaa {created} zimesajiliwa.")
+        messages.success(request, _('Excel imeingizwa: bidhaa %(created)s zimesajiliwa.') % {'created': str(created)})
     except Exception as exc:
         logger.exception("Product import failed")
-        messages.error(request, f"Import imeshindikana: {exc}")
+        messages.error(request, _('Import imeshindikana: %(exc)s') % {'exc': str(exc)})
     return redirect("stoo_bidhaa")
 
 
@@ -1857,10 +2132,10 @@ def import_stock_to_location(request):
         return denied
     ajax = _is_ajax(request)
     if request.method != "POST":
-        return JsonResponse({"ok": False, "message": "POST only."}, status=405) if ajax else redirect("stoo_bidhaa")
+        return JsonResponse({"ok": False, "message": _("POST only.")}, status=405) if ajax else redirect("stoo_bidhaa")
     upload = request.FILES.get("excel_file")
     if not upload:
-        messages.error(request, "Chagua Excel file kwanza.")
+        messages.error(request, _("Chagua Excel file kwanza."))
         return redirect("stoo_bidhaa")
 
     try:
@@ -1994,10 +2269,10 @@ def tradecore_inventory_question(request):
         return denied
     q = (request.GET.get("q") or "").strip()
     if not q:
-        return JsonResponse({"ok": True, "answer": "Uliza kuhusu stock, mauzo, transfers au variance."})
+        return JsonResponse({"ok": True, "answer": _("Uliza kuhusu stock, mauzo, transfers au variance.")})
     duka = get_store_profile(request)
     if not duka:
-        return JsonResponse({"ok": False, "message": "Biashara ya mtumiaji haijaunganishwa na Duka."}, status=400)
+        return JsonResponse({"ok": False, "message": _("Biashara ya mtumiaji haijaunganishwa na Duka.")}, status=400)
     store, shop = ensure_inventory_locations(duka)
     normalized = re.sub(r"\s+", " ", q.lower()).strip()
 
@@ -2019,20 +2294,20 @@ def tradecore_inventory_question(request):
     if any(k in normalized for k in ["wapi", "iko wapi", "zimebaki", "imebaki", "stock ya"] ) and product:
         store_qty = current_quantity(product, store) if store else int(product.idadi_stoo or 0)
         shop_qty = current_quantity(product, shop) if shop else 0
-        return JsonResponse({"ok": True, "intent": "stock", "answer": f"{product.jina_la_bidhaa}: Store {store_qty} pcs · Duka {shop_qty} pcs · Total {store_qty + shop_qty} pcs."})
+        return JsonResponse({"ok": True, "intent": "stock", "answer": _('%(jina_la_bidhaa)s: Store %(store_qty)s pcs · Duka %(shop_qty)s pcs · Total %(value)s pcs.') % {'jina_la_bidhaa': str(product.jina_la_bidhaa), 'store_qty': str(store_qty), 'shop_qty': str(shop_qty), 'value': str(store_qty + shop_qty)}})
 
     if any(k in normalized for k in ["mauzo", "zimeuzwa", "sold"]) and product:
         now = timezone.localtime(timezone.now())
         start = now.replace(hour=0, minute=0, second=0, microsecond=0)
         qty = Mauzo.objects.filter(duka=duka, bidhaa=product, tarehe_ya_mauzo__gte=start).aggregate(v=Sum("idadi"))["v"] or 0
-        return JsonResponse({"ok": True, "intent": "sales", "answer": f"{product.jina_la_bidhaa}: zimeuzwa {int(qty)} pcs leo."})
+        return JsonResponse({"ok": True, "intent": "sales", "answer": _('%(jina_la_bidhaa)s: zimeuzwa %(value)s pcs leo.') % {'jina_la_bidhaa': str(product.jina_la_bidhaa), 'value': str(int(qty))}})
 
     if any(k in normalized for k in ["transfer", "hamisho", "zimehamishwa"]):
         now = timezone.localtime(timezone.now())
         start = now.replace(hour=0, minute=0, second=0, microsecond=0)
         transfers = StockTransfer.objects.filter(duka=duka, created_at__gte=start).select_related("source_location", "destination_location", "performed_by")
         if not transfers.exists():
-            return JsonResponse({"ok": True, "intent": "transfers", "answer": "Hakuna transfer iliyorekodiwa leo."})
+            return JsonResponse({"ok": True, "intent": "transfers", "answer": _("Hakuna transfer iliyorekodiwa leo.")})
         parts = []
         for t in transfers[:12]:
             sender = t.performed_by.get_full_name() or t.performed_by.username if t.performed_by else "Mfumo"
@@ -2049,7 +2324,7 @@ def tradecore_inventory_question(request):
     if any(k in normalized for k in ["variance", "tofauti", "hesabu haifanani", "haifanani"]):
         take = StockTake.objects.filter(duka=duka).order_by("-created_at").first()
         if not take:
-            return JsonResponse({"ok": True, "intent": "variance", "answer": "Bado hakuna Stock Take iliyorekodiwa."})
+            return JsonResponse({"ok": True, "intent": "variance", "answer": _("Bado hakuna Stock Take iliyorekodiwa.")})
         items = list(take.items.select_related("bidhaa").filter(variance__isnull=False).order_by("-id")[:20])
         details = [f"{i.bidhaa.jina_la_bidhaa}: system {i.system_quantity}, physical {i.physical_quantity}, variance {i.variance:+d}" for i in items if i.variance != 0]
         return JsonResponse({"ok": True, "intent": "variance", "answer": f"Stock Take {take.reference}:\n" + ("\n".join(details) if details else "Hakuna variance kwenye Stock Take hiyo." )})
@@ -2069,7 +2344,7 @@ def tradecore_inventory_question(request):
     return JsonResponse({
         "ok": True,
         "intent": "help",
-        "answer": "Ninaweza kujibu kutoka kwenye data ya TradeCore. Jaribu:\n• Pepsi iko wapi?\n• Ni Pepsi ngapi zimeuzwa leo?\n• Transfers za leo ni zipi?\n• Ni bidhaa gani zina stock ndogo?\n• Stock Take ina variance gani?\n• Nionyeshe historia ya Pepsi.",
+        "answer": _("Ninaweza kujibu kutoka kwenye data ya TradeCore. Jaribu:\n• Pepsi iko wapi?\n• Ni Pepsi ngapi zimeuzwa leo?\n• Transfers za leo ni zipi?\n• Ni bidhaa gani zina stock ndogo?\n• Stock Take ina variance gani?\n• Nionyeshe historia ya Pepsi."),
     })
 
 
@@ -2097,7 +2372,7 @@ def mauzo_view(request):
             return JsonResponse({
                 "ok": False,
                 "code": "queue_owner_mismatch",
-                "message": "Offline sale hii ni ya akaunti nyingine. Ingia kwa akaunti iliyoanzisha mauzo hayo kabla ya kusawazisha.",
+                "message": _("Offline sale hii ni ya akaunti nyingine. Ingia kwa akaunti iliyoanzisha mauzo hayo kabla ya kusawazisha."),
                 "duplicate": False,
             }, status=403)
 
@@ -2107,7 +2382,7 @@ def mauzo_view(request):
             response = post_response(False, "Biashara ya mtumiaji haijapatikana.", status=400)
             if response is not None:
                 return response
-        messages.error(request, "Biashara ya mtumiaji haijapatikana.")
+        messages.error(request, _("Biashara ya mtumiaji haijapatikana."))
         return redirect("mauzo")
     sale_store_location = None
     sale_shop_location = None
@@ -2136,19 +2411,19 @@ def mauzo_view(request):
     # ------------------------------------------------------------------
     if request.method == "POST" and request.POST.get("action") == "generate_product_ai_image":
         if not ajax_post:
-            return JsonResponse({"ok": False, "message": "AI image request requires AJAX."}, status=400)
+            return JsonResponse({"ok": False, "message": _("AI image request requires AJAX.")}, status=400)
 
         api_key = (os.environ.get("OPENAI_API_KEY") or "").strip()
         if not api_key:
             return JsonResponse({
                 "ok": False,
                 "code": "ai_not_configured",
-                "message": "AI product images are not configured. Set OPENAI_API_KEY.",
+                "message": _("AI product images are not configured. Set OPENAI_API_KEY."),
             }, status=503)
 
         product_id = (request.POST.get("product_id") or "").strip()
         if not product_id.isdigit():
-            return JsonResponse({"ok": False, "code": "invalid_product", "message": "Invalid product."}, status=400)
+            return JsonResponse({"ok": False, "code": "invalid_product", "message": _("Invalid product.")}, status=400)
 
         bidhaa = get_object_or_404(
             Bidhaa.objects.select_related("kategoria", "duka"),
@@ -2217,7 +2492,7 @@ def mauzo_view(request):
             return JsonResponse({
                 "ok": False,
                 "code": "ai_provider_unreachable",
-                "message": "AI image service is temporarily unavailable.",
+                "message": _("AI image service is temporarily unavailable."),
             }, status=503)
 
         if not provider_response.ok:
@@ -2243,7 +2518,7 @@ def mauzo_view(request):
                     return JsonResponse({
                         "ok": False,
                         "code": "ai_quota_exceeded",
-                        "message": "AI image quota/credits are unavailable. Add API credits and try again.",
+                        "message": _("AI image quota/credits are unavailable. Add API credits and try again."),
                     }, status=503)
                 retry_after = provider_response.headers.get("Retry-After")
                 try:
@@ -2253,14 +2528,14 @@ def mauzo_view(request):
                 return JsonResponse({
                     "ok": False,
                     "code": "ai_rate_limited",
-                    "message": "AI image generation is temporarily rate-limited.",
+                    "message": _("AI image generation is temporarily rate-limited."),
                     "retry_after": retry_after_value,
                 }, status=429)
 
             return JsonResponse({
                 "ok": False,
                 "code": "ai_provider_error",
-                "message": "AI image generation failed.",
+                "message": _("AI image generation failed."),
             }, status=502)
 
         try:
@@ -2276,7 +2551,7 @@ def mauzo_view(request):
             return JsonResponse({
                 "ok": False,
                 "code": "ai_invalid_response",
-                "message": "AI image response could not be read.",
+                "message": _("AI image response could not be read."),
             }, status=502)
 
         try:
@@ -2296,7 +2571,7 @@ def mauzo_view(request):
             return JsonResponse({
                 "ok": False,
                 "code": "ai_save_failed",
-                "message": "Generated image could not be saved.",
+                "message": _("Generated image could not be saved."),
             }, status=500)
 
     # Lightweight live POS stock snapshot used after receiving a transfer.
@@ -2404,7 +2679,7 @@ def mauzo_view(request):
             response = post_response(False, "Kikapu cha mauzo kiko tupu.", status=400)
             if response is not None:
                 return response
-            messages.error(request, "Kikapu cha mauzo kiko tupu.")
+            messages.error(request, _("Kikapu cha mauzo kiko tupu."))
             return redirect("mauzo")
 
         try:
@@ -2415,14 +2690,14 @@ def mauzo_view(request):
             response = post_response(False, "Taarifa za kikapu si sahihi.", status=400)
             if response is not None:
                 return response
-            messages.error(request, "Taarifa za kikapu si sahihi.")
+            messages.error(request, _("Taarifa za kikapu si sahihi."))
             return redirect("mauzo")
 
         if not isinstance(cart_data, list) or not cart_data:
             response = post_response(False, "Hakuna bidhaa kwenye kikapu.", status=400)
             if response is not None:
                 return response
-            messages.error(request, "Hakuna bidhaa kwenye kikapu.")
+            messages.error(request, _("Hakuna bidhaa kwenye kikapu."))
             return redirect("mauzo")
 
         mteja_obj = None
@@ -2438,8 +2713,38 @@ def mauzo_view(request):
                 response = post_response(False, "Mteja aliyechaguliwa hakupatikana.", status=400)
                 if response is not None:
                     return response
-                messages.error(request, "Mteja aliyechaguliwa hakupatikana.")
+                messages.error(request, _("Mteja aliyechaguliwa hakupatikana."))
                 return redirect("mauzo")
+
+        payment_kind = (request.POST.get("payment_kind") or "FULL").strip().upper()
+        if payment_kind not in {"FULL", "PARTIAL", "CREDIT"}:
+            response = post_response(False, _("Aina ya malipo si sahihi."), status=400)
+            if response is not None:
+                return response
+            messages.error(request, _("Aina ya malipo si sahihi."))
+            return redirect("mauzo")
+        allowed_tenders = {"CASH", "MPESA", "TIGOPESA", "AIRTELMONEY", "BANK"}
+        if payment_kind == "CREDIT":
+            njia_ya_malipo = "CREDIT"
+        elif njia_ya_malipo not in allowed_tenders:
+            response = post_response(False, _("Njia ya malipo si sahihi."), status=400)
+            if response is not None:
+                return response
+            messages.error(request, _("Njia ya malipo si sahihi."))
+            return redirect("mauzo")
+        tendered_amount = parse_decimal(request.POST.get("amount_paid"))
+        if tendered_amount < 0:
+            response = post_response(False, _("Kiasi kilicholipwa hakiwezi kuwa hasi."), status=400)
+            if response is not None:
+                return response
+            messages.error(request, _("Kiasi kilicholipwa hakiwezi kuwa hasi."))
+            return redirect("mauzo")
+        if payment_kind in {"PARTIAL", "CREDIT"} and mteja_obj is None:
+            response = post_response(False, _("Chagua mteja kabla ya kurekodi deni au malipo ya sehemu."), status=400)
+            if response is not None:
+                return response
+            messages.error(request, _("Chagua mteja kabla ya kurekodi deni au malipo ya sehemu."))
+            return redirect("mauzo")
 
         try:
             with transaction.atomic():
@@ -2505,6 +2810,15 @@ def mauzo_view(request):
                     Decimal("0.00"),
                 ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
+                if payment_kind == "FULL":
+                    invoice_paid = order_total
+                elif payment_kind == "PARTIAL":
+                    invoice_paid = tendered_amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                    if invoice_paid <= 0 or invoice_paid >= order_total:
+                        raise ValueError(str(_("Malipo ya sehemu lazima yawe zaidi ya sifuri na chini ya jumla ya invoice.")))
+                else:
+                    invoice_paid = Decimal("0.00")
+
                 # Allocate the real net invoice total proportionally across
                 # lines so stored line totals sum exactly to JUMLA KUU.
                 allocated_totals = []
@@ -2566,6 +2880,23 @@ def mauzo_view(request):
                         ]
                     )
                     created_sales.append(sale)
+
+                if mteja_obj is not None:
+                    SalePayment.objects.create(
+                        duka=sale_duka,
+                        mteja=mteja_obj,
+                        invoice_number=invoice_number,
+                        amount=invoice_paid,
+                        payment_method=(request.POST.get("njia_ya_malipo") or "CASH").strip().upper() if invoice_paid else "CREDIT",
+                        kind="INITIAL",
+                        recorded_by=request.user,
+                        idempotency_key=f"sale:{request.user.pk}:{client_transaction_id}" if client_transaction_id else None,
+                    )
+                    invoice_due = max(order_total - invoice_paid, Decimal("0.00"))
+                    if invoice_due:
+                        Mteja.objects.filter(pk=mteja_obj.pk).update(
+                            outstanding_balance=F("outstanding_balance") + invoice_due
+                        )
 
                 sale_ids_text = ",".join(str(sale.id) for sale in created_sales)
                 activity_message = (
@@ -2630,7 +2961,7 @@ def mauzo_view(request):
 
             messages.error(
                 request,
-                "Mauzo hayajakamilika. Tafadhali hakikisha taarifa za mauzo ni sahihi.",
+                _("Mauzo hayajakamilika. Tafadhali hakikisha taarifa za mauzo ni sahihi."),
             )
 
             return redirect("mauzo")
@@ -2639,8 +2970,8 @@ def mauzo_view(request):
             messages.success(
                 request,
                 (
-                    "Malipo yamekamilika, "
-                    "risiti imeandaliwa na stoo imesasishwa!"
+                    _("Malipo yamekamilika, "
+                    "risiti imeandaliwa na stoo imesasishwa!")
                 ),
             )
 
@@ -2883,9 +3214,7 @@ def _receipt_snapshot(request, sale):
     ])
     whatsapp_message = "\n".join(whatsapp_lines)
 
-    receipt_url = request.build_absolute_uri(
-        reverse("receipt", args=[sale.id])
-    )
+    receipt_url = _tradecore_app_url(reverse("receipt", args=[sale.id]))
     qr_payload = "\n".join([
         "TradeCore",
         store_name,
@@ -2986,7 +3315,7 @@ def receipt_view(request, sale_id):
         duka.save()
         messages.success(
             request,
-            "Taarifa za risiti zimehifadhiwa kikamilifu.",
+            _("Taarifa za risiti zimehifadhiwa kikamilifu."),
         )
         return redirect("receipt", sale_id=sale_id)
 
@@ -3458,6 +3787,32 @@ def wateja_view(request):
                 }
             )
 
+    # Enrich invoice summaries from the additive payment ledger. Old invoices
+    # without payment rows remain treated as paid for backwards compatibility.
+    invoice_refs = [
+        (customer_id, invoice_key, invoice_data["invoice"], customer_data["customer"]["id"])
+        for customer_id, customer_data in customer_history.items()
+        for invoice_key, invoice_data in customer_data["invoices"].items()
+        if invoice_data["invoice"]
+    ]
+    payment_totals = {}
+    if invoice_refs:
+        invoice_numbers = {row[2] for row in invoice_refs}
+        for row in SalePayment.objects.filter(invoice_number__in=invoice_numbers).values("mteja_id", "invoice_number").annotate(total=Sum("amount")):
+            payment_totals[(str(row["mteja_id"]), row["invoice_number"])] = row["total"] or Decimal("0.00")
+    for customer_id, invoice_key, invoice_number, customer_id_int in invoice_refs:
+        invoice_data = customer_history[customer_id]["invoices"][invoice_key]
+        paid = payment_totals.get((customer_id, invoice_number))
+        if paid is None:
+            paid = Decimal(str(invoice_data["total"] or 0))
+        total = Decimal(str(invoice_data["total"] or 0))
+        due = max(total - paid, Decimal("0.00"))
+        invoice_data["amount_paid"] = float(paid)
+        invoice_data["remaining_balance"] = float(due)
+        invoice_data["payment_status"] = (
+            "Paid" if due <= 0 else "Credit" if paid <= 0 else "Partial"
+        )
+
     # Convert invoice dictionaries to JSON-ready lists for the template.
     for customer_data in customer_history.values():
         customer_data["invoices"] = list(
@@ -3492,58 +3847,124 @@ def wateja_view(request):
         + timedelta(days=1)
     )
 
-    total_customers_today = (
-        Mteja.objects
-        .filter(
-            tarehe_ya_kusajiliwa__gte=start_today,
-            tarehe_ya_kusajiliwa__lt=end_today,
-        )
-        .count()
+    can_view_customer_metrics = bool(
+        request.user.is_superuser or get_profile_role(request.user) == "admin"
     )
-
-    new_customers = (
-        Mteja.objects
-        .filter(
-            tarehe_ya_kusajiliwa__gte=start_today,
-            tarehe_ya_kusajiliwa__lt=end_today,
-        )
-        .count()
-    )
-
-    vip_customers = (
-        Mteja.objects
-        .filter(
-            outstanding_balance__gt=0,
-        )
-        .count()
-    )
-
-    outstanding_balance = (
-        Mteja.objects
-        .aggregate(
-            total=Sum(
-                "outstanding_balance"
-            )
-        )["total"]
-        or Decimal("0.00")
-    )
-
     context = {
         "title": "Usimamizi wa Wateja",
         "wateja": wateja,
         "query": query,
-        "total_customers_today": total_customers_today,
-        "new_customers": new_customers,
-        "vip_customers": vip_customers,
-        "outstanding_balance": outstanding_balance,
+        "can_view_customer_metrics": can_view_customer_metrics,
+        "can_record_repayments": bool(
+            request.user.is_superuser
+            or get_profile_role(request.user) == "admin"
+            or (
+                getattr(getattr(request.user, "profile", None), "ruhusa_wateja", False)
+                and getattr(getattr(request.user, "profile", None), "ruhusa_mauzo", False)
+            )
+        ),
         "customer_history": customer_history,
     }
+
+    if can_view_customer_metrics:
+        total_customers_today = (
+            Mteja.objects.filter(
+                tarehe_ya_kusajiliwa__gte=start_today,
+                tarehe_ya_kusajiliwa__lt=end_today,
+            ).count()
+        )
+        outstanding_balance = (
+            Mteja.objects.aggregate(total=Sum("outstanding_balance"))["total"]
+            or Decimal("0.00")
+        )
+        context.update({
+            "total_customers_today": total_customers_today,
+            "new_customers": total_customers_today,
+            "vip_customers": Mteja.objects.filter(outstanding_balance__gt=0).count(),
+            "outstanding_balance": outstanding_balance,
+        })
 
     return render(
         request,
         "wateja.html",
         context,
     )
+
+
+@login_required(login_url="login")
+@require_POST
+def record_invoice_payment(request, customer_id, invoice_number):
+    """Record a tenant-scoped repayment against a new credit/partial invoice."""
+    profile = getattr(request.user, "profile", None)
+    is_admin = request.user.is_superuser or get_profile_role(request.user) == "admin"
+    can_operate = bool(profile and profile.ruhusa_wateja and profile.ruhusa_mauzo)
+    if not (is_admin or can_operate):
+        return JsonResponse({"ok": False, "message": _("Huna ruhusa ya kurekodi marejesho.")}, status=403)
+
+    duka = get_store_profile(request)
+    if duka is None:
+        return JsonResponse({"ok": False, "message": _("Biashara ya mtumiaji haijapatikana.")}, status=403)
+    invoice_number = str(invoice_number or "").strip()[:50]
+    key = (request.POST.get("idempotency_key") or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9:_-]{12,100}", key):
+        return JsonResponse({"ok": False, "message": _("Kitambulisho cha muamala si sahihi.")}, status=400)
+
+    try:
+        amount = Decimal(str(request.POST.get("amount") or "")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    except (InvalidOperation, TypeError, ValueError):
+        return JsonResponse({"ok": False, "message": _("Weka kiasi sahihi cha malipo.")}, status=400)
+    if not amount.is_finite() or amount <= 0:
+        return JsonResponse({"ok": False, "message": _("Kiasi cha malipo lazima kiwe zaidi ya sifuri.")}, status=400)
+    method = (request.POST.get("payment_method") or "CASH").strip().upper()
+    if method not in {"CASH", "MPESA", "TIGOPESA", "AIRTELMONEY", "BANK"}:
+        return JsonResponse({"ok": False, "message": _("Njia ya malipo si sahihi.")}, status=400)
+
+    try:
+        with transaction.atomic():
+            customer = get_object_or_404(
+                Mteja.objects.select_for_update(), pk=customer_id, duka=duka
+            )
+            duplicate = SalePayment.objects.filter(idempotency_key=key, duka=duka).first()
+            if duplicate:
+                if duplicate.mteja_id != customer.pk or duplicate.invoice_number != invoice_number:
+                    return JsonResponse({"ok": False, "message": _("Kitambulisho hiki tayari kimetumika.")}, status=409)
+                return JsonResponse({"ok": True, "duplicate": True})
+
+            sales = Mauzo.objects.filter(duka=duka, mteja=customer, namba_ya_invoice=invoice_number)
+            if not invoice_number or not sales.exists():
+                return JsonResponse({"ok": False, "message": _("Invoice haipo kwa mteja huyu.")}, status=404)
+
+            invoice_total = sales.aggregate(total=Sum("jumla_pesa_iliyopokelewa"))["total"] or Decimal("0.00")
+            paid = SalePayment.objects.filter(
+                duka=duka, mteja=customer, invoice_number=invoice_number
+            ).aggregate(total=Sum("amount"))["total"]
+            if paid is None:
+                # Legacy invoices have no invoice-level ledger; do not invent a debt.
+                return JsonResponse({"ok": False, "message": _("Marejesho yanapatikana kwa invoice za mkopo zilizorekodiwa kuanzia sasa.")}, status=409)
+            due = max(invoice_total - paid, Decimal("0.00"))
+            if amount > due:
+                return JsonResponse({"ok": False, "message": _("Kiasi kinazidi salio la invoice.")}, status=400)
+            SalePayment.objects.create(
+                duka=duka, mteja=customer, invoice_number=invoice_number, amount=amount,
+                payment_method=method, kind="REPAYMENT", recorded_by=request.user, idempotency_key=key,
+            )
+            customer.outstanding_balance = max(
+                Decimal(str(customer.outstanding_balance or 0)) - amount, Decimal("0.00")
+            )
+            Mteja.objects.filter(pk=customer.pk).update(
+                outstanding_balance=customer.outstanding_balance
+            )
+    except IntegrityError:
+        duplicate = SalePayment.objects.filter(idempotency_key=key, duka=duka).first()
+        if duplicate and duplicate.mteja_id == int(customer_id) and duplicate.invoice_number == invoice_number:
+            return JsonResponse({"ok": True, "duplicate": True})
+        return JsonResponse({"ok": False, "message": _("Kitambulisho hiki tayari kimetumika.")}, status=409)
+
+    return JsonResponse({
+        "ok": True, "duplicate": False, "amount_paid": str(paid + amount),
+        "remaining_balance": str(due - amount),
+        "payment_status": "Paid" if due == amount else "Partial",
+    })
 
 
 @login_required(login_url="login")
@@ -3561,7 +3982,7 @@ def edit_mteja(request, customer_id):
     anwani = (request.POST.get("anwani") or request.POST.get("address") or "").strip()
     eneo = (request.POST.get("eneo") or request.POST.get("location") or request.POST.get("mahali") or "").strip()
     if not jina or not simu:
-        messages.error(request, "Jina na namba ya simu ni lazima.")
+        messages.error(request, _("Jina na namba ya simu ni lazima."))
         return redirect("wateja")
     mteja.majina_kamili = jina
     mteja.namba_ya_simu = simu
@@ -3580,7 +4001,7 @@ def edit_mteja(request, customer_id):
         ]
     )
     create_activity(request.user, f"Mteja amehaririwa: {mteja.majina_kamili}", "wateja")
-    messages.success(request, "Taarifa za mteja zimesasishwa.")
+    messages.success(request, _("Taarifa za mteja zimesasishwa."))
     return redirect("wateja")
 
 
@@ -3818,22 +4239,18 @@ def import_customers(request):
             messages.warning(
                 request,
                 (
-                    f"Import imekamilika kwa sehemu: "
-                    f"{imported} imported, "
-                    f"{duplicates} duplicates, "
-                    f"{invalid} invalid, "
-                    f"{failed} failed."
+                    _('Import imekamilika kwa sehemu: %(imported)s imported, %(duplicates)s duplicates, %(invalid)s invalid, %(failed)s failed.') % {'imported': str(imported), 'duplicates': str(duplicates), 'invalid': str(invalid), 'failed': str(failed)}
                 ),
             )
         elif imported > 0:
             messages.success(
                 request,
-                f"Import imefanikiwa: contacts {imported} zimeongezwa.",
+                _('Import imefanikiwa: contacts %(imported)s zimeongezwa.') % {'imported': str(imported)},
             )
         else:
             messages.error(
                 request,
-                "Import imekamilika lakini hakuna contact mpya iliyoongezwa.",
+                _("Import imekamilika lakini hakuna contact mpya iliyoongezwa."),
             )
 
     except UnicodeDecodeError:
@@ -3893,7 +4310,7 @@ def import_customers(request):
 
         messages.error(
             request,
-            f"Import imeshindikana: {exc}",
+            _('Import imeshindikana: %(exc)s') % {'exc': str(exc)},
         )
 
     return redirect("wateja")
@@ -3920,7 +4337,7 @@ def sajili_mteja_haraka(request):
     if not jina:
         messages.error(
             request,
-            "Jina la mteja linahitajika.",
+            _("Jina la mteja linahitajika."),
         )
         return redirect("mauzo")
 
@@ -3942,7 +4359,7 @@ def sajili_mteja_haraka(request):
 
     duka = get_store_profile(request)
     if duka is None:
-        messages.error(request, "Biashara ya mtumiaji haijapatikana.")
+        messages.error(request, _("Biashara ya mtumiaji haijapatikana."))
         return redirect("mauzo")
 
     mteja = Mteja.objects.create(
@@ -3965,8 +4382,7 @@ def sajili_mteja_haraka(request):
     messages.success(
         request,
         (
-            f"Mteja {mteja.majina_kamili} "
-            "amesajiliwa kikamilifu!"
+            _('Mteja %(majina_kamili)s amesajiliwa kikamilifu!') % {'majina_kamili': str(mteja.majina_kamili)}
         ),
     )
 
@@ -4527,7 +4943,7 @@ def matumizi_view(request):
 
     duka = get_store_profile(request)
     if duka is None:
-        messages.error(request, "Biashara ya mtumiaji haijapatikana.")
+        messages.error(request, _("Biashara ya mtumiaji haijapatikana."))
         return redirect("dashboard")
 
     now = timezone.localtime(
@@ -4578,7 +4994,7 @@ def matumizi_view(request):
         if not can_manage:
             messages.error(
                 request,
-                "Huna mamlaka ya kusajili au kulipa matumizi.",
+                _("Huna mamlaka ya kusajili au kulipa matumizi."),
             )
             return redirect("matumizi")
 
@@ -4630,28 +5046,28 @@ def matumizi_view(request):
             if category not in valid_categories:
                 messages.error(
                     request,
-                    "Category ya matumizi si sahihi.",
+                    _("Category ya matumizi si sahihi."),
                 )
                 return redirect("matumizi")
 
             if status not in valid_statuses:
                 messages.error(
                     request,
-                    "Status ya matumizi si sahihi.",
+                    _("Status ya matumizi si sahihi."),
                 )
                 return redirect("matumizi")
 
             if not maelezo:
                 messages.error(
                     request,
-                    "Maelezo ya matumizi yanahitajika.",
+                    _("Maelezo ya matumizi yanahitajika."),
                 )
                 return redirect("matumizi")
 
             if kiasi <= 0:
                 messages.error(
                     request,
-                    "Kiasi lazima kiwe zaidi ya sifuri.",
+                    _("Kiasi lazima kiwe zaidi ya sifuri."),
                 )
                 return redirect("matumizi")
 
@@ -4682,7 +5098,7 @@ def matumizi_view(request):
 
             messages.success(
                 request,
-                "Matumizi yamesajiliwa kikamilifu.",
+                _("Matumizi yamesajiliwa kikamilifu."),
             )
 
             return redirect("matumizi")
@@ -4702,7 +5118,7 @@ def matumizi_view(request):
             if matumizi.status == "PAID":
                 messages.info(
                     request,
-                    "Matumizi haya tayari yameshalipwa.",
+                    _("Matumizi haya tayari yameshalipwa."),
                 )
                 return redirect("matumizi")
 
@@ -4728,7 +5144,7 @@ def matumizi_view(request):
 
             messages.success(
                 request,
-                "Bili imelipwa na status imebadilishwa kuwa Paid.",
+                _("Bili imelipwa na status imebadilishwa kuwa Paid."),
             )
 
             return redirect("matumizi")
@@ -4740,7 +5156,7 @@ def matumizi_view(request):
             if not request.user.is_superuser:
                 messages.error(
                     request,
-                    "Huna ruhusa ya kufuta rekodi za matumizi.",
+                    _("Huna ruhusa ya kufuta rekodi za matumizi."),
                 )
                 return redirect("matumizi")
 
@@ -4750,7 +5166,7 @@ def matumizi_view(request):
             if not matumizi_id:
                 messages.error(
                     request,
-                    "Rekodi ya matumizi haijatambulika.",
+                    _("Rekodi ya matumizi haijatambulika."),
                 )
                 return redirect("matumizi")
 
@@ -4779,13 +5195,13 @@ def matumizi_view(request):
 
             messages.success(
                 request,
-                "Rekodi ya matumizi imefutwa kikamilifu.",
+                _("Rekodi ya matumizi imefutwa kikamilifu."),
             )
             return redirect("matumizi")
 
         messages.error(
             request,
-            "Action ya matumizi haijulikani.",
+            _("Action ya matumizi haijulikani."),
         )
 
         return redirect("matumizi")
@@ -5383,7 +5799,7 @@ def daily_report_view(request):
         return denied
     duka = get_store_profile(request)
     if duka is None:
-        messages.error(request, "Biashara ya mtumiaji haijapatikana.")
+        messages.error(request, _("Biashara ya mtumiaji haijapatikana."))
         return redirect("dashboard")
     date_raw = (request.GET.get("date") or "").strip()
     try:
@@ -5412,7 +5828,7 @@ def daily_report_pdf(request):
         return denied
     duka = get_store_profile(request)
     if duka is None:
-        return HttpResponse("Biashara ya mtumiaji haijapatikana.", status=400)
+        return HttpResponse(_("Biashara ya mtumiaji haijapatikana."), status=400)
     raw = (request.GET.get("date") or "").strip()
     try:
         report_date = timezone.datetime.strptime(raw, "%Y-%m-%d").date() if raw else timezone.localdate()
@@ -5430,18 +5846,18 @@ def daily_report_pdf_public(request, token):
     try:
         payload = signer.unsign_object(token, max_age=settings.TRADECORE_REPORT_TOKEN_MAX_AGE)
     except SignatureExpired:
-        return HttpResponse("Kiungo cha ripoti kimekwisha muda. Omba report mpya.", status=410)
+        return HttpResponse(_("Kiungo cha ripoti kimekwisha muda. Omba report mpya."), status=410)
     except BadSignature:
-        return HttpResponse("Kiungo cha ripoti si sahihi.", status=404)
+        return HttpResponse(_("Kiungo cha ripoti si sahihi."), status=404)
 
     if not isinstance(payload, dict) or "duka_id" not in payload or "date" not in payload:
-        return HttpResponse("Kiungo cha ripoti si sahihi.", status=404)
+        return HttpResponse(_("Kiungo cha ripoti si sahihi."), status=404)
 
     try:
         report_date = timezone.datetime.strptime(str(payload["date"]), "%Y-%m-%d").date()
         duka = Duka.objects.select_related("mwenye_duka").get(pk=int(payload["duka_id"]))
     except (ValueError, TypeError, Duka.DoesNotExist):
-        return HttpResponse("Ripoti haijapatikana.", status=404)
+        return HttpResponse(_("Ripoti haijapatikana."), status=404)
 
     tenant_token = set_current_duka_id(duka.pk)
     try:
@@ -5473,7 +5889,7 @@ def ripoti_view(request):
     if role != "admin" and not request.user.is_superuser:
         messages.error(
             request,
-            "Huna ruhusa ya kuona ripoti za kifedha.",
+            _("Huna ruhusa ya kuona ripoti za kifedha."),
         )
         return redirect("dashboard")
 
@@ -6164,7 +6580,7 @@ def create_smart_reorder_request(request):
     # SURGERY FIX: Kutafuta duka la user kabla ya kulitumia
     duka = get_store_profile(request)
     if not duka:
-        messages.error(request, "Biashara haijatambulika.")
+        messages.error(request, _("Biashara haijatambulika."))
         return redirect("dashboard")
 
     role = get_profile_role(
@@ -6177,7 +6593,7 @@ def create_smart_reorder_request(request):
     ):
         messages.error(
             request,
-            "Huna mamlaka ya kutengeneza smart reorder.",
+            _("Huna mamlaka ya kutengeneza smart reorder."),
         )
         return redirect("dashboard")
 
@@ -6215,8 +6631,8 @@ def create_smart_reorder_request(request):
         messages.info(
             request,
             (
-                "Hakuna bidhaa yenye low stock "
-                "inayohitaji reorder kwa sasa."
+                _("Hakuna bidhaa yenye low stock "
+                "inayohitaji reorder kwa sasa.")
             ),
         )
         return redirect("dashboard")
@@ -6236,8 +6652,7 @@ def create_smart_reorder_request(request):
             messages.info(
                 request,
                 (
-                    f"{existing.display_number} "
-                    "bado ipo pending."
+                    _('%(display_number)s bado ipo pending.') % {'display_number': str(existing.display_number)}
                 ),
             )
             return redirect("dashboard")
@@ -6311,8 +6726,7 @@ def create_smart_reorder_request(request):
     messages.success(
         request,
         (
-            f"{purchase_request.display_number} "
-            "imetengenezwa kutoka low-stock data."
+            _('%(display_number)s imetengenezwa kutoka low-stock data.') % {'display_number': str(purchase_request.display_number)}
         ),
     )
 
@@ -6327,7 +6741,7 @@ def create_purchase_request(request):
     # SURGERY FIX: Kutafuta duka la user kabla ya kulitumia
     duka = get_store_profile(request)
     if not duka:
-        messages.error(request, "Biashara haijatambulika.")
+        messages.error(request, _("Biashara haijatambulika."))
         return redirect("dashboard")
 
     role = get_profile_role(
@@ -6340,7 +6754,7 @@ def create_purchase_request(request):
     ):
         messages.error(
             request,
-            "Huna mamlaka ya kutuma purchase request.",
+            _("Huna mamlaka ya kutuma purchase request."),
         )
         return redirect("dashboard")
 
@@ -6360,7 +6774,7 @@ def create_purchase_request(request):
     if not product_ids:
         messages.error(
             request,
-            "Chagua angalau bidhaa moja.",
+            _("Chagua angalau bidhaa moja."),
         )
         return redirect("dashboard")
 
@@ -6469,7 +6883,7 @@ def create_purchase_request(request):
 
         messages.error(
             request,
-            "Purchase request haijatumwa. Tafadhali hakikisha taarifa ni sahihi.",
+            _("Purchase request haijatumwa. Tafadhali hakikisha taarifa ni sahihi."),
         )
 
         return redirect("dashboard")
@@ -6477,8 +6891,7 @@ def create_purchase_request(request):
     messages.success(
         request,
         (
-            f"{purchase_request.display_number} "
-            "imetumwa kwa mapitio."
+            _('%(display_number)s imetumwa kwa mapitio.') % {'display_number': str(purchase_request.display_number)}
         ),
     )
 
@@ -6505,15 +6918,15 @@ def approve_purchase_request(
         messages.error(
             request,
             (
-                "Huna mamlaka ya "
-                "ku-approve purchase request."
+                _("Huna mamlaka ya "
+                "ku-approve purchase request.")
             ),
         )
         return redirect("dashboard")
 
     duka = get_store_profile(request)
     if duka is None:
-        messages.error(request, "Biashara ya mtumiaji haijapatikana.")
+        messages.error(request, _("Biashara ya mtumiaji haijapatikana."))
         return redirect("dashboard")
 
     purchase_request = get_object_or_404(
@@ -6527,7 +6940,7 @@ def approve_purchase_request(
     if purchase_request.status != "PENDING":
         messages.error(
             request,
-            "Purchase request hii tayari imechakatwa.",
+            _("Purchase request hii tayari imechakatwa."),
         )
         return redirect("dashboard")
 
@@ -6573,8 +6986,7 @@ def approve_purchase_request(
     messages.success(
         request,
         (
-            f"{purchase_request.display_number} "
-            "imeidhinishwa."
+            _('%(display_number)s imeidhinishwa.') % {'display_number': str(purchase_request.display_number)}
         ),
     )
 
@@ -6601,15 +7013,15 @@ def reject_purchase_request(
         messages.error(
             request,
             (
-                "Huna mamlaka ya "
-                "kukataa purchase request."
+                _("Huna mamlaka ya "
+                "kukataa purchase request.")
             ),
         )
         return redirect("dashboard")
 
     duka = get_store_profile(request)
     if duka is None:
-        messages.error(request, "Biashara ya mtumiaji haijapatikana.")
+        messages.error(request, _("Biashara ya mtumiaji haijapatikana."))
         return redirect("dashboard")
 
     purchase_request = get_object_or_404(
@@ -6623,7 +7035,7 @@ def reject_purchase_request(
     if purchase_request.status != "PENDING":
         messages.error(
             request,
-            "Purchase request hii tayari imechakatwa.",
+            _("Purchase request hii tayari imechakatwa."),
         )
         return redirect("dashboard")
 
@@ -6669,8 +7081,7 @@ def reject_purchase_request(
     messages.info(
         request,
         (
-            f"{purchase_request.display_number} "
-            "imekataliwa."
+            _('%(display_number)s imekataliwa.') % {'display_number': str(purchase_request.display_number)}
         ),
     )
 
@@ -6755,7 +7166,7 @@ def mark_all_notifications_read(request):
 
     if request.headers.get("x-requested-with") == "XMLHttpRequest":
         return JsonResponse({"ok": True, "dismissed_live": len(valid_keys)})
-    messages.success(request, "Notifications zote zimesomwa.")
+    messages.success(request, _("Notifications zote zimesomwa."))
     return redirect("dashboard")
 
 
@@ -6832,7 +7243,7 @@ def clear_notifications(request):
 
     if request.headers.get("x-requested-with") == "XMLHttpRequest":
         return JsonResponse({"ok": True, "deleted": deleted})
-    messages.success(request, "Notifications zimeondolewa.")
+    messages.success(request, _("Notifications zimeondolewa."))
     return redirect("dashboard")
 
 
@@ -6842,7 +7253,7 @@ def mark_pending_purchase_request_notifications_read(request):
     """Mark only this user's pending purchase-request notifications as read."""
     duka = get_store_profile(request)
     if duka is None:
-        return JsonResponse({"ok": False, "message": "Biashara haijapatikana."}, status=400)
+        return JsonResponse({"ok": False, "message": _("Biashara haijapatikana.")}, status=400)
 
     updated = Notification.objects.filter(
         recipient=request.user,
@@ -6867,7 +7278,7 @@ def dismiss_pending_purchase_request_alerts(request):
     """Dismiss the dashboard floating order alert for this user without changing orders."""
     duka = get_store_profile(request)
     if duka is None:
-        return JsonResponse({"ok": False, "message": "Biashara haijapatikana."}, status=400)
+        return JsonResponse({"ok": False, "message": _("Biashara haijapatikana.")}, status=400)
     profile, _ = Profile.objects.get_or_create(user=request.user)
     preferences = profile.ui_preferences if isinstance(profile.ui_preferences, dict) else {}
     dismissed = set(str(value) for value in preferences.get("dismissed_live_alerts", []) if value)
@@ -6885,11 +7296,11 @@ def dismiss_live_notification_alert(request):
     """Dismiss a generated stock/order alert for this user; do not change business data."""
     duka = get_store_profile(request)
     if duka is None:
-        return JsonResponse({"ok": False, "message": "Biashara haijapatikana."}, status=400)
+        return JsonResponse({"ok": False, "message": _("Biashara haijapatikana.")}, status=400)
     try:
         payload = json.loads(request.body.decode("utf-8") or "{}")
     except (UnicodeDecodeError, json.JSONDecodeError):
-        return JsonResponse({"ok": False, "message": "Taarifa si sahihi."}, status=400)
+        return JsonResponse({"ok": False, "message": _("Taarifa si sahihi.")}, status=400)
     key = str(payload.get("alert_key") or "")[:100] if isinstance(payload, dict) else ""
     parts = key.split(":")
     valid = False
@@ -6898,7 +7309,7 @@ def dismiss_live_notification_alert(request):
     elif len(parts) == 3 and parts[0] == "stock" and parts[1].isdigit() and parts[2].isdigit():
         valid = Bidhaa.objects.filter(pk=int(parts[1]), duka=duka).exists()
     if not valid:
-        return JsonResponse({"ok": False, "message": "Alert hii haipo tena au si ya biashara yako."}, status=404)
+        return JsonResponse({"ok": False, "message": _("Alert hii haipo tena au si ya biashara yako.")}, status=404)
     profile, _ = Profile.objects.get_or_create(user=request.user)
     preferences = profile.ui_preferences if isinstance(profile.ui_preferences, dict) else {}
     dismissed = set(str(value) for value in preferences.get("dismissed_live_alerts", []) if value)
@@ -6956,6 +7367,7 @@ def wafanyakazi_view(request):
     context = {
         "title": "Usimamizi wa Wafanyakazi",
         "wafanyakazi": wafanyakazi_wote,
+        "staff_locations": StockLocation.objects.filter(duka=duka, is_active=True) if duka else StockLocation.objects.none(),
         "idadi_online": idadi_online,
         "total_employees": (
             wafanyakazi_wote.count()
@@ -6976,6 +7388,7 @@ def wafanyakazi_view(request):
 
 
 @login_required(login_url="login")
+@require_POST
 def sajili_mfanyakazi(request):
     if (
         get_profile_role(request.user) != "admin"
@@ -6983,7 +7396,7 @@ def sajili_mfanyakazi(request):
     ):
         messages.error(
             request,
-            "Huna mamlaka ya kusajili mfanyakazi.",
+            _("Huna mamlaka ya kusajili mfanyakazi."),
         )
         return redirect("wafanyakazi")
 
@@ -7000,14 +7413,14 @@ def sajili_mfanyakazi(request):
     if jukumu not in allowed_roles:
         messages.error(
             request,
-            "Jukumu lililochaguliwa si sahihi.",
+            _("Jukumu lililochaguliwa si sahihi."),
         )
         return redirect("wafanyakazi")
 
     if not jina or not password:
         messages.error(
             request,
-            "Username na password vinahitajika.",
+            _("Username na password vinahitajika."),
         )
         return redirect("wafanyakazi")
 
@@ -7044,15 +7457,19 @@ def sajili_mfanyakazi(request):
 
     owner_duka = get_store_profile(request)
     if owner_duka is None:
-        messages.error(request, "Biashara ya mtumiaji haijapatikana.")
+        messages.error(request, _("Biashara ya mtumiaji haijapatikana."))
+        return redirect("wafanyakazi")
+
+    staff_email = (request.POST.get("email") or "").strip()[:254]
+    if staff_email and User.objects.filter(email__iexact=staff_email).exists():
+        messages.error(request, _("Barua pepe hiyo tayari inatumika."))
         return redirect("wafanyakazi")
 
     if User.objects.filter(username=jina).exists():
         messages.error(
             request,
             (
-                f"Jina la '{jina}' tayari linatumika. "
-                "Tumia jina jingine."
+                _("Jina la '%(jina)s' tayari linatumika. Tumia jina jingine.") % {'jina': str(jina)}
             ),
         )
         return redirect("wafanyakazi")
@@ -7060,8 +7477,12 @@ def sajili_mfanyakazi(request):
     with transaction.atomic():
         user_mpya = User.objects.create_user(
             username=jina,
+            email=staff_email,
             password=password,
         )
+        user_mpya.first_name = (request.POST.get("first_name") or "").strip()[:150]
+        user_mpya.last_name = (request.POST.get("last_name") or "").strip()[:150]
+        user_mpya.save(update_fields=["first_name", "last_name", "email"])
 
         # Profile is normally created by the model signal; keep a safe fallback.
         profile = getattr(user_mpya, "profile", None)
@@ -7093,10 +7514,14 @@ def sajili_mfanyakazi(request):
         ]
 
         # Attach the staff member to the admin's existing Duka.
-        if hasattr(profile, "duka_id") and owner_duka is not None:
+        if owner_duka is not None:
             profile.duka = owner_duka
             update_fields.append("duka")
-
+        profile.phone_number = (request.POST.get("phone_number") or "").strip()[:30]
+        profile.assigned_location = StockLocation.objects.filter(
+            pk=request.POST.get("assigned_location"), duka=owner_duka, is_active=True
+        ).first() if request.POST.get("assigned_location") else None
+        update_fields.extend(["phone_number", "assigned_location"])
         profile.save(update_fields=update_fields)
 
     create_activity(
@@ -7108,8 +7533,7 @@ def sajili_mfanyakazi(request):
     messages.success(
         request,
         (
-            f"Mfanyakazi {user_mpya.username} "
-            "amesajiliwa kikamilifu!"
+            _('Mfanyakazi %(username)s amesajiliwa kikamilifu!') % {'username': str(user_mpya.username)}
         ),
     )
 
@@ -7117,6 +7541,65 @@ def sajili_mfanyakazi(request):
 
 
 @login_required(login_url="login")
+@require_POST
+def hariri_mfanyakazi(request, user_id):
+    if get_profile_role(request.user) != "admin" and not request.user.is_superuser:
+        return JsonResponse({"ok": False, "message": _("Huna ruhusa ya kuhariri mfanyakazi.")}, status=403)
+    duka = get_store_profile(request)
+    target = get_object_or_404(User.objects.select_related("profile").filter(profile__duka=duka), pk=user_id)
+    if target == request.user:
+        return JsonResponse({"ok": False, "message": _("Tumia mipangilio ya akaunti yako kubadili taarifa zako.")}, status=400)
+    username = (request.POST.get("username") or "").strip()
+    first_name = (request.POST.get("first_name") or "").strip()[:150]
+    last_name = (request.POST.get("last_name") or "").strip()[:150]
+    email = (request.POST.get("email") or "").strip()[:254]
+    phone = (request.POST.get("phone_number") or "").strip()[:30]
+    role = (request.POST.get("jukumu") or "cashier").strip().lower()
+    if not username or role not in {"admin", "cashier", "stoo"}:
+        return JsonResponse({"ok": False, "message": _("Jina la mtumiaji au jukumu si sahihi.")}, status=400)
+    if User.objects.filter(username__iexact=username).exclude(pk=target.pk).exists():
+        return JsonResponse({"ok": False, "message": _("Jina hilo tayari linatumika.")}, status=400)
+    if email and User.objects.filter(email__iexact=email).exclude(pk=target.pk).exists():
+        return JsonResponse({"ok": False, "message": _("Barua pepe hiyo tayari inatumika.")}, status=400)
+    profile = target.profile
+    if role == "admin" and not (request.user.is_superuser or get_profile_role(request.user) == "admin"):
+        return JsonResponse({"ok": False, "message": _("Ni msimamizi pekee anayeweza kumpa mtu jukumu la Admin.")}, status=403)
+    location_id = (request.POST.get("assigned_location") or "").strip()
+    location = None
+    if location_id:
+        location = get_object_or_404(StockLocation.objects, pk=location_id, duka=duka, is_active=True)
+    active = request.POST.get("is_active") in {"on", "true", "1"}
+    new_password = request.POST.get("new_password") or ""
+    if new_password and len(new_password) < 8:
+        return JsonResponse({"ok": False, "message": _("Nenosiri jipya lazima liwe na angalau herufi 8.")}, status=400)
+    profile.ni_admin = role == "admin"
+    profile.ruhusa_mauzo = request.POST.get("ruhusa_mauzo") in {"on", "true", "1"} or role == "cashier"
+    profile.ruhusa_stoo = request.POST.get("ruhusa_stoo") in {"on", "true", "1"} or role == "stoo"
+    profile.ruhusa_wateja = request.POST.get("ruhusa_wateja") in {"on", "true", "1"} or role == "admin"
+    profile.ruhusa_matumizi = request.POST.get("ruhusa_matumizi") in {"on", "true", "1"} or role == "admin"
+    profile.ruhusa_ripoti = request.POST.get("ruhusa_ripoti") in {"on", "true", "1"} or role == "admin"
+    profile.ruhusa_mawasiliano = request.POST.get("ruhusa_mawasiliano") in {"on", "true", "1"} or role == "admin"
+    profile.ni_cashier = profile.ruhusa_mauzo
+    profile.ni_stoo = profile.ruhusa_stoo
+    profile.phone_number = phone
+    profile.assigned_location = location
+    with transaction.atomic():
+        target.username = username
+        target.first_name = first_name
+        target.last_name = last_name
+        target.email = email
+        target.is_active = active
+        target.save(update_fields=["username", "first_name", "last_name", "email", "is_active"])
+        if new_password:
+            target.set_password(new_password)
+            target.save(update_fields=["password"])
+        profile.save()
+    create_activity(request.user, f"Taarifa za mfanyakazi zimehaririwa: {target.username}", "wafanyakazi")
+    return redirect("wafanyakazi")
+
+
+@login_required(login_url="login")
+@require_POST
 def badili_hali_mfanyakazi(
     request,
     user_id,
@@ -7129,8 +7612,8 @@ def badili_hali_mfanyakazi(
         messages.error(
             request,
             (
-                "Huna mamlaka ya "
-                "kubadilisha hali ya mfanyakazi."
+                _("Huna mamlaka ya "
+                "kubadilisha hali ya mfanyakazi.")
             ),
         )
 
@@ -7147,7 +7630,7 @@ def badili_hali_mfanyakazi(
     if mfanyakazi_user == request.user:
         messages.error(
             request,
-            "Huwezi kujizuia mwenyewe.",
+            _("Huwezi kujizuia mwenyewe."),
         )
 
         return redirect(
@@ -7184,10 +7667,7 @@ def badili_hali_mfanyakazi(
     messages.info(
         request,
         (
-            f"Hali ya "
-            f"{mfanyakazi_user.username} "
-            f"imebadilishwa kuwa: "
-            f"{hali}"
+            _('Hali ya %(username)s imebadilishwa kuwa: %(hali)s') % {'username': str(mfanyakazi_user.username), 'hali': str(hali)}
         ),
     )
 
@@ -7208,7 +7688,7 @@ def futa_mfanyakazi(
     ):
         messages.error(
             request,
-            "Huna mamlaka ya kufuta mfanyakazi.",
+            _("Huna mamlaka ya kufuta mfanyakazi."),
         )
 
         return redirect(
@@ -7218,7 +7698,7 @@ def futa_mfanyakazi(
     if request.method != "POST":
         messages.error(
             request,
-            "Tumia POST kufuta mfanyakazi.",
+            _("Tumia POST kufuta mfanyakazi."),
         )
 
         return redirect(
@@ -7235,8 +7715,8 @@ def futa_mfanyakazi(
         messages.error(
             request,
             (
-                "Huwezi kujifuta mwenyewe "
-                "kwenye mfumo!"
+                _("Huwezi kujifuta mwenyewe "
+                "kwenye mfumo!")
             ),
         )
 
@@ -7253,16 +7733,14 @@ def futa_mfanyakazi(
         messages.error(
             request,
             (
-                f"Huwezi kumfuta '{jina}' kabisa kwa sababu tayari "
-                "ana historia ya miamala kwenye mfumo (k.m. aliwahi kuuza au kuingiza stock). "
-                "Tafadhali tumia kitufe cha 'Zulia / Block' kumsimamisha kazi badala ya kumfuta."
+                _("Huwezi kumfuta '%(jina)s' kabisa kwa sababu tayari ana historia ya miamala kwenye mfumo (k.m. aliwahi kuuza au kuingiza stock). Tafadhali tumia kitufe cha 'Zulia / Block' kumsimamisha kazi badala ya kumfuta.") % {'jina': str(jina)}
             ),
         )
         return redirect("wafanyakazi")
     except Exception as e:
         messages.error(
             request,
-            f"Imeshindikana kumfuta mfanyakazi. Kosa: {str(e)}",
+            _('Imeshindikana kumfuta mfanyakazi. Kosa: %(value)s') % {'value': str(str(e))},
         )
         return redirect("wafanyakazi")
 
@@ -7278,8 +7756,7 @@ def futa_mfanyakazi(
     messages.success(
         request,
         (
-            f"Mfanyakazi '{jina}' "
-            "amefutwa kikamilifu kwenye mfumo!"
+            _("Mfanyakazi '%(jina)s' amefutwa kikamilifu kwenye mfumo!") % {'jina': str(jina)}
         ),
     )
 
@@ -7426,7 +7903,7 @@ def register_view(request):
     # DUPLICATE CHECKS
     # ---------------------------------------------------------
     if User.objects.filter(username__iexact=username).exists():
-        messages.error(request, f"Username '{username}' tayari inatumika. Tumia username nyingine.")
+        messages.error(request, _("Username '%(username)s' tayari inatumika. Tumia username nyingine.") % {'username': str(username)})
         return render(
             request,
             "registration.html",
@@ -7434,7 +7911,7 @@ def register_view(request):
         )
 
     if User.objects.filter(email__iexact=email).exists():
-        messages.error(request, "Email hiyo tayari imesajiliwa. Tumia email nyingine au ingia kwenye account iliyopo.")
+        messages.error(request, _("Email hiyo tayari imesajiliwa. Tumia email nyingine au ingia kwenye account iliyopo."))
         return render(
             request,
             "registration.html",
@@ -7558,7 +8035,7 @@ def register_view(request):
         logger.exception("TradeCore registration failed")
         messages.error(
             request,
-            "Account haikuundwa kwa sasa. Tafadhali kagua taarifa zako kisha ujaribu tena.",
+            _("Account haikuundwa kwa sasa. Tafadhali kagua taarifa zako kisha ujaribu tena."),
         )
         return render(
             request,
@@ -7606,6 +8083,20 @@ def login_view(request):
             )
             or ""
         )[:255]
+
+        login_window = timezone.now() - timedelta(minutes=15)
+        failed_for_ip = LoginHistory.objects.filter(
+            ip_address=ip_address, status="FAILED", timestamp__gte=login_window
+        ).count() if ip_address else 0
+        failed_for_identity = LoginHistory.objects.filter(
+            username_attempt__iexact=username_input, status="FAILED", timestamp__gte=login_window
+        ).count() if username_input else 0
+        if failed_for_ip >= 10 or failed_for_identity >= 10:
+            LoginHistory.objects.create(
+                username_attempt=username_input, ip_address=ip_address,
+                user_agent=user_agent, status="LOCKED",
+            )
+            return render(request, "login.html", {"error": True})
 
         # Login accepts Email OR Username. New registrations use a unique email
         # as the primary login identity while retaining username for the
@@ -7749,6 +8240,44 @@ def login_view(request):
 
 
 @login_required(login_url="login")
+@require_POST
+def lock_session(request):
+    """Persist the browser's idle lock in the authenticated Django session."""
+    request.session["is_locked"] = True
+    request.session.modified = True
+    return JsonResponse({"ok": True, "locked": True})
+
+
+@login_required(login_url="login")
+@require_POST
+def unlock_session(request):
+    """Re-authenticate the active user without resetting session or page state."""
+    window_start = timezone.now() - timedelta(minutes=1)
+    failures = LoginHistory.objects.filter(
+        user=request.user, status="FAILED", username_attempt__startswith="unlock:",
+        timestamp__gte=window_start,
+    ).count()
+    if failures >= 5:
+        return JsonResponse({"ok": False, "message": _("Jaribu tena baada ya dakika chache.")}, status=429)
+    try:
+        payload = json.loads(request.body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        payload = {}
+    password = payload.get("password", "") if isinstance(payload, dict) else ""
+    success = isinstance(password, str) and request.user.check_password(password)
+    LoginHistory.objects.create(
+        user=request.user, username_attempt=f"unlock:{request.user.username}",
+        ip_address=get_client_ip(request), user_agent=(request.META.get("HTTP_USER_AGENT") or "")[:255],
+        status="SUCCESS" if success else "FAILED",
+    )
+    if not success:
+        return JsonResponse({"ok": False, "message": _("Nenosiri si sahihi.")}, status=400)
+    request.session.pop("is_locked", None)
+    request.session.modified = True
+    return JsonResponse({"ok": True})
+
+
+@login_required(login_url="login")
 def logout_view(request):
     if hasattr(
         request.user,
@@ -7794,7 +8323,7 @@ def approve_sale_return(
     if request.method != "POST":
         messages.error(
             request,
-            "Tumia POST kuidhinisha refund.",
+            _("Tumia POST kuidhinisha refund."),
         )
         return redirect("ripoti")
 
@@ -7805,13 +8334,13 @@ def approve_sale_return(
     if role != "admin" and not request.user.is_superuser:
         messages.error(
             request,
-            "Huna mamlaka ya kuidhinisha refund.",
+            _("Huna mamlaka ya kuidhinisha refund."),
         )
         return redirect("ripoti")
 
     duka = get_store_profile(request)
     if duka is None:
-        messages.error(request, "Biashara ya mtumiaji haijapatikana.")
+        messages.error(request, _("Biashara ya mtumiaji haijapatikana."))
         return redirect("ripoti")
 
     try:
@@ -7831,8 +8360,8 @@ def approve_sale_return(
                 messages.error(
                     request,
                     (
-                        "Refund hii tayari "
-                        "imekwisha fanyiwa kazi."
+                        _("Refund hii tayari "
+                        "imekwisha fanyiwa kazi.")
                     ),
                 )
 
@@ -7856,8 +8385,8 @@ def approve_sale_return(
                 messages.error(
                     request,
                     (
-                        "Mauzo haya yana quantity "
-                        "isiyoweza kurejeshwa."
+                        _("Mauzo haya yana quantity "
+                        "isiyoweza kurejeshwa.")
                     ),
                 )
                 return redirect(
@@ -7893,9 +8422,9 @@ def approve_sale_return(
                 messages.error(
                     request,
                     (
-                        "Idadi ya bidhaa "
+                        _("Idadi ya bidhaa "
                         "inayorejeshwa imezidi "
-                        "iliyobaki."
+                        "iliyobaki.")
                     ),
                 )
 
@@ -7983,7 +8512,7 @@ def approve_sale_return(
     except SaleReturn.DoesNotExist:
         messages.error(
             request,
-            "Return hiyo haikupatikana.",
+            _("Return hiyo haikupatikana."),
         )
         return redirect("ripoti")
 
@@ -7997,8 +8526,8 @@ def approve_sale_return(
         messages.error(
             request,
             (
-                "Refund haijaidhinishwa "
-                "kwa sasa. Tafadhali jaribu tena."
+                _("Refund haijaidhinishwa "
+                "kwa sasa. Tafadhali jaribu tena.")
             ),
         )
 
@@ -8009,9 +8538,9 @@ def approve_sale_return(
     messages.success(
         request,
         (
-            "Return imeidhinishwa, "
+            _("Return imeidhinishwa, "
             "stock imerudishwa na "
-            "refund imerekodiwa."
+            "refund imerekodiwa.")
         ),
     )
 
@@ -8028,7 +8557,7 @@ def reject_sale_return(
     if request.method != "POST":
         messages.error(
             request,
-            "Tumia POST kukataa refund.",
+            _("Tumia POST kukataa refund."),
         )
         return redirect("ripoti")
 
@@ -8039,7 +8568,7 @@ def reject_sale_return(
     if role != "admin" and not request.user.is_superuser:
         messages.error(
             request,
-            "Huna mamlaka ya kukataa refund.",
+            _("Huna mamlaka ya kukataa refund."),
         )
         return redirect(
             "ripoti"
@@ -8047,11 +8576,12 @@ def reject_sale_return(
 
     duka = get_store_profile(request)
     if duka is None:
-        messages.error(request, "Biashara ya mtumiaji haijapatikana.")
+        messages.error(request, _("Biashara ya mtumiaji haijapatikana."))
         return redirect("ripoti")
 
     sale_return = get_object_or_404(
         SaleReturn,
+    SalePayment,
         pk=return_id,
         status="PENDING",
         sale__duka=duka,
@@ -8086,7 +8616,7 @@ def reject_sale_return(
 
     messages.info(
         request,
-        "Refund imekataliwa.",
+        _("Refund imekataliwa."),
     )
 
     return redirect(
@@ -8101,7 +8631,7 @@ def upload_profile_picture(request):
         if not image_data:
             return JsonResponse({
                 "status": "error",
-                "message": "Hakuna picha iliyopokelewa",
+                "message": _("Hakuna picha iliyopokelewa"),
             }, status=400)
 
         # Keep the existing data-URI upload contract, but validate it strictly.
@@ -8110,7 +8640,7 @@ def upload_profile_picture(request):
         except ValueError:
             return JsonResponse({
                 "status": "error",
-                "message": "Format ya picha si sahihi.",
+                "message": _("Format ya picha si sahihi."),
             }, status=400)
 
         mime_type = header.removeprefix("data:").strip().lower()
@@ -8123,7 +8653,7 @@ def upload_profile_picture(request):
         if not ext:
             return JsonResponse({
                 "status": "error",
-                "message": "Tumia JPG, PNG au WEBP.",
+                "message": _("Tumia JPG, PNG au WEBP."),
             }, status=400)
 
         try:
@@ -8131,14 +8661,14 @@ def upload_profile_picture(request):
         except (ValueError, base64.binascii.Error):
             return JsonResponse({
                 "status": "error",
-                "message": "Picha iliyotumwa si sahihi.",
+                "message": _("Picha iliyotumwa si sahihi."),
             }, status=400)
 
         max_bytes = 5 * 1024 * 1024
         if not raw or len(raw) > max_bytes:
             return JsonResponse({
                 "status": "error",
-                "message": "Picha isiwe kubwa kuliko 5MB.",
+                "message": _("Picha isiwe kubwa kuliko 5MB."),
             }, status=400)
 
         profile = getattr(request.user, "profile", None)
@@ -8159,7 +8689,7 @@ def upload_profile_picture(request):
         )
         return JsonResponse({
             "status": "error",
-            "message": "Imeshindikana kuhifadhi picha.",
+            "message": _("Imeshindikana kuhifadhi picha."),
         }, status=500)
 
 
@@ -8190,42 +8720,149 @@ def user_preferences_api(request):
     try:
         payload = json.loads(request.body.decode("utf-8") or "{}")
     except (UnicodeDecodeError, json.JSONDecodeError):
-        return JsonResponse({"ok": False, "message": "Taarifa za mipangilio si sahihi."}, status=400)
+        return JsonResponse({"ok": False, "message": _("Taarifa za mipangilio si sahihi.")}, status=400)
     if not isinstance(payload, dict):
-        return JsonResponse({"ok": False, "message": "Taarifa za mipangilio si sahihi."}, status=400)
+        return JsonResponse({"ok": False, "message": _("Taarifa za mipangilio si sahihi.")}, status=400)
 
     updated = dict(current)
     allowed_themes = {"light", "dark", "olive", "olive-dark", "mushroom", "mushroom-dark", "blue-glass", "blue-glass-dark", "graphite-grey", "graphite-grey-dark", "teal-velvet", "teal-velvet-dark", "system"}
     if "theme" in payload:
         theme = str(payload.get("theme") or "system").strip()
         if theme not in allowed_themes:
-            return JsonResponse({"ok": False, "message": "Muonekano uliochaguliwa haupo."}, status=400)
+            return JsonResponse({"ok": False, "message": _("Muonekano uliochaguliwa haupo.")}, status=400)
         updated["theme"] = theme
 
     if "font_size" in payload:
         try:
             font_size = int(payload.get("font_size"))
         except (TypeError, ValueError):
-            return JsonResponse({"ok": False, "message": "Ukubwa wa maandishi si sahihi."}, status=400)
+            return JsonResponse({"ok": False, "message": _("Ukubwa wa maandishi si sahihi.")}, status=400)
         if font_size < 80 or font_size > 120 or font_size % 10:
-            return JsonResponse({"ok": False, "message": "Ukubwa wa maandishi lazima uwe kati ya 80 na 120."}, status=400)
+            return JsonResponse({"ok": False, "message": _("Ukubwa wa maandishi lazima uwe kati ya 80 na 120.")}, status=400)
         updated["font_size"] = font_size
 
     if "sound_enabled" in payload:
         sound_enabled = payload.get("sound_enabled")
         if not isinstance(sound_enabled, bool):
-            return JsonResponse({"ok": False, "message": "Chaguo la sauti si sahihi."}, status=400)
+            return JsonResponse({"ok": False, "message": _("Chaguo la sauti si sahihi.")}, status=400)
         updated["sound_enabled"] = sound_enabled
 
     if "notifications_muted" in payload:
         notifications_muted = payload.get("notifications_muted")
         if not isinstance(notifications_muted, bool):
-            return JsonResponse({"ok": False, "message": "Chaguo la mute si sahihi."}, status=400)
+            return JsonResponse({"ok": False, "message": _("Chaguo la mute si sahihi.")}, status=400)
         updated["notifications_muted"] = notifications_muted
 
     profile.ui_preferences = updated
     profile.save(update_fields=["ui_preferences"])
     return JsonResponse({"ok": True, "preferences": updated})
+
+
+@login_required(login_url="login")
+@require_POST
+def lock_screensaver_api(request):
+    """Select a built-in wallpaper or store/remove a validated user image."""
+    profile = Profile.objects.get_or_create(user=request.user)[0]
+    payload = {}
+    if request.content_type == "application/json":
+        try:
+            payload = json.loads(request.body.decode("utf-8") or "{}")
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            payload = {}
+    action = (request.POST.get("action") or (payload.get("action") if isinstance(payload, dict) else "") or "").strip().lower()
+    system_presets = {"aurora", "dawn", "forest", "wallpaper-video"}
+
+    preferences = profile.ui_preferences if isinstance(profile.ui_preferences, dict) else {}
+    active_preset = preferences.get("lock_screensaver_preset")
+    fallback_preset = preferences.get("lock_screensaver_fallback")
+    if fallback_preset not in system_presets:
+        fallback_preset = "aurora"
+
+    if action == "select":
+        preset = payload.get("preset") if isinstance(payload, dict) else ""
+        if preset not in system_presets and not (preset == "custom" and profile.lock_screensaver):
+            return JsonResponse({"ok": False, "message": _("Chagua wallpaper ya mfumo au picha uliyopakia.")}, status=400)
+        preferences = dict(preferences)
+        preferences["lock_screensaver_preset"] = preset
+        if preset in system_presets:
+            fallback_preset = preset
+            preferences["lock_screensaver_fallback"] = preset
+        profile.ui_preferences = preferences
+        profile.save(update_fields=["ui_preferences"])
+        custom_url = profile.lock_screensaver.url if profile.lock_screensaver else ""
+        custom_type = preferences.get("lock_screensaver_type", "image")
+        return JsonResponse({"ok": True, "active_preset": preset, "fallback_preset": fallback_preset, "custom_url": custom_url, "custom_type": custom_type})
+
+    if action == "remove":
+        old_name = profile.lock_screensaver.name
+        storage = profile.lock_screensaver.storage
+        profile.lock_screensaver = None
+        preferences = dict(preferences)
+        preferences.pop("lock_screensaver_type", None)
+        if active_preset == "custom":
+            active_preset = fallback_preset
+            preferences["lock_screensaver_preset"] = active_preset
+        profile.ui_preferences = preferences
+        profile.save(update_fields=["lock_screensaver", "ui_preferences"])
+        if old_name:
+            storage.delete(old_name)
+        selected_fallback = active_preset if active_preset in system_presets else "aurora"
+        return JsonResponse({"ok": True, "active_preset": selected_fallback, "fallback_preset": selected_fallback, "custom_url": ""})
+
+    uploaded = request.FILES.get("screensaver")
+    if uploaded is None:
+        return JsonResponse({"ok": False, "message": _("Chagua picha au video ya MP4 kwanza.")}, status=400)
+
+    from pathlib import Path
+
+    original_extension = Path(uploaded.name).suffix.lower()
+    uploaded.seek(0)
+    header = uploaded.read(64)
+    uploaded.seek(0)
+    media_type = "image"
+    if original_extension == ".mp4" and b"ftyp" in header[4:32]:
+        media_type = "video"
+        extension = "mp4"
+        if uploaded.size > 25 * 1024 * 1024:
+            return JsonResponse({"ok": False, "message": _("Video ya MP4 isizidi MB 25.")}, status=413)
+    else:
+        if uploaded.size > 8 * 1024 * 1024:
+            return JsonResponse({"ok": False, "message": _("Picha ya screensaver isizidi MB 8.")}, status=413)
+        try:
+            import warnings
+
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", Image.DecompressionBombWarning)
+                with Image.open(uploaded) as image_file:
+                    image_format = image_file.format
+                    width, height = image_file.size
+                    image_file.verify()
+        except (OSError, ValueError, Image.DecompressionBombError, Image.DecompressionBombWarning):
+            return JsonResponse({"ok": False, "message": _("Faili hiyo si picha halali au video ya MP4.")}, status=400)
+
+        extension_by_format = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}
+        extension = extension_by_format.get(image_format)
+        if not extension:
+            return JsonResponse({"ok": False, "message": _("Tumia picha ya JPG, PNG, WebP au video ya MP4.")}, status=400)
+        if width < 320 or height < 180 or width * height > 30_000_000:
+            return JsonResponse({"ok": False, "message": _("Picha lazima iwe angalau 320×180 na isiwe kubwa kupita kiasi.")}, status=400)
+
+    uploaded.name = f"lock-screen.{extension}"
+    old_name = profile.lock_screensaver.name
+    storage = profile.lock_screensaver.storage
+    preferences = dict(preferences)
+    if active_preset in system_presets:
+        fallback_preset = active_preset
+    preferences["lock_screensaver_fallback"] = fallback_preset
+    preferences["lock_screensaver_preset"] = "custom"
+    preferences["lock_screensaver_type"] = media_type
+    profile.ui_preferences = preferences
+    uploaded.seek(0)
+    profile.lock_screensaver.save(uploaded.name, uploaded, save=False)
+    profile.save(update_fields=["lock_screensaver", "ui_preferences"])
+    if old_name and old_name != profile.lock_screensaver.name:
+        storage.delete(old_name)
+    return JsonResponse({"ok": True, "active_preset": "custom", "fallback_preset": fallback_preset, "custom_url": profile.lock_screensaver.url, "custom_type": media_type})
 
 
 @login_required(login_url="login")
@@ -8654,13 +9291,13 @@ def initiate_mobile_payment(request):
     except ValueError as exc:
         return JsonResponse({"status": "error", "message": str(exc)}, status=400)
     if network not in _FLUTTERWAVE_NETWORKS:
-        return JsonResponse({"status": "error", "message": "Chagua mtandao sahihi wa simu."}, status=400)
+        return JsonResponse({"status": "error", "message": _("Chagua mtandao sahihi wa simu.")}, status=400)
     if not phone:
-        return JsonResponse({"status": "error", "message": "Weka namba sahihi ya Tanzania (06/07...)."}, status=400)
+        return JsonResponse({"status": "error", "message": _("Weka namba sahihi ya Tanzania (06/07...).")}, status=400)
 
-    subscription, _ = BusinessSubscription.objects.get_or_create(user=request.user)
+    subscription, _created = BusinessSubscription.objects.get_or_create(user=request.user)
     if subscription.plan_type == "PREMIUM" and not subscription.is_premium_expired:
-        return JsonResponse({"status": "success", "state": "already_active", "message": "TradeCore Premium yako bado iko active."})
+        return JsonResponse({"status": "success", "state": "already_active", "message": _("TradeCore Premium yako bado iko active.")})
 
     recent_pending = (
         PaymentTransaction.objects
@@ -8679,12 +9316,12 @@ def initiate_mobile_payment(request):
             "state": "pending",
             "tx_ref": recent_pending.tx_ref,
             "payment_id": recent_pending.id,
-            "message": "Tayari kuna ombi la malipo linalosubiriwa. Kamilisha prompt ya simu yako.",
+            "message": _("Tayari kuna ombi la malipo linalosubiriwa. Kamilisha prompt ya simu yako."),
         })
 
     email = (request.user.email or "").strip()
     if not email:
-        return JsonResponse({"status": "error", "message": "Account yako haina email. Ongeza email kabla ya kulipia Premium."}, status=400)
+        return JsonResponse({"status": "error", "message": _("Account yako haina email. Ongeza email kabla ya kulipia Premium.")}, status=400)
 
     tx_ref = f"TC-PREM-{timezone.now():%Y%m%d%H%M%S}-{uuid.uuid4().hex[:10].upper()}"
     payment = PaymentTransaction.objects.create(
@@ -8734,12 +9371,12 @@ def initiate_mobile_payment(request):
         payment.status = "FAILED"
         payment.failure_reason = "Huduma ya malipo haikupatikana kwa sasa."
         payment.save(update_fields=["status", "failure_reason", "updated_at"])
-        return JsonResponse({"status": "error", "message": "Huduma ya malipo haikupatikana kwa sasa. Jaribu tena."}, status=502)
+        return JsonResponse({"status": "error", "message": _("Huduma ya malipo haikupatikana kwa sasa. Jaribu tena.")}, status=502)
     except RuntimeError as exc:
         payment.status = "FAILED"
         payment.failure_reason = str(exc)[:255]
         payment.save(update_fields=["status", "failure_reason", "updated_at"])
-        return JsonResponse({"status": "error", "message": "Payment gateway haijawekwa vizuri kwenye server."}, status=503)
+        return JsonResponse({"status": "error", "message": _("Payment gateway haijawekwa vizuri kwenye server.")}, status=503)
 
     data = result.get("data") if isinstance(result, dict) else {}
     gateway_status = str(result.get("status") or "").lower()
@@ -8774,7 +9411,7 @@ def initiate_mobile_payment(request):
         "state": "pending",
         "tx_ref": payment.tx_ref,
         "payment_id": payment.id,
-        "message": "Ombi la malipo limetumwa kwenye simu yako. Ingiza PIN kwenye prompt ya mtandao wako kukamilisha.",
+        "message": _("Ombi la malipo limetumwa kwenye simu yako. Ingiza PIN kwenye prompt ya mtandao wako kukamilisha."),
     })
 
 
@@ -8801,7 +9438,7 @@ def recheck_mobile_payment(request):
     tx_ref = (request.POST.get("tx_ref") or "").strip()
     payment = get_object_or_404(PaymentTransaction, tx_ref=tx_ref, user=request.user)
     if not payment.gateway_transaction_id:
-        return JsonResponse({"status": "error", "message": "Transaction bado haijapata reference ya gateway."}, status=400)
+        return JsonResponse({"status": "error", "message": _("Transaction bado haijapata reference ya gateway.")}, status=400)
     if payment.status == "SUCCESSFUL":
         return JsonResponse({"status": "success", "payment_status": "SUCCESSFUL", "redirect_url": reverse("dashboard")})
     try:
@@ -8809,7 +9446,7 @@ def recheck_mobile_payment(request):
         verified = _activate_payment_transaction(payment, payload, transaction_id=payment.gateway_transaction_id)
     except (requests.RequestException, RuntimeError, ValueError):
         logger.exception("Flutterwave payment recheck failed for payment=%s", payment.id)
-        return JsonResponse({"status": "error", "message": "Imeshindikana kuhakiki malipo kwa sasa. Jaribu tena."}, status=502)
+        return JsonResponse({"status": "error", "message": _("Imeshindikana kuhakiki malipo kwa sasa. Jaribu tena.")}, status=502)
 
     return JsonResponse({
         "status": "success" if verified else "pending",
@@ -8887,7 +9524,7 @@ def submit_bank_payment(request):
 
     subscription, _ = BusinessSubscription.objects.get_or_create(user=request.user)
     if subscription.plan_type == "PREMIUM" and not subscription.is_premium_expired:
-        return JsonResponse({"status": "success", "state": "already_active", "message": "TradeCore Premium yako bado iko active."})
+        return JsonResponse({"status": "success", "state": "already_active", "message": _("TradeCore Premium yako bado iko active.")})
 
     recent_bank = (
         PaymentTransaction.objects
@@ -8905,7 +9542,7 @@ def submit_bank_payment(request):
             "status": "success",
             "state": "pending_bank",
             "reference": recent_bank.tx_ref,
-            "message": "Tayari kuna bank transfer pending yenye reference hii.",
+            "message": _("Tayari kuna bank transfer pending yenye reference hii."),
         })
 
     tx_ref = f"TC-BANK-{timezone.now():%Y%m%d%H%M%S}-{uuid.uuid4().hex[:10].upper()}"
@@ -8930,7 +9567,7 @@ def submit_bank_payment(request):
         "status": "success",
         "state": "pending_bank",
         "reference": payment.tx_ref,
-        "message": "Transfer yako imewekwa pending. Premium itaamilishwa baada ya payment kuthibitishwa.",
+        "message": _("Transfer yako imewekwa pending. Premium itaamilishwa baada ya payment kuthibitishwa."),
     })
 
 
@@ -8949,7 +9586,7 @@ def daily_report_settings_api(request):
     duka = get_store_profile(request)
     if not duka:
         return JsonResponse(
-            {"status": "error", "message": "Biashara haijapatikana."},
+            {"status": "error", "message": _("Biashara haijapatikana.")},
             status=400,
         )
 
@@ -8982,7 +9619,7 @@ def daily_report_settings_api(request):
             parsed_time = datetime.strptime(raw_time, "%H:%M").time()
         except ValueError:
             return JsonResponse(
-                {"status": "error", "message": "Muda wa ripoti si sahihi. Tumia mfumo wa Saa:Dakika."},
+                {"status": "error", "message": _("Muda wa ripoti si sahihi. Tumia mfumo wa Saa:Dakika.")},
                 status=400,
             )
         report_settings.report_time = parsed_time
@@ -9014,7 +9651,7 @@ def daily_report_settings_api(request):
     return JsonResponse(
         {
             "status": "success",
-            "message": "Mipangilio ya Daily Business Report imehifadhiwa.",
+            "message": _("Mipangilio ya Daily Business Report imehifadhiwa."),
             "settings": {
                 "enabled": report_settings.enabled,
                 "report_time": report_settings.report_time.strftime("%H:%M"),
@@ -9037,7 +9674,7 @@ def whatsapp_send_api(request):
     duka = get_store_profile(request)
     if not duka:
         return JsonResponse(
-            {"ok": False, "message": "Biashara ya mtumiaji haijapatikana."},
+            {"ok": False, "message": _("Biashara ya mtumiaji haijapatikana.")},
             status=400,
         )
 
@@ -9050,7 +9687,7 @@ def whatsapp_send_api(request):
 
     if not token:
         return JsonResponse(
-            {"ok": False, "message": "Momo WhatsApp haijawekwa: MOMO_API_TOKEN haipo kwenye environment variables."},
+            {"ok": False, "message": _("Momo WhatsApp haijawekwa: MOMO_API_TOKEN haipo kwenye environment variables.")},
             status=503,
         )
 
@@ -9058,11 +9695,11 @@ def whatsapp_send_api(request):
     message_text = (request.POST.get("message") or "").strip()
 
     if target in {"", "all", "leo", "deni"}:
-        return JsonResponse({"ok": False, "message": "Chagua mteja mmoja kwa kutuma WhatsApp."}, status=400)
+        return JsonResponse({"ok": False, "message": _("Chagua mteja mmoja kwa kutuma WhatsApp.")}, status=400)
     if not message_text:
-        return JsonResponse({"ok": False, "message": "Andika ujumbe kwanza."}, status=400)
+        return JsonResponse({"ok": False, "message": _("Andika ujumbe kwanza.")}, status=400)
     if len(message_text) > 4096:
-        return JsonResponse({"ok": False, "message": "Ujumbe wa WhatsApp haupaswi kuzidi characters 4096."}, status=400)
+        return JsonResponse({"ok": False, "message": _("Ujumbe wa WhatsApp haupaswi kuzidi characters 4096.")}, status=400)
 
     digits = re.sub(r"\D", "", target)
     if digits.startswith("0") and len(digits) >= 10:
@@ -9070,7 +9707,7 @@ def whatsapp_send_api(request):
     elif digits.startswith("7") and len(digits) >= 9:
         digits = "255" + digits
     if not digits.startswith("255") or len(digits) != 12:
-        return JsonResponse({"ok": False, "message": "Namba ya WhatsApp si sahihi. Tumia namba ya Tanzania."}, status=400)
+        return JsonResponse({"ok": False, "message": _("Namba ya WhatsApp si sahihi. Tumia namba ya Tanzania.")}, status=400)
 
     variants = {target, digits, f"+{digits}", f"0{digits[3:]}"}
     customer_q = Q()
@@ -9080,7 +9717,7 @@ def whatsapp_send_api(request):
 
     customer = Mteja.objects.filter(duka=duka).filter(customer_q).first()
     if not customer:
-        return JsonResponse({"ok": False, "message": "Mteja huyo hayupo kwenye biashara hii."}, status=404)
+        return JsonResponse({"ok": False, "message": _("Mteja huyo hayupo kwenye biashara hii.")}, status=404)
 
     recipient = re.sub(r"\D", "", customer.whatsapp_no or customer.namba_ya_simu or "")
     if recipient.startswith("0") and len(recipient) >= 10:
@@ -9088,7 +9725,7 @@ def whatsapp_send_api(request):
     elif recipient.startswith("7") and len(recipient) >= 9:
         recipient = "255" + recipient
     if not recipient.startswith("255") or len(recipient) != 12:
-        return JsonResponse({"ok": False, "message": "Namba ya WhatsApp ya mteja si sahihi."}, status=400)
+        return JsonResponse({"ok": False, "message": _("Namba ya WhatsApp ya mteja si sahihi.")}, status=400)
 
     store_name = (getattr(duka, "jina_la_duka", None) or "TradeCore").strip()
     message_text = (
@@ -9123,7 +9760,7 @@ def whatsapp_send_api(request):
             recipient=f"+{recipient}", message=message_text, status="FAILED",
             error_message="Imeshindikana kuwasiliana na Momo WhatsApp API.", created_by=request.user,
         )
-        return JsonResponse({"ok": False, "message": "Imeshindikana kuwasiliana na Momo WhatsApp API kwa sasa."}, status=502)
+        return JsonResponse({"ok": False, "message": _("Imeshindikana kuwasiliana na Momo WhatsApp API kwa sasa.")}, status=502)
 
     messages_data = []
     if isinstance(response_data, dict):
@@ -9175,7 +9812,7 @@ def tuma_daily_report_whatsapp(request):
 
     duka = get_store_profile(request)
     if not duka:
-        return JsonResponse({"status": "error", "message": "Biashara haijapatikana."}, status=400)
+        return JsonResponse({"status": "error", "message": _("Biashara haijapatikana.")}, status=400)
 
     api_base = (
         getattr(settings, "MOMO_API_BASE_URL", "https://business.momo.tz/api/v3")
@@ -9187,7 +9824,7 @@ def tuma_daily_report_whatsapp(request):
     template_language = (getattr(settings, "MOMO_DAILY_REPORT_TEMPLATE_LANGUAGE", "sw") or "sw").strip()
 
     if not token:
-        return JsonResponse({"status": "error", "message": "Momo WhatsApp haijawekwa: MOMO_API_TOKEN haipo kwenye environment variables."}, status=503)
+        return JsonResponse({"status": "error", "message": _("Momo WhatsApp haijawekwa: MOMO_API_TOKEN haipo kwenye environment variables.")}, status=503)
 
     leo = timezone.localdate()
     report = _daily_report_data(duka, leo)
@@ -9237,11 +9874,13 @@ def tuma_daily_report_whatsapp(request):
     elif recipient.startswith("7"):
         recipient = "255" + recipient
     if not recipient.startswith("255") or len(recipient) != 12:
-        return JsonResponse({"status": "error", "message": "Namba ya WhatsApp ya biashara haijawekwa kwa mfumo sahihi wa Tanzania (+255...)."}, status=400)
+        return JsonResponse({"status": "error", "message": _("Namba ya WhatsApp ya biashara haijawekwa kwa mfumo sahihi wa Tanzania (+255...).")}, status=400)
 
     hour = timezone.localtime(timezone.now()).hour
     greeting = "Habari za asubuhi" if 5 <= hour < 12 else ("Habari za mchana" if 12 <= hour < 18 else "Habari za jioni")
-    report_link = request.build_absolute_uri(reverse("daily_report_pdf_public", args=[report_token]))
+    report_link = _tradecore_app_url(
+        reverse("daily_report_pdf_public", args=[report_token])
+    )
 
     payload = {
         "recipient": recipient,
@@ -9289,7 +9928,7 @@ def tuma_daily_report_whatsapp(request):
             response_data = {"message": (response.text or "")[:500]}
     except requests.RequestException:
         logger.exception("Momo daily report request failed")
-        return JsonResponse({"status": "error", "message": "Imeshindikana kuwasiliana na Momo WhatsApp API kwa sasa."}, status=502)
+        return JsonResponse({"status": "error", "message": _("Imeshindikana kuwasiliana na Momo WhatsApp API kwa sasa.")}, status=502)
 
     messages_data = (response_data.get("data") or {}).get("messages") if isinstance(response_data, dict) else []
     messages_data = messages_data or []
@@ -9393,7 +10032,7 @@ def phone_scanner_start(request):
 
     duka=get_store_profile(request)
     if not duka:
-        return JsonResponse({"ok":False,"message":"Duka halijatambuliwa."},status=400)
+        return JsonResponse({"ok":False,"message":_("Duka halijatambuliwa.")},status=400)
 
     pair_id=uuid.uuid4().hex
     store=SessionStore()
@@ -9422,7 +10061,9 @@ def phone_scanner_start(request):
         salt=_PHONE_SCANNER_SALT,
         compress=True,
     )
-    phone_url=request.build_absolute_uri(reverse("phone_scanner_page"))+"?token="+token
+    phone_url = _tradecore_app_url(
+        reverse("phone_scanner_page"), query={"token": token}
+    )
 
     qr=qrcode.QRCode(version=None,box_size=8,border=3)
     qr.add_data(phone_url)
@@ -9450,12 +10091,12 @@ def phone_scanner_poll(request):
 
     sid=str(request.session.get("tradecore_phone_scanner_sid") or "").strip()
     if not sid:
-        return JsonResponse({"ok":False,"message":"Hakuna phone scanner session."},status=404)
+        return JsonResponse({"ok":False,"message":_("Hakuna phone scanner session.")},status=404)
 
     duka=get_store_profile(request)
     data=_phone_scanner_read(sid)
     if not data or not duka:
-        return JsonResponse({"ok":False,"message":"Pairing imekwisha."},status=410)
+        return JsonResponse({"ok":False,"message":_("Pairing imekwisha.")},status=410)
 
     pair=data.get("tradecore_phone_scanner") or {}
     if (
@@ -9464,7 +10105,7 @@ def phone_scanner_poll(request):
         or int(pair.get("duka_id") or 0)!=int(duka.id)
         or int(pair.get("expires_at") or 0)<=int(time.time())
     ):
-        return JsonResponse({"ok":False,"message":"Pairing imekwisha."},status=410)
+        return JsonResponse({"ok":False,"message":_("Pairing imekwisha.")},status=410)
 
     try:
         cursor=max(0,int(request.GET.get("cursor") or 0))
@@ -9543,7 +10184,7 @@ def phone_scanner_heartbeat(request):
     token=str(request.POST.get("token") or "").strip()
     payload=_phone_scanner_signed_payload(token)
     if not payload:
-        return JsonResponse({"ok":False,"message":"Pairing token si sahihi."},status=410)
+        return JsonResponse({"ok":False,"message":_("Pairing token si sahihi.")},status=410)
 
     def touch_pair(data):
         pair=data.get("tradecore_phone_scanner") or {}
@@ -9559,7 +10200,7 @@ def phone_scanner_heartbeat(request):
 
     ok=_phone_scanner_update(payload["sid"],touch_pair)
     if ok is not True:
-        return JsonResponse({"ok":False,"message":"Pairing imekwisha."},status=410)
+        return JsonResponse({"ok":False,"message":_("Pairing imekwisha.")},status=410)
     return JsonResponse({"ok":True})
 
 
@@ -9569,9 +10210,9 @@ def phone_scanner_receive(request):
     barcode=str(request.POST.get("barcode") or "").strip()
     payload=_phone_scanner_signed_payload(token)
     if not payload:
-        return JsonResponse({"ok":False,"message":"Pairing token si sahihi."},status=410)
+        return JsonResponse({"ok":False,"message":_("Pairing token si sahihi.")},status=410)
     if not barcode or len(barcode)>128 or any(ord(ch)<32 for ch in barcode):
-        return JsonResponse({"ok":False,"message":"Barcode si sahihi."},status=400)
+        return JsonResponse({"ok":False,"message":_("Barcode si sahihi.")},status=400)
 
     now_ms=int(time.time()*1000)
 
@@ -9599,7 +10240,7 @@ def phone_scanner_receive(request):
 
     result=_phone_scanner_update(payload["sid"],receive)
     if result is None:
-        return JsonResponse({"ok":False,"message":"Pairing imekwisha."},status=410)
+        return JsonResponse({"ok":False,"message":_("Pairing imekwisha.")},status=410)
     return JsonResponse({"ok":True,**result})
 
 

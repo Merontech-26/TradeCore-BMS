@@ -1146,7 +1146,13 @@ body:has(#tradecoreDashboardPage) #adminSalesChartWrap {
                             <tr class="dashboard-history-row transition-colors border-b border-gray-50">
                                 <td class="py-3.5 font-black text-gray-800"><div class="flex items-center gap-2"><span>{{ muamala.namba_ya_invoice|default:"—" }}</span><span class="px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100 text-[8px] font-black tracking-wide">{% translate 'RECORDED' %}</span></div></td>
                                 <td class="py-3.5 text-xs text-gray-600">{{ muamala.mteja.majina_kamili|default:"Walk-in" }}</td>
-                                <td class="py-3.5 text-xs text-gray-600">{{ muamala.muuzaji.get_full_name|default:muamala.muuzaji.username|default:"Haijarekodiwa" }}</td>
+                              <td class="py-3.5 text-xs text-gray-600">
+                                {% if muamala.muuzaji %}
+                                    {{ muamala.muuzaji.get_full_name|default:muamala.muuzaji.username }}
+                                {% else %}
+                                   {% translate "Haijarekodiwa" %}
+                                {% endif %}
+                            </td>
                                 <td class="py-3.5 text-xs text-gray-600">{{ muamala.tarehe_ya_mauzo|date:"d M Y, h:i A" }}</td>
                                 <td class="py-3.5 text-right font-black text-gray-800">{{ muamala.jumla_pesa_iliyopokelewa|default_if_none:0|floatformat:0|intcomma }}</td>
                             </tr>
@@ -2031,7 +2037,7 @@ const DASHBOARD_T = {
             {
                 invoice: "{{ muamala.namba_ya_invoice|default:''|escapejs }}",
                 customer: "{{ muamala.mteja.majina_kamili|default:'Walk-in'|escapejs }}",
-                staff: "{{ muamala.muuzaji.get_full_name|default:muamala.muuzaji.username|default:'Haijarekodiwa'|escapejs }}",
+                staff: "{% if muamala.muuzaji %}{{ muamala.muuzaji.get_full_name|default:muamala.muuzaji.username|escapejs }}{% else %}{% translate 'Haijarekodiwa' %}{% endif %}",
                 date: "{{ muamala.tarehe_ya_mauzo|date:'d M Y, H:i'|escapejs }}",
                 product: "{{ muamala.bidhaa.jina_la_bidhaa|default:'Bidhaa'|escapejs }}",
                 qty: Number("{{ muamala.idadi|default_if_none:0 }}") || 0,

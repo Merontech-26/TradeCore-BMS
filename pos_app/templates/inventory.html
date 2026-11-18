@@ -722,7 +722,7 @@ function inventoryT(key){ return INVENTORY_I18N[key] || key; }
   </button>
 </div>
 
-<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+<div id="inventorySummaryCards" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
   <div class="bg-white p-5 rounded-3xl shadow-sm border border-gray-100"><p class="text-[10px] font-bold text-gray-400 uppercase">{% trans 'Jumla ya Bidhaa' %}</p><p class="text-2xl font-black text-gray-900 mt-1">{{ jumla_bidhaa }}</p></div>
   <div class="inventory-value-summary-card p-5 rounded-3xl shadow-sm border"><p class="text-[10px] font-bold text-white/75 uppercase">{% trans 'Thamani ya Stoo (Selling)' %}</p><p class="text-2xl font-black text-white mt-1">TZS <span id="inventoryValueAmount" class="text-amber-300" data-compact-money="{{ thamani_stoo|default_if_none:0 }}">{{ thamani_stoo|intcomma }}</span></p></div>
   <button type="button" onclick="funguaStockModal()" class="bg-white p-5 rounded-3xl shadow-sm border border-rose-100 text-left hover:shadow-md transition-all"><p class="text-[10px] font-bold text-rose-500 uppercase">{% trans 'Low / Out of Stock' %}</p><p class="text-2xl font-black text-rose-700 mt-1"><span id="inventoryLowStockCount">{{ low_stock }}</span> / <span id="inventoryOutOfStockCount">{{ out_of_stock }}</span></p></button>
@@ -3543,11 +3543,20 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   function printPdf(){
     if(!ensurePdf()) return;
-    const win=window.open(state.objectUrl,'_blank');
-    if(!win){showToastSafe('Ruhusu popup ili kufungua PDF kwa ajili ya print.');return;}
-    // PDF viewer displays its native Print control; attempt print after the viewer loads.
-    const tryPrint=()=>{try{win.focus();win.print();}catch(e){/* Browser PDF viewer may require its own print control. */}};
-    setTimeout(tryPrint,900);
+    const printOptions=window.TradeCorePrintOptions;
+    const openPreview=()=>{
+      const win=window.open(state.objectUrl,'_blank');
+      if(!win)showToastSafe(printOptions?.text('popupBlocked','Allow pop-ups to open the PDF preview.')||'Allow pop-ups to open the PDF preview.');
+    };
+    if(!printOptions){openPreview();return;}
+    printOptions.open({
+      title:printOptions.text('pdfOptionsTitle','Supplier order PDF options'),
+      description:printOptions.text('pdfOptionsDescription','Open the PDF preview to print with the browser or download the PDF file.'),
+      actions:[
+        {label:printOptions.text('openPdfPreview','Open PDF preview'),run:openPreview},
+        {label:printOptions.text('downloadPdf','Download PDF'),run:downloadPdf}
+      ]
+    });
   }
   function normalizePhone(value){
     let digits=String(value||'').replace(/\D/g,'');

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "description": "Reject unexpected Host headers",
+      "priority": 10,
+      "enabled": true,
+      "if": {
+        "attr": "http.host",
+        "op": "neq",
+        "value": "tradecore.merontech.co.tz"
+      },
+      "then": {
+        "action": "block",
+        "params": {
+          "status": 403,
+          "body": "Invalid Host"
+        }
+      }
+    }
+  ]
+}
