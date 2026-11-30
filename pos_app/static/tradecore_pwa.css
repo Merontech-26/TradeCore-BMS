@@ -27,7 +27,7 @@ body { -webkit-font-smoothing: antialiased; }
     html { background: #ffffff !important; }
     body {
         background: #ffffff !important;
-        padding: 10px 14px calc(90px + env(safe-area-inset-bottom)) 14px !important;
+        padding: max(10px, env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom)) 14px !important;
         gap: 0 !important;
         overflow-x: hidden !important;
     }
@@ -39,7 +39,7 @@ body { -webkit-font-smoothing: antialiased; }
 
     .tradecore-mobile-appbar {
         position: sticky !important;
-        top: 10px !important;
+        top: max(10px, env(safe-area-inset-top)) !important;
         z-index: 8000 !important;
         display: flex !important;
         align-items: center !important;
@@ -79,12 +79,12 @@ body { -webkit-font-smoothing: antialiased; }
     .tradecore-mobile-logo {
         width: 40px; height: 40px; border-radius: 13px; overflow: hidden;
         display:flex; align-items:center; justify-content:center;
-        background: linear-gradient(145deg,#2f0d64,#7c3aed);
-        box-shadow: 0 8px 18px rgba(91,33,182,.25);
-        border: 1px solid rgba(245,180,27,.30);
+        background: #fff;
+        box-shadow: 0 5px 15px rgba(91,33,182,.10);
+        border: 1px solid rgba(91,33,182,.12);
         flex: 0 0 auto;
     }
-    .tradecore-mobile-logo img { width: 100%; height: 100%; object-fit: cover; }
+    .tradecore-mobile-logo img { width: 34px; height: 23px; object-fit: contain; }
     .tradecore-mobile-title { font-size: 15px; font-weight: 900; letter-spacing: -.03em; color: var(--tc-ink); line-height: 1.05; }
     .tradecore-mobile-store { font-size: 9px; font-weight: 800; color: #8a8294; margin-top: 4px; max-width: 155px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .tradecore-mobile-status {
@@ -976,10 +976,11 @@ html.dark .tradecore-sync-delete { background:#342d39; color:#c2bac8; }
     .tc-header-logo .tradecore-mobile-logo {
         width: 42px; height: 42px; border-radius: 14px; overflow: hidden;
         display: flex; align-items: center; justify-content: center;
-        background: linear-gradient(145deg, #4c1d95, #7c3aed);
-        box-shadow: 0 4px 12px rgba(91,33,182,.20);
+        background: #fff;
+        border: 1px solid rgba(91,33,182,.12);
+        box-shadow: 0 4px 12px rgba(91,33,182,.10);
     }
-    .tc-header-logo .tradecore-mobile-logo img { width: 100%; height: 100%; object-fit: cover; }
+    .tc-header-logo .tradecore-mobile-logo img { width: 35px; height: 24px; object-fit: contain; }
 
     /* 2. KATIKATI: JINA LA DUKA */
     .tc-header-center {
@@ -3212,4 +3213,480 @@ html.dark .tradecore-sync-delete { background:#342d39; color:#c2bac8; }
         scroll-padding-bottom: 0 !important;
         -webkit-overflow-scrolling: touch !important;
     }
+}
+
+
+/* =========================================================
+   TRADECORE MOBILE SHEET + SCROLL POLISH v1.3.3
+   Keep native scrolling; hide scrollbar chrome without disabling scroll.
+   ========================================================= */
+@media (max-width: 1023px) {
+  #tradecoreSyncSheet .tradecore-mobile-sheet-card,
+  #tradecoreInstallSheet .tradecore-mobile-sheet-card {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 560px !important;
+    margin-inline: auto !important;
+    text-align: left !important;
+    direction: ltr !important;
+  }
+
+  #tradecoreSyncSheet .tradecore-mobile-sheet-card > .flex.items-start.justify-between,
+  #tradecoreInstallSheet .tradecore-mobile-sheet-card > .flex.items-start.justify-between {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 38px !important;
+    align-items: start !important;
+    gap: 12px !important;
+    flex-direction: row !important;
+    text-align: left !important;
+    direction: ltr !important;
+  }
+
+  #tradecoreSyncSheet .tradecore-mobile-sheet-card > .flex.items-start.justify-between > div:first-child,
+  #tradecoreInstallSheet .tradecore-mobile-sheet-card > .flex.items-start.justify-between > div:first-child {
+    min-width: 0 !important;
+    text-align: left !important;
+    justify-self: stretch !important;
+  }
+
+  #tradecoreSyncTitle, #tradecoreInstallTitle,
+  #tradecoreSyncSubtitle, #tradecoreInstallSubtitle {
+    text-align: left !important;
+    overflow-wrap: anywhere;
+  }
+
+  #tradecoreSyncSheet .tradecore-mobile-sheet-close,
+  #tradecoreInstallSheet .tradecore-mobile-sheet-close {
+    position: relative !important;
+    inset: auto !important;
+    display: inline-flex !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    justify-self: end !important;
+    border-radius: 50% !important;
+    line-height: 1 !important;
+    font-size: 22px !important;
+    text-align: center !important;
+    z-index: 2 !important;
+  }
+
+  #tradecoreSyncSheet .tradecore-sync-status-card {
+    display: grid !important;
+    grid-template-columns: 38px minmax(0, 1fr) !important;
+    align-items: center !important;
+    text-align: left !important;
+    direction: ltr !important;
+  }
+
+  #tradecoreSyncStatusTitle, #tradecoreSyncStatusCopy {
+    display: block !important;
+    width: 100% !important;
+    text-align: left !important;
+    direction: ltr !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  #tradecoreInstallSheet .tradecore-install-guide {
+    display: grid !important;
+    grid-template-columns: 38px minmax(0, 1fr) !important;
+    align-items: start !important;
+    text-align: left !important;
+    direction: ltr !important;
+  }
+
+  #tradecoreInstallSheet .tradecore-install-guide > div:last-child {
+    min-width: 0 !important;
+    text-align: left !important;
+  }
+
+  /* Hide scrollbar visuals only. Touch, wheel and keyboard scrolling remain enabled. */
+  html, body, main, .tradecore-mobile-sheet-card, .overflow-y-auto, .overflow-auto {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+  html::-webkit-scrollbar, body::-webkit-scrollbar, main::-webkit-scrollbar,
+  .tradecore-mobile-sheet-card::-webkit-scrollbar,
+  .overflow-y-auto::-webkit-scrollbar, .overflow-auto::-webkit-scrollbar {
+    width: 0 !important;
+    height: 0 !important;
+    display: none !important;
+  }
+}
+
+/* Report primary metrics: Gross Sales and Total Net Sales share one row on phones. */
+@media (max-width: 639px) {
+  .metric-sales-row {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  .metric-sales-row > .metric-card {
+    min-width: 0 !important;
+    width: 100% !important;
+    padding: 10px !important;
+    border-radius: 16px !important;
+    overflow: hidden !important;
+  }
+  .metric-sales-row > .metric-card p {
+    font-size: 9px !important;
+    line-height: 1.25 !important;
+    overflow-wrap: anywhere !important;
+  }
+  .metric-sales-row > .metric-card h3 {
+    font-size: clamp(12px, 3.7vw, 17px) !important;
+    line-height: 1.2 !important;
+    overflow-wrap: anywhere !important;
+  }
+  .metric-sales-row .metric-sparkline { height: 30px !important; }
+}
+
+/* Branded cold launch for an installed app. It appears only when the launcher
+   opens a standalone window; ordinary browser navigation stays immediate. */
+.tradecore-launch-screen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    place-items: center;
+    overflow: hidden;
+    box-sizing: border-box;
+    padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+    background: #fff;
+    color: #211b2b;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .38s cubic-bezier(.22,1,.36,1), visibility .38s ease;
+}
+html.tradecore-pwa-launching .tradecore-launch-screen {
+    display: grid !important;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+html.tradecore-pwa-launching,
+html.tradecore-pwa-launching body { overflow: hidden !important; }
+.tradecore-launch-glow {
+    position: absolute;
+    width: min(84vw, 560px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(91, 33, 182, .045) 0%, rgba(124, 58, 237, .012) 38%, transparent 72%);
+    filter: blur(18px);
+    animation: tradecoreLaunchGlow 3.4s ease-in-out infinite alternate;
+}
+.tradecore-launch-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    transform: translateY(-2vh);
+    animation: tradecoreLaunchRise .62s cubic-bezier(.22,1,.36,1) both;
+}
+.tradecore-launch-icon {
+    display: block;
+    width: min(42vw, 144px);
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: contain;
+    border: 0;
+    border-radius: 0;
+    filter: drop-shadow(0 8px 12px rgba(45,24,68,.12));
+}
+.tradecore-launch-wordmark {
+    margin-top: 18px;
+    font: 750 25px/1.1 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+    letter-spacing: -.045em;
+    color: #211b2b;
+}
+.tradecore-launch-tagline {
+    margin-top: 8px;
+    color: #81798b;
+    font: 500 13px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    letter-spacing: .015em;
+}
+.tradecore-launch-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 30px;
+}
+.tradecore-launch-indicator span {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(91,33,182,.22);
+    animation: tradecoreLaunchDot 1.05s ease-in-out infinite;
+}
+.tradecore-launch-indicator span:nth-child(2) { animation-delay: .14s; }
+.tradecore-launch-indicator span:nth-child(3) { animation-delay: .28s; }
+@keyframes tradecoreLaunchGlow { from { transform: scale(.92); opacity: .7; } to { transform: scale(1.08); opacity: 1; } }
+@keyframes tradecoreLaunchRise { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(-2vh) scale(1); } }
+@keyframes tradecoreLaunchDot { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+    .tradecore-launch-screen { transition: none; }
+    .tradecore-launch-glow, .tradecore-launch-content, .tradecore-launch-indicator span { animation: none !important; }
+}
+
+
+/* TradeCore motion polish: branded mark, glass header, cards and tab bar. */
+@media (max-width: 767px) {
+    #tradecoreMobileHeader.tradecore-mobile-only {
+        isolation: isolate !important;
+        overflow: hidden !important;
+        background-color: rgba(255,255,255,.82) !important;
+        background-image:
+            radial-gradient(ellipse at 10% 0%, rgba(124,58,237,.075), transparent 42%),
+            radial-gradient(ellipse at 92% 100%, rgba(91,33,182,.04), transparent 38%),
+            repeating-linear-gradient(135deg, rgba(91,33,182,.012) 0 1px, transparent 1px 7px) !important;
+        animation: tcBarArrival .62s cubic-bezier(.22,1,.36,1) both;
+    }
+    #tradecoreMobileHeader.tradecore-mobile-only::after {
+        content: "";
+        position: absolute;
+        z-index: 0;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        background: linear-gradient(112deg, transparent 30%, rgba(255,255,255,.54) 48%, transparent 66%);
+        transform: translateX(-135%);
+        animation: tcBarSheen 8.5s ease-in-out 1.3s infinite;
+    }
+    #tradecoreMobileHeader.tradecore-mobile-only > * { position: relative; z-index: 1; }
+    .tc-header-logo .tradecore-mobile-logo img {
+        transform-origin: center;
+        animation: tcBrandFloat 5.2s ease-in-out infinite;
+    }
+    .tc-header-center { animation: tcBarContentIn .56s .06s both; }
+    .tc-header-right { animation: tcBarContentIn .56s .12s both; }
+    .tc-header-right .tradecore-mobile-status-dot { animation: tcStatusBreathe 2.8s ease-out infinite; }
+
+    #tradecoreDashboardPage .tc-card,
+    #tradecoreDashboardPage .bento-card,
+    #tradecoreDashboardPage .bg-white.rounded-\[30px\],
+    #tradecoreDashboardPage .bg-white.rounded-\[40px\] {
+        background-image:
+            radial-gradient(ellipse at 94% 2%, rgba(124,58,237,.055), transparent 34%),
+            linear-gradient(145deg, rgba(255,255,255,.68), rgba(250,248,253,.14));
+        transition: transform .24s cubic-bezier(.22,1,.36,1), box-shadow .24s ease, border-color .24s ease;
+    }
+    .tradecore-mobile-tabbar {
+        background-color: rgba(255,255,255,.84) !important;
+        background-image:
+            radial-gradient(ellipse at 50% 0%, rgba(124,58,237,.07), transparent 58%),
+            repeating-linear-gradient(135deg, rgba(91,33,182,.012) 0 1px, transparent 1px 8px) !important;
+    }
+    .tradecore-mobile-tab {
+        transition: transform .2s cubic-bezier(.22,1,.36,1), color .2s ease, background-color .2s ease !important;
+    }
+    .tradecore-mobile-tab.center { transition: transform .2s cubic-bezier(.22,1,.36,1), box-shadow .2s ease !important; }
+    .tradecore-mobile-sheet-card {
+        background-image: radial-gradient(ellipse at 100% 0%, rgba(124,58,237,.055), transparent 38%);
+    }
+    #tradecoreDashboardPage button,
+    #tradecoreDashboardPage a,
+    .tradecore-mobile-sheet button,
+    .tradecore-mobile-sheet a {
+        transition: transform .2s cubic-bezier(.22,1,.36,1), box-shadow .2s ease, background-color .2s ease;
+    }
+}
+@media (min-width: 768px) {
+    #tradecoreLegacyHeader {
+        background-image: radial-gradient(ellipse at 7% 0%, rgba(124,58,237,.045), transparent 31%);
+        background-repeat: no-repeat;
+        animation: tcBarArrival .62s cubic-bezier(.22,1,.36,1) both;
+    }
+    #tradecoreLegacyHeader button,
+    #tradecoreLegacyHeader a { transition: transform .2s cubic-bezier(.22,1,.36,1), box-shadow .2s ease; }
+}
+@media (hover: hover) and (min-width: 768px) {
+    #tradecoreLegacyHeader button:hover,
+    #tradecoreLegacyHeader a:hover { transform: translateY(-1px); }
+    #tradecoreDashboardPage .tc-card:hover,
+    #tradecoreDashboardPage .bento-card:hover,
+    #tradecoreDashboardPage .bg-white.rounded-\[30px\]:hover,
+    #tradecoreDashboardPage .bg-white.rounded-\[40px\]:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 18px 40px rgba(42,20,71,.10) !important;
+    }
+    #tradecoreDashboardPage button:hover,
+    #tradecoreDashboardPage a:hover { transform: translateY(-1px); }
+}
+@media (hover: hover) and (max-width: 767px) {
+    #tradecoreDashboardPage .tc-card:hover,
+    #tradecoreDashboardPage .bento-card:hover,
+    #tradecoreDashboardPage .bg-white.rounded-\[30px\]:hover,
+    #tradecoreDashboardPage .bg-white.rounded-\[40px\]:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 15px 34px rgba(42,20,71,.085) !important;
+    }
+    .tradecore-mobile-tab:not(.center):hover { transform: translateY(-2px); }
+    .tradecore-mobile-tab.center:hover { transform: translateY(-13px) scale(1.035) !important; }
+}
+@media (hover: none) {
+    #tradecoreDashboardPage .tc-card:active,
+    #tradecoreDashboardPage .bento-card:active,
+    .tradecore-mobile-sheet button:active,
+    .tradecore-mobile-sheet a:active,
+    #tradecoreDashboardPage button:active,
+    #tradecoreDashboardPage a:active {
+        transform: scale(.985);
+    }
+    .tradecore-mobile-tab:not(.center):active { transform: scale(.94); }
+    .tradecore-mobile-tab.center:active { transform: translateY(-11px) scale(.96) !important; }
+}
+@keyframes tcBrandFloat {
+    0%, 100% { transform: translateY(0) rotate(-.35deg) scale(.99); }
+    50% { transform: translateY(-2px) rotate(.35deg) scale(1.015); }
+}
+@keyframes tcBarArrival {
+    from { opacity: 0; transform: translateY(-7px) scale(.992); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes tcBarContentIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes tcBarSheen {
+    0%, 72%, 100% { transform: translateX(-135%); }
+    85% { transform: translateX(135%); }
+}
+@keyframes tcStatusBreathe {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(34,197,94,.10); }
+    50% { box-shadow: 0 0 0 5px rgba(34,197,94,.17); }
+}
+@media (prefers-reduced-motion: reduce) {
+    html.tradecore-pwa-launching .tradecore-launch-icon,
+    #tradecoreMobileHeader.tradecore-mobile-only,
+    #tradecoreMobileHeader.tradecore-mobile-only::after,
+    .tc-header-logo .tradecore-mobile-logo img,
+    .tc-header-center,
+    .tc-header-right,
+    .tc-header-right .tradecore-mobile-status-dot,
+    #tradecoreLegacyHeader { animation: none !important; }
+    #tradecoreDashboardPage .tc-card,
+    #tradecoreDashboardPage .bento-card,
+    .tradecore-mobile-tab,
+    #tradecoreDashboardPage button,
+    #tradecoreDashboardPage a,
+    .tradecore-mobile-sheet button,
+    .tradecore-mobile-sheet a { transition: none !important; }
+}
+html.tradecore-pwa-launching .tradecore-launch-icon { animation: tcBrandFloat 5.2s ease-in-out infinite; }
+
+/* TradeCore PWA: hide scrollbar chrome at every window size while preserving native scrolling. */
+html:has(#tradecoreMobileHeader),
+body:has(#tradecoreMobileHeader),
+body:has(#tradecoreMobileHeader) * {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+}
+html:has(#tradecoreMobileHeader)::-webkit-scrollbar,
+body:has(#tradecoreMobileHeader)::-webkit-scrollbar,
+body:has(#tradecoreMobileHeader) *::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    background: transparent !important;
+}
+
+/* PWA sheet header alignment: center Quick Actions, More, Install and Sync titles. */
+@media (max-width: 1023px) {
+  #tradecoreQuickActions .tradecore-mobile-sheet-card,
+  #tradecoreInstallSheet .tradecore-mobile-sheet-card,
+  #tradecoreSyncSheet .tradecore-mobile-sheet-card,
+  #tradecoreMobileSheet .tradecore-mobile-sheet-card {
+    box-sizing: border-box !important;
+    width: min(100%, 560px) !important;
+    max-width: 560px !important;
+    margin-inline: auto !important;
+  }
+
+  #tradecoreQuickActions .tradecore-mobile-sheet-card > .flex.items-start.justify-between,
+  #tradecoreInstallSheet .tradecore-mobile-sheet-card > .flex.items-start.justify-between,
+  #tradecoreSyncSheet .tradecore-mobile-sheet-card > .flex.items-start.justify-between,
+  #tradecoreMobileSheet .tradecore-mobile-sheet-card > .flex.items-start.justify-between {
+    position: relative !important;
+    display: block !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-height: 42px !important;
+    padding: 2px 42px 0 !important;
+    text-align: center !important;
+    direction: ltr !important;
+  }
+
+  #tradecoreQuickActions .tradecore-mobile-sheet-card > .flex.items-start.justify-between > div:first-child,
+  #tradecoreInstallSheet .tradecore-mobile-sheet-card > .flex.items-start.justify-between > div:first-child,
+  #tradecoreSyncSheet .tradecore-mobile-sheet-card > .flex.items-start.justify-between > div:first-child,
+  #tradecoreMobileSheet .tradecore-mobile-sheet-card > .flex.items-start.justify-between > div:first-child {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    text-align: center !important;
+  }
+
+  #tradecoreQuickActions .tradecore-sheet-title,
+  #tradecoreQuickActions .tradecore-sheet-subtitle,
+  #tradecoreInstallTitle,
+  #tradecoreInstallSubtitle,
+  #tradecoreSyncTitle,
+  #tradecoreSyncSubtitle,
+  #tradecoreMoreTitle,
+  #tradecoreMobileSheet .tradecore-sheet-subtitle {
+    display: block !important;
+    width: 100% !important;
+    text-align: center !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  #tradecoreQuickActions .tradecore-mobile-sheet-close,
+  #tradecoreInstallSheet .tradecore-mobile-sheet-close,
+  #tradecoreSyncSheet .tradecore-mobile-sheet-close,
+  #tradecoreMobileSheet .tradecore-mobile-sheet-close {
+    position: absolute !important;
+    top: 0 !important;
+    right: 0 !important;
+    left: auto !important;
+    display: inline-flex !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+  }
+
+  #tradecoreQuickActions .tradecore-install-row {
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px !important;
+    text-align: center !important;
+  }
+  #tradecoreQuickActions .tradecore-install-row > div {
+    width: 100% !important;
+    text-align: center !important;
+  }
+  #tradecoreQuickActions .tradecore-install-row button {
+    align-self: center !important;
+    min-width: 112px !important;
+  }
+
+  #tradecoreInstallSheet #tradecoreInstallPrimary,
+  #tradecoreSyncSheet #tradecoreSyncNowButton {
+    display: block !important;
+    margin-inline: auto !important;
+    text-align: center !important;
+  }
 }

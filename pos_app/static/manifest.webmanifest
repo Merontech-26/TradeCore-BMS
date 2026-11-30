@@ -1,27 +1,62 @@
 {
+  "id": "/dashboard/",
   "name": "TradeCore by Meron Tech",
   "short_name": "TradeCore",
-  "description": "TradeCore business management and POS",
+  "description": "Mfumo wa kusimamia biashara, mauzo, stoo, ripoti na wateja.",
   "lang": "sw-TZ",
-  "start_url": "/",
+  "start_url": "/dashboard/",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["fullscreen", "standalone", "minimal-ui"],
-  "background_color": "#f5f3f7",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "categories": ["business", "finance", "productivity"],
+  "launch_handler": { "client_mode": "navigate-existing" },
+  "background_color": "#ffffff",
   "theme_color": "#5b21b6",
-  "orientation": "portrait-primary",
   "icons": [
     {
       "src": "/static/tradecore-icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/static/tradecore-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/static/tradecore-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Mauzo",
+      "short_name": "Mauzo",
+      "description": "Fungua sehemu ya mauzo ya TradeCore",
+      "url": "/mauzo/",
+      "icons": [{ "src": "/static/tradecore-icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Stoo na bidhaa",
+      "short_name": "Stoo",
+      "description": "Angalia bidhaa na stock",
+      "url": "/stoo/",
+      "icons": [{ "src": "/static/tradecore-icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Ripoti",
+      "short_name": "Ripoti",
+      "description": "Fungua ripoti za biashara",
+      "url": "/ripoti/",
+      "icons": [{ "src": "/static/tradecore-icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

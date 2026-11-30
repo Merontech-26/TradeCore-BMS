@@ -19,11 +19,11 @@
             } catch (error) { /* Keep the browser default if storage is unavailable. */ }
         })();
     </script>
-    <meta name="tradecore-app-version" content="1.2.5">
+    <meta name="tradecore-app-version" content="1.3.5">
     <meta name="google" content="notranslate">
     <title>{% block title %}TradeCore POS{% endblock %}</title>
     {% load static %}
-    <link rel="manifest" href="{% static 'manifest.webmanifest' %}?v=1.2.5">
+    <link rel="manifest" href="{% static 'manifest.webmanifest' %}?v=1.3.5">
     <meta name="theme-color" content="#5b21b6" id="tradecoreThemeColor">
     <script id="tradecore-theme-first-paint-init">
         (function () {
@@ -61,6 +61,23 @@
             };
             var metaThemeColor = document.querySelector('meta[name="theme-color"]');
             if (metaThemeColor) metaThemeColor.content = themeColors[savedTheme] || (dark ? '#0f172a' : '#5b21b6');
+        })();
+    </script>
+
+    <script id="tradecore-pwa-launch-bootstrap">
+        (function () {
+            try {
+                var installed = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+                var lastLaunch = Number(sessionStorage.getItem('tradecore-pwa-last-launch') || 0);
+                if (!installed || (Date.now() - lastLaunch < 2 * 60 * 60 * 1000)) return;
+                sessionStorage.setItem('tradecore-pwa-last-launch', String(Date.now()));
+                document.documentElement.classList.add('tradecore-pwa-launching');
+                var finishLaunch = function () {
+                    window.setTimeout(function () { document.documentElement.classList.remove('tradecore-pwa-launching'); }, 180);
+                };
+                window.addEventListener('load', finishLaunch, { once: true });
+                window.setTimeout(finishLaunch, 1700);
+            } catch (error) { /* Keep the app available if browser storage is restricted. */ }
         })();
     </script>
 
@@ -296,8 +313,10 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
     {% endif %}
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="TradeCore">
-    <link rel="apple-touch-icon" href="{% static 'tradecore-icon-192.png' %}">
-    <link rel="stylesheet" href="{% static 'tradecore_pwa.css' %}?v=20261118-inventory-fit-screen-122">
+    <meta name="application-name" content="TradeCore">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'tradecore-icon-180.png' %}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'tradecore-icon-192.png' %}">
+    <link rel="stylesheet" href="{% static 'tradecore_pwa.css' %}?v=20261130-tradecore-sheets-135">
     <style id="tradecore-pwa-critical-visibility">
         /* Critical visibility guard: keeps PWA-only surfaces out of desktop even if the custom stylesheet is loading late. */
         .tradecore-mobile-only, .tradecore-mobile-sheet, #tradecoreMobileTabbar { display: none !important; }
@@ -1081,6 +1100,15 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
 </style>
 </head>
 <body data-tradecore-route="{{ request.resolver_match.url_name|default:'' }}" data-tradecore-user="{{ request.user.id|default:'session' }}" translate="no" class="font-sans min-h-screen p-4 md:py-6 md:px-[42px] flex flex-col md:flex-row gap-6">
+<div id="tradecoreLaunchScreen" class="tradecore-launch-screen" aria-hidden="true" hidden>
+    <div class="tradecore-launch-glow" aria-hidden="true"></div>
+    <div class="tradecore-launch-content">
+        <img class="tradecore-launch-icon" src="{% static 'tradecore_brand_logo.png' %}" alt="" width="144" height="96" fetchpriority="high">
+        <div class="tradecore-launch-wordmark">TradeCore</div>
+        <div class="tradecore-launch-tagline">{% trans "Biashara yako, kwa urahisi." %}</div>
+        <div class="tradecore-launch-indicator" aria-label="{% trans 'Inafungua TradeCore' %}"><span></span><span></span><span></span></div>
+    </div>
+</div>
 {% if request.user.is_authenticated %}
 <div id="tradecoreIdleLock" class="tradecore-lock-overlay{% if request.session.is_locked %} is-active{% endif %} has-wallpaper" data-wallpaper-preset="{% if request.user.profile.ui_preferences.lock_screensaver_preset %}{{ request.user.profile.ui_preferences.lock_screensaver_preset }}{% elif request.user.profile.lock_screensaver %}custom{% else %}aurora{% endif %}" data-wallpaper-fallback="{{ request.user.profile.ui_preferences.lock_screensaver_fallback|default:'aurora' }}" data-wallpaper-custom-url="{% if request.user.profile.lock_screensaver %}{{ request.user.profile.lock_screensaver.url }}{% endif %}" data-wallpaper-aurora="{% static 'wallpapers/aurora.svg' %}" data-wallpaper-dawn="{% static 'wallpapers/dawn.svg' %}" data-wallpaper-forest="{% static 'wallpapers/forest.svg' %}" data-wallpaper-video="{% static 'wallpapers/wallpaper-video.mp4' %}" data-wallpaper-custom-type="{{ request.user.profile.ui_preferences.lock_screensaver_type|default:'image' }}" data-lock-url="{% url 'lock_session' %}" data-unlock-url="{% url 'auth_unlock_session' %}" data-server-locked="{% if request.session.is_locked %}true{% else %}false{% endif %}" aria-hidden="{% if request.session.is_locked %}false{% else %}true{% endif %}" role="dialog" aria-modal="true" aria-label="{% trans 'Session locked' %}">
   <video id="tradecoreIdleLockVideo" class="tradecore-lock-wallpaper-video" muted loop playsinline preload="none" aria-hidden="true"></video>
@@ -1181,7 +1209,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
         <!-- 1. KUSHOTO: Logo Tu -->
         <div class="tc-header-logo">
             <div class="tradecore-mobile-logo">
-                <img src="{% static 'tradecore-icon-192.png' %}" alt="TradeCore" loading="eager" decoding="async">
+                <img src="{% static 'tradecore_brand_logo.png' %}" alt="TradeCore" loading="eager" decoding="async">
             </div>
         </div>
 
@@ -1397,8 +1425,8 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                 <div class="tradecore-sheet-grabber"></div>
                 <div class="flex items-start justify-between gap-4">
                     <div>
-                        <div id="tradecoreInstallTitle" class="tradecore-sheet-title">{% trans "Sakinisha TradeCore" %}</div>
-                        <div id="tradecoreInstallSubtitle" class="tradecore-sheet-subtitle">{% trans "Tumia TradeCore kama programu kwenye simu yako." %}</div>
+                        <div id="tradecoreInstallTitle" class="tradecore-sheet-title" data-default-text="{% trans 'Sakinisha TradeCore' %}">{% trans "Sakinisha TradeCore" %}</div>
+                        <div id="tradecoreInstallSubtitle" class="tradecore-sheet-subtitle" data-default-text="{% trans 'Tumia TradeCore kama programu kwenye kifaa chako.' %}">{% trans "Tumia TradeCore kama programu kwenye kifaa chako." %}</div>
                     </div>
                     <button type="button" class="tradecore-mobile-sheet-close" onclick="TradeCoreMobile.closeInstallSheet()" aria-label="{% trans "Funga" %}">&times;</button>
                 </div>
@@ -1419,7 +1447,31 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                     </div>
                 </div>
 
-                <div id="tradecoreInstallStandalone" class="tradecore-install-guide hidden">
+                <div id="tradecoreInstallMacSafari" class="tradecore-install-guide hidden">
+                    <div class="tradecore-install-guide-icon">⌘</div>
+                    <div>
+                        <div class="tradecore-install-guide-title">{% trans "Sakinisha kwenye Mac" %}</div>
+                        <div class="tradecore-install-guide-text">{% trans "Safari kwenye Mac: fungua menyu ya File kisha chagua Add to Dock. Chrome au Edge: tumia ikoni ya Install kwenye address bar au menyu ya browser." %}</div>
+                    </div>
+                </div>
+
+                <div id="tradecoreInstallDesktop" class="tradecore-install-guide hidden">
+                    <div class="tradecore-install-guide-icon">↗</div>
+                    <div>
+                        <div class="tradecore-install-guide-title">{% trans "Sakinisha kwenye kompyuta" %}</div>
+                        <div class="tradecore-install-guide-text">{% trans "Chrome au Edge: chagua ikoni ya Install karibu na anwani au kwenye menyu ya browser, kisha thibitisha Install." %}</div>
+                    </div>
+                </div>
+
+                <div id="tradecoreInstallAndroid" class="tradecore-install-guide hidden">
+                    <div class="tradecore-install-guide-icon">⌂</div>
+                    <div>
+                        <div class="tradecore-install-guide-title">{% trans "Sakinisha kwenye Android" %}</div>
+                        <div class="tradecore-install-guide-text">{% trans "Chrome: fungua menyu ya browser kisha chagua Install app au Add to Home screen. Tumia anwani yenye HTTPS." %}</div>
+                    </div>
+                </div>
+
+                <div id="tradecoreInstallStandalone" class="tradecore-install-guide hidden" data-install-title="{% trans 'TradeCore tayari imesakinishwa' %}" data-install-subtitle="{% trans 'Unaendesha TradeCore kama programu. Hakuna usakinishaji mwingine unaohitajika.' %}">
                     <div class="tradecore-install-guide-icon success">✓</div>
                     <div>
                         <div class="tradecore-install-guide-title">{% trans "TradeCore tayari imesakinishwa" %}</div>
@@ -1531,7 +1583,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                         <span class="tradecore-sheet-icon"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span><span class="tradecore-sheet-label">{% trans "Wasifu" %}</span><span class="tradecore-sheet-caption">{% trans "Picha na akaunti" %}</span>
                     </button>
                     <button type="button" class="tradecore-sheet-action" onclick="funguaSettingsModal(); TradeCoreMobile.closeMore();">
-                        <span class="tradecore-sheet-icon"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1.9-1 1.8-1.4-.5a8 8 0 0 1-1.5.9l-.2 1.5h-2.1l-.4-1.4a8 8 0 0 1-1.8 0l-.8 1.2-1.9-.8.2-1.5a8 8 0 0 1-1.3-1.3l-1.5.2-.8-1.9 1.2-.8a8 8 0 0 1 0-1.8L4.9 10l.8-1.9 1.5.2a8 8 0 0 1 1.3-1.3l-.2-1.5 1.9-.8.8 1.2a8 8 0 0 1 1.8 0l.4-1.4h2.1l.2 1.5a8 8 0 0 1 1.5.9l1.4-.5 1 1.8-1.1.9a8 8 0 0 1 0 1.8l1.2.8-.8 1.9-1.5-.2a8 8 0 0 1-1.3 1.3Z"/></svg></span><span class="tradecore-sheet-label">{% trans "Mipangilio" %}</span><span class="tradecore-sheet-caption">{% trans "Muonekano na chaguo" %}</span>
+                        <span class="tradecore-sheet-icon"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1.9-1 1.8-1.4-.5a8 8 0 0 1-1.5.9l-.2 1.5h-2.1l-.4-1.4a8 8 0 0 1-1.8 0l-.8 1.2-1.9-.8.2-1.5a8 8 0 0 1-1.3-1.3l-1.5.2-.8-1.9 1.2-.8a8 8 0 0 1 0-1.8L4.9 10l.8-1.9 1.5.2a8 8 0 0 1 1.3-1.3l-.2-1.5 1.9-.8.8 1.2a8 8 0 0 1 1.8 0l.4-1.4h2.1l.2 1.5a8 8 0 0 1 1.5.9l1.4-.5 1 1.8-1.1.9a8 8 0 0 1 0 1.8l1.2.9-.8 1.9-1.5-.2a8 8 0 0 1-1.3 1.3Z"/></svg></span><span class="tradecore-sheet-label">{% trans "Mipangilio" %}</span><span class="tradecore-sheet-caption">{% trans "Muonekano na chaguo" %}</span>
                     </button>
                     <button type="button" class="tradecore-sheet-action" onclick="TradeCoreMobile.openSyncSheet(); TradeCoreMobile.closeMore();">
                         <span class="tradecore-sheet-icon"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 18a4 4 0 1 1 .7-7.9A5.5 5.5 0 0 1 18 9a4.5 4.5 0 0 1-.5 9H7Z"/><path d="M12 12v6m-2-2 2 2 2-2"/></svg></span><span class="tradecore-sheet-label">{% trans "Bila Mtandao na Usawazishaji" %}</span><span class="tradecore-sheet-caption"><span class="tradecore-quick-pending-count" data-tradecore-pending-count>(0)</span> {% trans "yanayosubiri" %}</span>
@@ -1595,7 +1647,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
             <p class="text-[8px] sm:text-[9px] font-semibold text-gray-400 tracking-wide leading-none">
                 {% trans "Imewezeshwa na" %} <span class="font-black text-purple-900">Meron Tech</span>
                 <span class="mx-1 text-gray-300">•</span>
-                <span class="font-bold text-gray-500">v1.2.5</span>
+                <span class="font-bold text-gray-500">v1.3.5</span>
             </p>
         </footer>
 
@@ -1887,7 +1939,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
     </footer>
   </section>
 </div>
-<script src="{% static 'tradecore_lock_wallpaper.js' %}?v=1.2.5" defer></script>
+<script src="{% static 'tradecore_lock_wallpaper.js' %}?v=1.3.5" defer></script>
 
 <div id="tradecorePrinterSettingsModal" class="fixed inset-0 z-[260] hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="tradecorePrinterSettingsTitle" onclick="if(event.target===this)tradeCoreClosePrinterSettings()">
   <div class="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl">
@@ -2700,8 +2752,8 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
             }
         }
     </script>
-    <script src="{% static 'tradecore_pwa_update.js' %}?v=1.2.5" defer></script>
-    <script src="{% static 'tradecore_pwa.js' %}?v=20261105-stabilization-119" defer></script>
+    <script src="{% static 'tradecore_pwa_update.js' %}?v=1.3.5" defer></script>
+    <script src="{% static 'tradecore_pwa.js' %}?v=20261130-tradecore-sheets-135" defer></script>
 
     
 

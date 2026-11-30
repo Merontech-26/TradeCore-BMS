@@ -4722,6 +4722,15 @@ def dashboard(request):
         .order_by("-tarehe_ya_mauzo", "-id")[:200]
     )
 
+    # Invoice-level amounts actually received, including initial payments
+    # and repayments. The dashboard uses this ledger instead of the last
+    # individual product line amount when displaying Sales History.
+    dashboard_sales_payment_totals = (
+        SalePayment.objects
+        .values("mteja_id", "invoice_number")
+        .annotate(total_paid=Sum("amount"))
+    )
+
     dashboard_expense_history = (
         Matumizi.objects
         .select_related("created_by")
@@ -4894,6 +4903,7 @@ def dashboard(request):
         "miamala_recent": miamala_recent,
         "latest_sale_id": miamala_recent[0].id if miamala_recent else None,
         "dashboard_sales_history": dashboard_sales_history,
+        "dashboard_sales_payment_totals": dashboard_sales_payment_totals,
         "dashboard_expense_history": dashboard_expense_history,
         "dashboard_order_history": dashboard_order_history,
         "activity_logs": activity_logs,

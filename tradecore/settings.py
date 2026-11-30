@@ -74,7 +74,7 @@ if not SECRET_KEY:
         )
 
 _DEFAULT_ALLOWED_HOSTS = (
-    ["tradecore.merontech.co.tz", "127.0.0.1", "localhost"]
+    ["*", "tradecore.merontech.co.tz", "127.0.0.1", "localhost"]
     if DEBUG
     else ["tradecore.merontech.co.tz"]
 )
@@ -152,6 +152,7 @@ CSRF_TRUSTED_ORIGINS = _validate_origins(
             "https://tradecore.merontech.co.tz",
             "http://127.0.0.1",
             "http://localhost",
+            "http://192.168.1.169",
         ],
     ),
 )

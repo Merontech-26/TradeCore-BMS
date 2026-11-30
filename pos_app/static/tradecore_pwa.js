@@ -82,56 +82,56 @@
     function showInstallGuide(mode) {
         const el = installSheet();
         if (!el) return;
-        ['tradecoreInstallNative','tradecoreInstallIOS','tradecoreInstallStandalone','tradecoreInstallUnavailable']
-            .forEach(id => getEl(id)?.classList.add('hidden'));
+        const guides = {
+            native: 'tradecoreInstallNative',
+            ios: 'tradecoreInstallIOS',
+            macSafari: 'tradecoreInstallMacSafari',
+            desktop: 'tradecoreInstallDesktop',
+            android: 'tradecoreInstallAndroid',
+            standalone: 'tradecoreInstallStandalone',
+            unavailable: 'tradecoreInstallUnavailable'
+        };
+        Object.values(guides).forEach(id => getEl(id)?.classList.add('hidden'));
         getEl('tradecoreInstallPrimary')?.classList.add('hidden');
 
         const title = getEl('tradecoreInstallTitle');
         const subtitle = getEl('tradecoreInstallSubtitle');
-        if (mode === 'ios') {
-            getEl('tradecoreInstallIOS')?.classList.remove('hidden');
-            title && (title.textContent = 'Sakinisha TradeCore');
-            subtitle && (subtitle.textContent = 'Safari hutumia Add to Home Screen badala ya install prompt.');
-        } else if (mode === 'native') {
-            getEl('tradecoreInstallNative')?.classList.remove('hidden');
+        const guideId = guides[mode] || guides.unavailable;
+        const guide = getEl(guideId);
+        guide?.classList.remove('hidden');
+        if (title?.dataset.defaultText) title.textContent = title.dataset.defaultText;
+        if (subtitle?.dataset.defaultText) subtitle.textContent = subtitle.dataset.defaultText;
+        if (guide?.dataset.installTitle && title) title.textContent = guide.dataset.installTitle;
+        if (guide?.dataset.installSubtitle && subtitle) subtitle.textContent = guide.dataset.installSubtitle;
+        if (mode === 'native') {
             getEl('tradecoreInstallPrimary')?.classList.remove('hidden');
-            title && (title.textContent = 'Sakinisha TradeCore');
-            subtitle && (subtitle.textContent = 'TradeCore iko tayari kusakinishwa kama app.');
-        } else if (mode === 'standalone') {
-            getEl('tradecoreInstallStandalone')?.classList.remove('hidden');
-            title && (title.textContent = 'TradeCore iko tayari');
-            subtitle && (subtitle.textContent = 'Unaendesha app mode tayari.');
-        } else {
-            getEl('tradecoreInstallUnavailable')?.classList.remove('hidden');
-            title && (title.textContent = 'Install haijapatikana');
-            subtitle && (subtitle.textContent = 'Hii mara nyingi hutokea kwenye local HTTP testing.');
         }
         toggleLayer(el, true);
         document.body.classList.add('tradecore-sheet-visible');
     }
 
-    TC.install = async function () {
-        if (isStandaloneMode()) {
-            showInstallGuide('standalone');
-            return;
-        }
+    function installGuideForPlatform() {
+        if (isStandaloneMode()) return 'standalone';
+        const ua = String(navigator.userAgent || '').toLowerCase();
+        const platform = String(navigator.userAgentData?.platform || navigator.platform || '').toLowerCase();
+        const isIOS = /iphone|ipad|ipod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        if (isIOS) return 'ios';
+        if (deferredInstallPrompt) return 'native';
+        if (/android/.test(ua)) return 'android';
+        const isMac = /mac/.test(platform) || /macintosh|mac os/.test(ua);
+        const isSafari = /safari/.test(ua) && !/(chrome|crios|chromium|edg|fxios|opr)/.test(ua);
+        if (isMac && isSafari) return 'macSafari';
+        if (/windows|mac|linux|cros/.test(platform) || /windows nt|macintosh|x11|cros/.test(ua)) return 'desktop';
+        return 'unavailable';
+    }
 
-        if (deferredInstallPrompt) {
-            showInstallGuide('native');
-            return;
-        }
-
-        if (/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
-            showInstallGuide('ios');
-            return;
-        }
-
-        showInstallGuide('unavailable');
+    TC.install = function () {
+        showInstallGuide(installGuideForPlatform());
     };
 
     TC.installNowFromSheet = async function () {
         if (!deferredInstallPrompt) {
-            showInstallGuide('unavailable');
+            showInstallGuide(installGuideForPlatform());
             return;
         }
         try {
@@ -959,16 +959,30 @@
         const title = getEl('tradecoreSyncStatusTitle');
         const copy = getEl('tradecoreSyncStatusCopy');
         const icon = getEl('tradecoreSyncStatusIcon');
+        const language = (document.documentElement.lang || document.documentElement.getAttribute('lang') || 'sw').toLowerCase();
+        const isEnglish = language.startsWith('en');
         if (title) {
-            if (attention.length) title.textContent = `${attention.length} sale inahitaji attention`;
-            else if (pending.length) title.textContent = `${pending.length} sale zinasubiri sync`;
-            else title.textContent = 'Hakuna pending sales';
+            if (attention.length) title.textContent = isEnglish
+                ? `${attention.length} sale${attention.length === 1 ? '' : 's'} need attention`
+                : `${attention.length} mauzo yanahitaji kuangaliwa`;
+            else if (pending.length) title.textContent = isEnglish
+                ? `${pending.length} sale${pending.length === 1 ? '' : 's'} waiting to sync`
+                : `${pending.length} mauzo yanasubiri kusawazishwa`;
+            else title.textContent = isEnglish ? 'No pending sales' : 'Hakuna mauzo yanayosubiri';
         }
         if (copy) {
-            if (attention.length) copy.textContent = 'Stock/customer/session issue ilizuia sync. Kagua hapa.';
-            else if (pending.length && navigator.onLine) copy.textContent = 'Internet ipo. TradeCore inaweza ku-sync sasa.';
-            else if (pending.length) copy.textContent = 'Internet haipo. Sales zimehifadhiwa salama kwenye kifaa.';
-            else copy.textContent = 'Muamala ukikatika internet, TradeCore utauweka hapa.';
+            if (attention.length) copy.textContent = isEnglish
+                ? 'A stock, customer or session issue prevented syncing. Review the items below.'
+                : 'Tatizo la stock, mteja au session limezuia usawazishaji. Kagua hapa chini.';
+            else if (pending.length && navigator.onLine) copy.textContent = isEnglish
+                ? 'You are online. TradeCore can sync these sales now.'
+                : 'Internet ipo. TradeCore inaweza kusawazisha mauzo haya sasa.';
+            else if (pending.length) copy.textContent = isEnglish
+                ? 'You are offline. Sales are safely stored on this device.'
+                : 'Internet haipo. Mauzo yamehifadhiwa salama kwenye kifaa hiki.';
+            else copy.textContent = isEnglish
+                ? 'If the connection drops during a sale, TradeCore will keep it here.'
+                : 'Muamala ukikatika internet, TradeCore utauhifadhi hapa.';
         }
         if (icon) {
             icon.textContent = attention.length ? '!' : pending.length ? '↻' : '✓';
@@ -1000,8 +1014,13 @@
         const button = getEl('tradecoreSyncNowButton');
         if (button) {
             button.disabled = syncing || !navigator.onLine || pending.length === 0;
-            button.textContent = syncing ? '↻ Inasynchronize...' : '↻ Sync sasa';
-            if (!navigator.onLine) button.textContent = 'Offline — itasubiri internet';
+            const isEnglish = (document.documentElement.lang || 'sw').toLowerCase().startsWith('en');
+            button.textContent = syncing
+                ? (isEnglish ? '↻ Syncing…' : '↻ Inasawazisha…')
+                : (isEnglish ? '↻ Sync now' : '↻ Sawazisha sasa');
+            if (!navigator.onLine) button.textContent = isEnglish
+                ? 'Offline — waiting for internet'
+                : 'Bila mtandao — inasubiri internet';
         }
     }
 

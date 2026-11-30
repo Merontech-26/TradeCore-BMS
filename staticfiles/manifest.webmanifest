@@ -6,10 +6,12 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["fullscreen", "standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "background_color": "#f5f3f7",
   "theme_color": "#5b21b6",
-  "orientation": "portrait-primary",
   "icons": [
     {
       "src": "/static/tradecore-icon-192.png",

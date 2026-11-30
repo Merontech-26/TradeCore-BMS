@@ -838,6 +838,93 @@ body:has(#posContainer) #paymentDock {
 }
 </style>
 
+<style id="tradecore-pos-cart-feedback-v1">
+    /* Keep adjustment amounts on the trailing edge on the compact PWA cart. */
+    body:has(#posContainer) #paymentDock .payment-adjustment-badges {
+        box-sizing: border-box !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        gap: 6px !important;
+        width: 100% !important;
+        text-align: right !important;
+    }
+    body:has(#posContainer) #paymentDock #discountBadge,
+    body:has(#posContainer) #paymentDock #markupBadge {
+        text-align: right !important;
+        margin-left: 0 !important;
+    }
+
+    /* Explicit checked states stay visible even when utility CSS is overridden. */
+    #malipoModal input[name="payment_kind_choice"]:checked + span {
+        border-color: #7c3aed !important;
+        background: #f3e8ff !important;
+        color: #4c1d95 !important;
+        box-shadow: 0 0 0 2px rgba(124, 58, 237, .16), 0 5px 14px rgba(76, 29, 149, .10) !important;
+    }
+    #malipoModal .tradecore-payment-method-card {
+        position: relative !important;
+        box-sizing: border-box !important;
+        min-height: 76px !important;
+        transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease !important;
+    }
+    #malipoModal input[name="njia_ya_malipo"]:checked + .tradecore-payment-method-card {
+        border-color: #059669 !important;
+        background: #ecfdf5 !important;
+        box-shadow: 0 0 0 3px rgba(5, 150, 105, .16), 0 8px 18px rgba(5, 150, 105, .12) !important;
+        transform: translateY(-1px) !important;
+    }
+    #malipoModal input[name="njia_ya_malipo"]:checked + .tradecore-payment-method-card::after {
+        content: "✓";
+        position: absolute;
+        top: 6px;
+        right: 7px;
+        display: grid;
+        width: 19px;
+        height: 19px;
+        place-items: center;
+        border-radius: 50%;
+        background: #059669;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 900;
+        line-height: 1;
+    }
+    #malipoModal input[name="njia_ya_malipo"]:focus-visible + .tradecore-payment-method-card {
+        outline: 3px solid rgba(5, 150, 105, .30) !important;
+        outline-offset: 2px !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #malipoModal .tradecore-payment-method-card { transition: none !important; }
+    }
+</style>
+
+<div id="stockWarningModal" class="fixed inset-0 z-[500] hidden items-center justify-center bg-slate-950/70 p-5 backdrop-blur-sm" aria-hidden="true" role="alertdialog" aria-modal="true" aria-labelledby="stockWarningTitle" aria-describedby="stockWarningMessage" onclick="if(event.target===this)closeStockWarning()">
+    <section id="stockWarningCard" class="relative w-full max-w-md scale-95 rounded-[28px] border border-rose-200 bg-white p-6 text-center opacity-0 shadow-[0_28px_90px_rgba(15,23,42,.35)] transition-all duration-200 sm:p-8">
+        <button type="button" onclick="closeStockWarning()" class="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-rose-50 text-rose-700 transition hover:bg-rose-100" aria-label="{% trans 'Funga onyo' %}">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+        <div class="stock-warning-icon mx-auto mb-4 grid h-[76px] w-[76px] place-items-center rounded-full bg-rose-50 text-rose-600" aria-hidden="true">
+            <svg class="h-12 w-12" viewBox="0 0 48 48" fill="none"><path d="M24 5.5 44 41H4L24 5.5Z" fill="currentColor" opacity=".13"/><path d="M24 5.5 44 41H4L24 5.5Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 17v11" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="34" r="2.2" fill="currentColor"/></svg>
+        </div>
+        <p class="mb-2 text-[11px] font-black uppercase tracking-[.18em] text-rose-600">{% trans "Tahadhari ya stoo" %}</p>
+        <h2 id="stockWarningTitle" class="text-2xl font-black leading-tight text-slate-900 sm:text-[28px]">{% trans "Stock imefika mwisho" %}</h2>
+        <p id="stockWarningMessage" class="mx-auto mt-3 max-w-sm text-base font-semibold leading-relaxed text-slate-600">{% trans "Bidhaa hii haiwezi kuongezwa zaidi." %}</p>
+        <div class="mt-5 rounded-2xl border border-rose-100 bg-rose-50/70 px-4 py-3 text-left">
+            <p id="stockWarningProductName" class="break-words text-base font-black text-slate-900"></p>
+            <div class="mt-2 flex items-center justify-between gap-3 text-sm">
+                <span class="font-semibold text-slate-600">{% trans "Stock iliyopo" %}</span>
+                <strong id="stockWarningAvailable" class="tabular-nums text-base font-black text-rose-700">0</strong>
+            </div>
+            <div id="stockWarningCartRow" class="mt-1 flex items-center justify-between gap-3 text-sm">
+                <span class="font-semibold text-slate-600">{% trans "Idadi kwenye kikapu" %}</span>
+                <strong id="stockWarningInCart" class="tabular-nums text-base font-black text-slate-800">0</strong>
+            </div>
+        </div>
+        <button type="button" onclick="closeStockWarning()" class="mt-5 min-h-12 w-full rounded-2xl bg-rose-600 px-5 py-3 text-base font-black text-white shadow-lg shadow-rose-600/20 transition hover:bg-rose-700 active:scale-[.99]">{% trans "Sawa, nimeelewa" %}</button>
+    </section>
+</div>
+
 <div id="saleSuccessOverlay" role="status" aria-live="polite" class="fixed inset-0 z-[260] hidden items-center justify-center bg-slate-950/35 backdrop-blur-sm pointer-events-none px-4">
     <div id="saleSuccessCard" class="sale-success-card w-full max-w-sm rounded-3xl bg-white/95 backdrop-blur-xl border border-white shadow-2xl px-7 py-8 text-center">
         <div class="sale-success-icon mx-auto mb-4" aria-hidden="true">
@@ -1365,7 +1452,7 @@ body:has(#posContainer) #paymentDock {
                     <div class="grid grid-cols-3 gap-3">
                         <label class="cursor-pointer">
                             <input type="radio" name="njia_ya_malipo" value="CASH" class="peer sr-only" checked>
-                            <div class="rounded-xl border-2 border-gray-100 bg-white py-4 text-center peer-checked:border-emerald-500 peer-checked:bg-emerald-50 hover:border-gray-200 transition-all shadow-sm">
+                            <div class="rounded-xl border-2 border-gray-100 bg-white py-4 text-center peer-checked:border-emerald-500 peer-checked:bg-emerald-50 hover:border-gray-200 transition-all shadow-sm tradecore-payment-method-card">
                                 <span class="block text-2xl mb-1"><svg class="mx-auto mb-1 h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#tc-icon-wallet"></use></svg></span>
                                 <span class="block text-[10px] font-black text-gray-700 uppercase">{% trans "Taslimu" %}</span>
                             </div>
@@ -1373,7 +1460,7 @@ body:has(#posContainer) #paymentDock {
                         
                         <label class="cursor-pointer">
                             <input type="radio" name="njia_ya_malipo" value="MPESA" class="peer sr-only">
-                            <div class="rounded-xl border-2 border-gray-100 bg-white py-4 text-center peer-checked:border-emerald-500 peer-checked:bg-emerald-50 hover:border-gray-200 transition-all shadow-sm">
+                            <div class="rounded-xl border-2 border-gray-100 bg-white py-4 text-center peer-checked:border-emerald-500 peer-checked:bg-emerald-50 hover:border-gray-200 transition-all shadow-sm tradecore-payment-method-card">
                                 <span class="block text-2xl mb-1"><svg class="mx-auto mb-1 h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#tc-icon-smartphone"></use></svg></span>
                                 <span class="block text-[10px] font-black text-gray-700 uppercase">M-Pesa</span>
                             </div>
@@ -1381,7 +1468,7 @@ body:has(#posContainer) #paymentDock {
                         
                         <label class="cursor-pointer">
                             <input type="radio" name="njia_ya_malipo" value="BANK" class="peer sr-only">
-                            <div class="rounded-xl border-2 border-gray-100 bg-white py-4 text-center peer-checked:border-emerald-500 peer-checked:bg-emerald-50 hover:border-gray-200 transition-all shadow-sm">
+                            <div class="rounded-xl border-2 border-gray-100 bg-white py-4 text-center peer-checked:border-emerald-500 peer-checked:bg-emerald-50 hover:border-gray-200 transition-all shadow-sm tradecore-payment-method-card">
                                 <span class="block text-2xl mb-1"><svg class="mx-auto mb-1 h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#tc-icon-landmark"></use></svg></span>
                                 <span class="block text-[10px] font-black text-gray-700 uppercase">Benki</span>
                             </div>
@@ -1522,6 +1609,9 @@ const POS_I18N = {
     noStock: '{% trans "Bidhaa hii haina stock kwenye Duka." %}',
     stockEnding: '{% trans "Tahadhari! Mzigo wa stoo umefika mwisho." %}',
     stockFinished: '{% trans "Stock iliyopo imefika mwisho." %}',
+    stockWarningEmpty: '{% trans "Bidhaa hii imeisha dukani. Haijaongezwa kwenye kikapu." %}',
+    stockWarningReached: '{% trans "Umeongeza stock yote iliyopo. Hakuna bidhaa nyingine iliyobaki kuongezwa." %}',
+    stockWarningRejected: '{% trans "Ongezeko limekataliwa kwa sababu lingezidi stock iliyopo." %}',
     invoiceOpen: '{% trans "Invoice ipo wazi sasa." %}',
     noHeldToSave: '{% trans "Hakuna mauzo ya kuhifadhi." %}',
     savedToHold: '{% trans "Mauzo yamehifadhiwa kwenye Hold." %}',
@@ -2623,7 +2713,7 @@ function addFromCard(element) {
         ) || 0;
 
     if (stock <= 0) {
-        showToast(POS_I18N.noStock);
+        showStockWarning(name, 0, 0, 'empty');
         return false;
     }
 
@@ -2640,11 +2730,7 @@ function addFromCard(element) {
             existingItem.qty += 1;
 
         } else {
-
-            showToast(
-                POS_I18N.stockEnding
-            );
-
+            showStockWarning(name, stock, existingItem.qty, 'blocked');
             return;
         }
 
@@ -2672,6 +2758,13 @@ function addFromCard(element) {
 
     renderCart();
     writePosDraft();
+
+    const itemInCart = cart.find(item => item.id === id);
+    if (itemInCart && itemInCart.qty >= stock) {
+        showStockWarning(name, stock, itemInCart.qty, 'reached');
+    } else {
+        playCartAddedChime();
+    }
 }
 
 
@@ -2701,6 +2794,10 @@ function updateQty(id, delta) {
 
         item.qty =
             newQty;
+        if (delta > 0) {
+            if (newQty >= item.maxStock) showStockWarning(item.name, item.maxStock, newQty, 'reached');
+            else playCartAddedChime();
+        }
 
     }
 
@@ -2711,7 +2808,8 @@ function updateQty(id, delta) {
                 item => item.id !== id
             );
     } else if (newQty > item.maxStock) {
-        showToast('⚠️ ' + POS_I18N.stockFinished);
+        showStockWarning(item.name, item.maxStock, item.qty, item.maxStock > 0 ? 'blocked' : 'empty');
+        return;
     }
 
 
@@ -4357,7 +4455,127 @@ function playIncomingTransferChime() {
     }
 }
 
+function playCartAddedChime() {
+    try {
+        if (localStorage.getItem('tradecore_sound_enabled') === 'false') return;
+        const ctx = initAudio();
+        if (!ctx) return;
+
+        const play = () => {
+            const now = ctx.currentTime;
+            [740, 988].forEach((frequency, index) => {
+                const start = now + index * 0.075;
+                const oscillator = ctx.createOscillator();
+                const gain = ctx.createGain();
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(frequency, start);
+                gain.gain.setValueAtTime(0.0001, start);
+                gain.gain.exponentialRampToValueAtTime(0.075, start + 0.012);
+                gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.09);
+                oscillator.connect(gain);
+                gain.connect(ctx.destination);
+                oscillator.start(start);
+                oscillator.stop(start + 0.11);
+            });
+        };
+
+        if (ctx.state === 'suspended') ctx.resume().then(play).catch(() => {});
+        else play();
+    } catch (_) {
+        /* Audio feedback must never interrupt adding an item to the sale. */
+    }
+}
+
+function playStockWarningAlarm() {
+    try {
+        if (localStorage.getItem('tradecore_sound_enabled') === 'false') return;
+        const ctx = initAudio();
+        if (!ctx) return;
+
+        const play = () => {
+            const now = ctx.currentTime;
+            [880, 660, 880].forEach((frequency, index) => {
+                const start = now + index * 0.16;
+                const oscillator = ctx.createOscillator();
+                const gain = ctx.createGain();
+                oscillator.type = 'triangle';
+                oscillator.frequency.setValueAtTime(frequency, start);
+                gain.gain.setValueAtTime(0.0001, start);
+                gain.gain.exponentialRampToValueAtTime(0.13, start + 0.012);
+                gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.13);
+                oscillator.connect(gain);
+                gain.connect(ctx.destination);
+                oscillator.start(start);
+                oscillator.stop(start + 0.15);
+            });
+        };
+
+        if (ctx.state === 'suspended') ctx.resume().then(play).catch(() => {});
+        else play();
+    } catch (_) {
+        /* A blocked sound must not prevent the stock warning from appearing. */
+    }
+}
+
+function showStockWarning(productName, available, quantityInCart, reason) {
+    const modal = document.getElementById('stockWarningModal');
+    const card = document.getElementById('stockWarningCard');
+    if (!modal || !card) return;
+
+    const message = document.getElementById('stockWarningMessage');
+    const product = document.getElementById('stockWarningProductName');
+    const stockValue = document.getElementById('stockWarningAvailable');
+    const cartValue = document.getElementById('stockWarningInCart');
+    const cartRow = document.getElementById('stockWarningCartRow');
+    const stockCount = Math.max(0, Number(available) || 0);
+    const cartCount = Math.max(0, Number(quantityInCart) || 0);
+
+    if (product) product.textContent = String(productName || POS_I18N.noStock);
+    if (stockValue) stockValue.textContent = stockCount.toLocaleString();
+    if (cartValue) cartValue.textContent = cartCount.toLocaleString();
+    if (message) {
+        message.textContent = stockCount <= 0
+            ? POS_I18N.stockWarningEmpty
+            : reason === 'reached'
+                ? POS_I18N.stockWarningReached
+                : POS_I18N.stockWarningRejected;
+    }
+    if (cartRow) cartRow.classList.toggle('hidden', stockCount <= 0 && cartCount <= 0);
+
+    modal.classList.remove('hidden', 'opacity-0');
+    modal.classList.add('flex', 'opacity-100');
+    modal.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(() => {
+        card.classList.remove('scale-95', 'opacity-0');
+        card.classList.add('scale-100', 'opacity-100');
+    });
+    modal.querySelector('button')?.focus({ preventScroll: true });
+    playStockWarningAlarm();
+}
+
+function closeStockWarning() {
+    const modal = document.getElementById('stockWarningModal');
+    const card = document.getElementById('stockWarningCard');
+    if (!modal || !card || modal.classList.contains('hidden')) return;
+    modal.classList.add('opacity-0');
+    modal.classList.remove('opacity-100');
+    card.classList.remove('scale-100', 'opacity-100');
+    card.classList.add('scale-95', 'opacity-0');
+    modal.setAttribute('aria-hidden', 'true');
+    window.setTimeout(() => {
+        if (modal.getAttribute('aria-hidden') === 'true') {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }, 180);
+}
+
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeStockWarning();
+});
+
 window.kamilishaMalipoNaSMS = async function() {
+    if (posSaleBeingSubmitted) return;
     if (cart.length === 0) {
         showToast(POS_I18N.addProductFirst);
         return;
@@ -4444,6 +4662,10 @@ window.kamilishaMalipoNaSMS = async function() {
         return;
     }
 
+    // Do not leave checkout spinning forever on a weak or half-open mobile connection.
+    // Keep the transaction ID so any later retry can be checked against the same sale.
+    const checkoutController = new AbortController();
+    const checkoutTimeoutId = window.setTimeout(() => checkoutController.abort(), 30000);
     try {
         const response = await fetch(form.action || window.location.href, {
             method: 'POST',
@@ -4451,10 +4673,14 @@ window.kamilishaMalipoNaSMS = async function() {
             credentials: 'same-origin',
             redirect: 'follow',
             cache: 'no-store',
+            signal: checkoutController.signal,
             headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
         });
 
-        const data = await response.json().catch(() => null);
+        const data = await response.json().catch(error => {
+            if (error?.name === 'AbortError') throw error;
+            return null;
+        });
         if (!response.ok || !data?.ok) {
             const message = data?.message || POS_I18N.serverError;
             const error = new Error(message);
@@ -4494,8 +4720,23 @@ window.kamilishaMalipoNaSMS = async function() {
             return;
         }
 
-        // A connection can drop after the server accepts the sale. The backend
-        // idempotency marker makes retrying this exact transaction safe.
+        // An aborted request may still be processing on the server. Keep the
+        // cart and transaction ID for review/retry instead of queueing a second
+        // request immediately while the first one may still be active.
+        if (error?.name === 'AbortError') {
+            posSaleBeingSubmitted = false;
+            writePosDraft();
+            if (btn) {
+                btn.innerHTML = '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.3 3.7L2.6 17a2 2 0 001.74 3h15.32a2 2 0 001.74-3L13.7 3.7a2 2 0 00-3.4 0z"/></svg>Jaribu Tena';
+                btn.classList.remove('opacity-70', 'cursor-not-allowed');
+                btn.disabled = false;
+            }
+            showToast('Ombi limechukua muda mrefu. Kagua mauzo kwanza kabla ya kutuma tena.');
+            return;
+        }
+
+        // A connection can drop after the server accepts the sale. Reuse the
+        // transaction ID when the offline queue retries the same submission.
         if (!navigator.onLine || error?.name === 'TypeError' || /network|fetch|failed|load/i.test(error?.message || '')) {
             await queueAndFinishOffline(error?.message || POS_I18N.networkError);
             return;
@@ -4509,6 +4750,8 @@ window.kamilishaMalipoNaSMS = async function() {
             btn.disabled = false;
         }
         showToast(error?.message || 'Muamala haujakamilika.');
+    } finally {
+        window.clearTimeout(checkoutTimeoutId);
     }
 };
 </script>

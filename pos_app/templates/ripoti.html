@@ -199,6 +199,31 @@ body:has(#analysisCanvas) main {
     }
 }
 
+
+/* Mobile primary KPI cards: Gross Sales + Total Net Sales stay side by side. */
+@media (max-width: 639px) {
+    body:has(#analysisCanvas) .metric-sales-row {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+    body:has(#analysisCanvas) .metric-sales-row > .metric-card {
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 148px !important;
+        padding: 11px !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+    }
+    body:has(#analysisCanvas) .metric-sales-row > .metric-card h3 {
+        font-size: clamp(11px, 3.2vw, 16px) !important;
+        line-height: 1.2 !important;
+        overflow-wrap: anywhere !important;
+    }
+}
+
 </style>
 
 <div id="toastNotification"

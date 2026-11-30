@@ -4,28 +4,36 @@ from django.views.decorators.http import require_GET
 
 
 # TradeCore application release. Keep in sync with templates and the PWA updater.
-APP_VERSION = "1.2.5"
+APP_VERSION = "1.3.5"
 
 # Static asset cache + safe client-side background-sync queue.
 # No Django business data is cached here. Sales data lives in the PWA's
 # IndexedDB queue and is posted back to the existing /mauzo/ endpoint.
-SERVICE_WORKER_JS = r'''const APP_VERSION = "1.2.5";
-const CACHE_NAME = "tradecore-static-v1.2.5-video-wallpaper-01";
+SERVICE_WORKER_JS = r'''const APP_VERSION = "1.3.5";
+const CACHE_NAME = "tradecore-static-v1.3.5";
 const CACHE_PREFIX = "tradecore-static-";
-const STATIC_ASSETS = [
+// Required app shell assets. Never cache authenticated HTML or business data.
+const CORE_ASSETS = [
   "/static/tradecore_pwa.css",
   "/static/tradecore_pwa.js",
+  "/static/tradecore_pwa_update.js",
+  "/static/manifest.webmanifest",
+  "/static/logo.png",
+  "/static/tradecore-icon-192.png",
+  "/static/tradecore_brand_logo.png",
+  "/static/tradecore-icon-180.png",
+  "/static/tradecore-icon-512.png",
+  "/static/tradecore-icon-maskable-512.png"
+];
+// Optional enhancements are cached when available, but cannot block an update.
+const OPTIONAL_ASSETS = [
   "/static/tradecore_hardware_settings.js",
   "/static/tradecore_error_feedback.js",
   "/static/tradecore_print_options.js",
   "/static/tradecore_lock_wallpaper.js",
   "/static/wallpapers/aurora.svg",
   "/static/wallpapers/dawn.svg",
-  "/static/wallpapers/forest.svg",
-  "/static/wallpapers/wallpaper-video.mp4",
-  "/static/logo.png",
-  "/static/tradecore-icon-192.png",
-  "/static/tradecore-icon-512.png"
+  "/static/wallpapers/forest.svg"
 ];
 
 const DB_NAME = "tradecore-pwa-v2";
@@ -43,7 +51,8 @@ async function notifyClients(type, details = {}) {
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     try {
-      const total = STATIC_ASSETS.length;
+      const allAssets = [...CORE_ASSETS, ...OPTIONAL_ASSETS];
+      const total = allAssets.length;
       let completed = 0;
       let cached = 0;
       let skipped = 0;
@@ -51,7 +60,8 @@ self.addEventListener("install", event => {
       await notifyClients("TRADECORE_UPDATE_STARTED", { total, percent: 0 });
       const cache = await caches.open(CACHE_NAME);
 
-      for (const asset of STATIC_ASSETS) {
+      for (const asset of allAssets) {
+        const isCore = CORE_ASSETS.includes(asset);
         try {
           const request = new Request(new URL(asset, self.location.origin).href, {
             cache: "reload",
@@ -59,14 +69,14 @@ self.addEventListener("install", event => {
           });
           const response = await fetch(request);
           if (!response || !response.ok) {
-            throw new Error(`Asset response ${response ? response.status : 0}`);
+            throw new Error(`Asset response ${response ? response.status : 0}: ${asset}`);
           }
           await cache.put(request, response.clone());
           cached += 1;
         } catch (error) {
-          // A static asset may use a hashed URL in production. Do not block the
-          // release: the app can still request that asset through the network.
           skipped += 1;
+          // Do not activate a release missing a required app-shell asset.
+          if (isCore) throw error;
         }
 
         completed += 1;
@@ -112,10 +122,35 @@ self.addEventListener("activate", event => {
   })());
 });
 
+function offlineNavigationResponse() {
+  const html = `<!doctype html><html lang="sw"><head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#5b21b6"><title>TradeCore — Offline</title>
+    <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f5f3f7;color:#211b2b;font:16px system-ui,-apple-system,sans-serif;padding:24px;box-sizing:border-box}.card{max-width:420px;background:#fff;border-radius:24px;padding:30px;box-shadow:0 18px 55px #211b2b18;text-align:center}.mark{margin:auto auto 18px;width:64px;height:64px;overflow:hidden;border-radius:20px;background:#24103e;box-shadow:0 12px 30px #5b21b633}.mark img{width:100%;height:100%;display:block}.muted{color:#6f6879;line-height:1.6}button{border:0;border-radius:12px;background:#5b21b6;color:#fff;padding:13px 20px;font-weight:700;font-size:15px;cursor:pointer}</style></head>
+    <body><main class="card"><div class="mark"><img src="/static/tradecore-icon-192.png" alt="TradeCore"></div><h1>Huna muunganisho wa internet</h1>
+    <p class="muted">TradeCore haijahifadhi ukurasa huu kwa sababu taarifa za biashara na akaunti hulindwa. Mauzo yaliyohifadhiwa kwenye offline queue yako salama kwenye kifaa hiki. Unganisha internet kisha jaribu tena.</p>
+    <button type="button" onclick="location.reload()">Jaribu tena</button></main></body></html>`;
+  return new Response(html, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
 self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
+
+  // Network-first for page navigation. Authenticated HTML is deliberately not
+  // cached; offline users receive a safe explanation instead of stale account data.
+  if (request.mode === "navigate") {
+    event.respondWith((async () => {
+      try {
+        return await fetch(request);
+      } catch (_) {
+        return offlineNavigationResponse();
+      }
+    })());
+    return;
+  }
+
   if (!url.pathname.startsWith("/static/")) return;
 
   event.respondWith((async () => {
@@ -284,12 +319,17 @@ function backgroundSyncSales() {
         }
 
         if (response.status === 403) {
-          item.state = "needs_attention";
-          item.lastError = data?.code === "queue_owner_mismatch"
-            ? (data.message || "Offline sale hii ni ya akaunti nyingine.")
-            : "CSRF Session imeisha. Fungua App ukiwa na internet ili kusync.";
+          if (data?.code === "queue_owner_mismatch") {
+            item.state = "needs_attention";
+            item.lastError = data.message || "Offline sale hii ni ya akaunti nyingine.";
+            await putSale(item);
+            continue;
+          }
+          // A 403 may be an expired CSRF token. Keep the sale pending so the
+          // foreground page can fetch a fresh token and retry without data loss.
+          item.lastError = "Inasubiri uthibitisho wa session. Fungua TradeCore ukiwa online ili kuendelea kusync.";
           await putSale(item);
-          continue;
+          break;
         }
 
         if (response.ok && data && data.ok) {

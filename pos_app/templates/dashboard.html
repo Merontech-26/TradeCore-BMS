@@ -1141,24 +1141,8 @@ body:has(#tradecoreDashboardPage) #adminSalesChartWrap {
             <div class="overflow-x-auto">
                 <table class="min-w-[700px] w-full text-left border-collapse">
                     <thead><tr class="text-[10px] text-gray-500 uppercase tracking-wider border-b border-gray-100"><th class="pb-3 font-medium">{% translate 'Invoice No.' %}</th><th class="pb-3 font-medium">{% translate 'Customer' %}</th><th class="pb-3 font-medium">{% translate 'Attendant' %}</th><th class="pb-3 font-medium">{% translate 'Date & Time' %}</th><th class="pb-3 font-medium text-right">{% translate 'Amount (TZS)' %}</th></tr></thead>
-                    <tbody class="text-sm">
-                        {% for muamala in miamala_recent %}
-                            <tr class="dashboard-history-row transition-colors border-b border-gray-50">
-                                <td class="py-3.5 font-black text-gray-800"><div class="flex items-center gap-2"><span>{{ muamala.namba_ya_invoice|default:"—" }}</span><span class="px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100 text-[8px] font-black tracking-wide">{% translate 'RECORDED' %}</span></div></td>
-                                <td class="py-3.5 text-xs text-gray-600">{{ muamala.mteja.majina_kamili|default:"Walk-in" }}</td>
-                              <td class="py-3.5 text-xs text-gray-600">
-                                {% if muamala.muuzaji %}
-                                    {{ muamala.muuzaji.get_full_name|default:muamala.muuzaji.username }}
-                                {% else %}
-                                   {% translate "Haijarekodiwa" %}
-                                {% endif %}
-                            </td>
-                                <td class="py-3.5 text-xs text-gray-600">{{ muamala.tarehe_ya_mauzo|date:"d M Y, h:i A" }}</td>
-                                <td class="py-3.5 text-right font-black text-gray-800">{{ muamala.jumla_pesa_iliyopokelewa|default_if_none:0|floatformat:0|intcomma }}</td>
-                            </tr>
-                        {% empty %}
-                            <tr><td colspan="5" class="py-6 text-center text-gray-400 text-sm font-bold"><div class="tc-empty p-6 rounded-2xl text-center"><div class="text-2xl mb-2"><svg class="mx-auto mb-2 h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#tc-icon-receipt-text"></use></svg></div><p class="text-sm font-bold text-gray-500">{% translate 'Hakuna mauzo yoyote yaliyofanyika.' %}</p></div></td></tr>
-                        {% endfor %}
+                    <tbody id="dashboardSalesHistoryTableBody" class="text-sm">
+                        <tr><td colspan="5" class="py-6 text-center text-gray-400 text-sm font-bold">{% translate 'Inapakia historia ya mauzo...' %}</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -2035,7 +2019,9 @@ const DASHBOARD_T = {
             dashboardSalesHistoryRows = [
             {% for muamala in dashboard_sales_history %}
             {
+                id: {{ muamala.id }},
                 invoice: "{{ muamala.namba_ya_invoice|default:''|escapejs }}",
+                customerId: "{{ muamala.mteja_id|default_if_none:''|escapejs }}",
                 customer: "{{ muamala.mteja.majina_kamili|default:'Walk-in'|escapejs }}",
                 staff: "{% if muamala.muuzaji %}{{ muamala.muuzaji.get_full_name|default:muamala.muuzaji.username|escapejs }}{% else %}{% translate 'Haijarekodiwa' %}{% endif %}",
                 date: "{{ muamala.tarehe_ya_mauzo|date:'d M Y, H:i'|escapejs }}",
@@ -2109,22 +2095,64 @@ const DASHBOARD_T = {
         return new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(Math.round(Number(value)||0));
     }
 
+    const dashboardSalesPaymentTotals = {
+        {% for payment_total in dashboard_sales_payment_totals %}
+        "{{ payment_total.mteja_id }}|{{ payment_total.invoice_number|escapejs }}": Number("{{ payment_total.total_paid|default_if_none:0 }}") || 0{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    };
+
     function groupDashboardSales(){
         const groups = new Map();
         getDashboardSalesHistoryRows().forEach(row=>{
-            const key = row.invoice || `SALE-${row.date}-${row.staff}`;
+            const key = row.invoice
+                ? `${row.customerId}|${row.invoice}`
+                : `SALE-${row.id}`;
             if(!groups.has(key)){
-                groups.set(key,{invoice:row.invoice || '—',customer:row.customer,staff:row.staff,date:row.date,payment:row.payment,discount:row.discount,discountType:row.discountType,markup:row.markup,markupType:row.markupType,debt:row.debt,items:[],gross:0,paid:0});
+                const paymentKey = `${row.customerId}|${row.invoice}`;
+                groups.set(key,{invoice:row.invoice || '—',paymentKey,customer:row.customer,staff:row.staff,date:row.date,payment:row.payment,discount:row.discount,discountType:row.discountType,markup:row.markup,markupType:row.markupType,debt:row.debt,items:[],gross:0,legacyLineTotal:0,paid:0});
             }
             const g=groups.get(key);
             g.items.push(row);
             g.gross += row.sold * row.qty;
-            g.paid += row.lineTotal;
+            g.legacyLineTotal += row.lineTotal;
             if(!g.discount && row.discount) {g.discount=row.discount;g.discountType=row.discountType;}
             if(!g.markup && row.markup) {g.markup=row.markup;g.markupType=row.markupType;}
             if(!g.debt && row.debt) g.debt=row.debt;
         });
-        return [...groups.values()];
+        return [...groups.values()].map(g=>{
+            // New invoices use the invoice payment ledger (initial + repayments).
+            // Legacy invoices without ledger entries retain their historical line-total fallback.
+            g.paid = Object.prototype.hasOwnProperty.call(dashboardSalesPaymentTotals, g.paymentKey)
+                ? dashboardSalesPaymentTotals[g.paymentKey]
+                : g.legacyLineTotal;
+            return g;
+        });
+    }
+
+    function renderDashboardSalesHistoryPreview(){
+        const body = document.getElementById('dashboardSalesHistoryTableBody');
+        if(!body) return;
+
+        const groups = groupDashboardSales().slice(0, 6);
+        if(!groups.length){
+            body.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-gray-400 text-sm font-bold">{% translate "Hakuna mauzo yoyote yaliyofanyika." %}</td></tr>';
+            return;
+        }
+
+        body.innerHTML = groups.map(g => `
+            <tr class="dashboard-history-row transition-colors border-b border-gray-50">
+                <td class="py-3.5 font-black text-gray-800">
+                    <div class="flex items-center gap-2">
+                        <span>${escapeHtml(g.invoice || '—')}</span>
+                        <span class="px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100 text-[8px] font-black tracking-wide">{% translate 'RECORDED' %}</span>
+                    </div>
+                </td>
+                <td class="py-3.5 text-xs text-gray-600">${escapeHtml(g.customer)}</td>
+                <td class="py-3.5 text-xs text-gray-600">${escapeHtml(g.staff)}</td>
+                <td class="py-3.5 text-xs text-gray-600">${escapeHtml(g.date)}</td>
+                <td class="py-3.5 text-right font-black text-gray-800">${dashboardMoney(g.paid)}</td>
+            </tr>
+        `).join('');
     }
 
     function renderDashboardSalesHistory(){
@@ -2501,6 +2529,7 @@ const DASHBOARD_T = {
     });
 
     document.addEventListener('DOMContentLoaded', function () {
+        renderDashboardSalesHistoryPreview();
         // Hii inaokoa RAM kwa 90% na kufanya page i-load chap kwa kuondoa 'body:has()'
         document.body.classList.add('is-tradecore-dashboard');
 
