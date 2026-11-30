@@ -4,13 +4,13 @@ from django.views.decorators.http import require_GET
 
 
 # TradeCore application release. Keep in sync with templates and the PWA updater.
-APP_VERSION = "1.3.5"
+APP_VERSION = "1.3.6"
 
 # Static asset cache + safe client-side background-sync queue.
 # No Django business data is cached here. Sales data lives in the PWA's
 # IndexedDB queue and is posted back to the existing /mauzo/ endpoint.
-SERVICE_WORKER_JS = r'''const APP_VERSION = "1.3.5";
-const CACHE_NAME = "tradecore-static-v1.3.5";
+SERVICE_WORKER_JS = r'''const APP_VERSION = "1.3.6";
+const CACHE_NAME = "tradecore-static-v1.3.6";
 const CACHE_PREFIX = "tradecore-static-";
 // Required app shell assets. Never cache authenticated HTML or business data.
 const CORE_ASSETS = [

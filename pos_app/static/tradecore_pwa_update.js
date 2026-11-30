@@ -5,7 +5,7 @@
 (function () {
     'use strict';
 
-    const APP_VERSION = '1.3.5';
+    const APP_VERSION = '1.3.6';
     const SERVICE_WORKER_URL = '/service-worker.js';
     let registrationPromise = null;
     let registration = null;
