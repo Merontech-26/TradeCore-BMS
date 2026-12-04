@@ -7832,13 +7832,12 @@ msgstr "Use in a browser on computers, tablets, and phones"
 
 #: pos_app/templates/public/tradecore_landing.html:230
 msgid "Video demo"
-msgstr ""
+msgstr "Product video"
 
 #: pos_app/templates/public/tradecore_landing.html:231
-#, fuzzy
 #| msgid "Vipengee 0"
 msgid "Vipengele"
-msgstr "Vipengee 0"
+msgstr "Features"
 
 #: pos_app/templates/public/tradecore_landing.html:232
 #| msgid "Sajili Mfanyakazi"
@@ -7847,7 +7846,7 @@ msgstr "How it works"
 
 #: pos_app/templates/public/tradecore_landing.html:233
 msgid "Maswali"
-msgstr ""
+msgstr "FAQs"
 
 #: pos_app/templates/public/tradecore_landing.html:236
 #: pos_app/templates/registration.html:1410
@@ -7856,10 +7855,9 @@ msgstr "Log in"
 
 #: pos_app/templates/public/tradecore_landing.html:237
 #: pos_app/templates/public/tradecore_landing.html:432
-#, fuzzy
 #| msgid "Anza Demo"
 msgid "Anza demo"
-msgstr "Start Demo"
+msgstr "Start a demo"
 
 #: pos_app/templates/public/tradecore_landing.html:244
 #| msgid "Taarifa za bidhaa zimesasishwa."
@@ -7883,10 +7881,9 @@ msgstr "TradeCore is a web-based system that brings together sales, products and
 
 #: pos_app/templates/public/tradecore_landing.html:248
 #: pos_app/templates/public/tradecore_landing.html:393
-#, fuzzy
 #| msgid "Sakinisha TradeCore"
 msgid "Anza kutumia TradeCore"
-msgstr "Install TradeCore"
+msgstr "Get started with TradeCore"
 
 #: pos_app/templates/public/tradecore_landing.html:249
 #| msgid "Picha na akaunti"
@@ -7960,7 +7957,7 @@ msgstr "The video will appear here after it is uploaded."
 
 #: pos_app/templates/public/tradecore_landing.html:281
 msgid "Nafasi tayari · MP4"
-msgstr "Video slot ready · MP4"
+msgstr "Video coming soon · MP4"
 
 #: pos_app/templates/public/tradecore_landing.html:290
 #| msgid "Muonekano na chaguo"
@@ -7993,16 +7990,16 @@ msgstr "Sales, transactions, expenses, and top products."
 
 #: pos_app/templates/public/tradecore_landing.html:298
 msgid "Habari, Boss 👋"
-msgstr ""
+msgstr "Hello there 👋"
 
 #: pos_app/templates/public/tradecore_landing.html:298
 msgid "DATA YA MFANO"
 msgstr "SAMPLE DATA"
 
 #: pos_app/templates/public/tradecore_landing.html:300
-#, python-format
-msgid "↑ 12%% dhidi ya jana"
-msgstr "↑ 12%% vs. yesterday"
+#, no-python-format
+msgid "↑ 12% dhidi ya jana"
+msgstr "↑ 12% vs. yesterday"
 
 #: pos_app/templates/public/tradecore_landing.html:301
 #: pos_app/templates/public/tradecore_landing.html:385
@@ -8047,23 +8044,21 @@ msgstr "Top products"
 #: pos_app/templates/public/tradecore_landing.html:307
 #: pos_app/templates/public/tradecore_landing.html:316
 msgid "Sukari 1kg"
-msgstr ""
+msgstr "Sugar 1 kg"
 
 #: pos_app/templates/public/tradecore_landing.html:307
-#, fuzzy
 #| msgid "Tafuta"
 msgid "Mafuta 1L"
-msgstr "Search"
+msgstr "Cooking oil 1 L"
 
 #: pos_app/templates/public/tradecore_landing.html:307
 msgid "Unga 2kg"
-msgstr ""
+msgstr "Wheat flour 2 kg"
 
 #: pos_app/templates/public/tradecore_landing.html:312
-#, fuzzy
 #| msgid "Print / PDF"
 msgid "Point of Sale"
-msgstr "Print / PDF"
+msgstr "Point of sale"
 
 #: pos_app/templates/public/tradecore_landing.html:312
 #| msgid "Mauzo ya Nyuma"
@@ -8083,14 +8078,13 @@ msgid "Leo · 14:32"
 msgstr "Today · 14:32"
 
 #: pos_app/templates/public/tradecore_landing.html:315
-#, fuzzy
 #| msgid "Imelipwa"
 msgid "✓ Imelipwa"
-msgstr "Imelipwa"
+msgstr "✓ Paid"
 
 #: pos_app/templates/public/tradecore_landing.html:316
 msgid "Vipande 2 × TSh 3,200"
-msgstr ""
+msgstr "2 units × TSh 3,200"
 
 #: pos_app/templates/public/tradecore_landing.html:317
 msgid "Mafuta ya kupikia 1L"
@@ -8098,7 +8092,7 @@ msgstr "Cooking oil 1 L"
 
 #: pos_app/templates/public/tradecore_landing.html:317
 msgid "Kipande 1 × TSh 6,500"
-msgstr ""
+msgstr "1 unit × TSh 6,500"
 
 #: pos_app/templates/public/tradecore_landing.html:318
 msgid "Unga wa ngano 2kg"
@@ -8106,7 +8100,7 @@ msgstr "Wheat flour 2 kg"
 
 #: pos_app/templates/public/tradecore_landing.html:318
 msgid "Vipande 3 × TSh 4,800"
-msgstr ""
+msgstr "3 units × TSh 4,800"
 
 #: pos_app/templates/public/tradecore_landing.html:319
 #| msgid "Jumla Ndogo"
@@ -8243,7 +8237,7 @@ msgstr "now"
 
 #: pos_app/templates/public/tradecore_landing.html:387
 msgid "Mfano wa ujumbe · ripoti halisi hutegemea taarifa za biashara yako."
-msgstr "Example message · actual reports use your business data."
+msgstr "Sample message · actual reports use your business data."
 
 #: pos_app/templates/public/tradecore_landing.html:391
 msgid "Biashara yako inaendelea. Taarifa zako ziko karibu."
@@ -8275,10 +8269,9 @@ msgid ""
 msgstr "Create an account, enter your business details, and start managing your operations."
 
 #: pos_app/templates/public/tradecore_landing.html:408
-#, fuzzy
 #| msgid "Fungua cart"
 msgid "Fungua akaunti"
-msgstr "Open cart"
+msgstr "Create an account"
 
 #: pos_app/templates/public/tradecore_landing.html:408
 msgid "Jisajili na uweke taarifa za akaunti yako."
@@ -8306,7 +8299,7 @@ msgstr "Add your products and their inventory details."
 
 #: pos_app/templates/public/tradecore_landing.html:411
 msgid "Anza kusimamia"
-msgstr ""
+msgstr "Start managing"
 
 #: pos_app/templates/public/tradecore_landing.html:411
 #| msgid "Rekodi ya matumizi haijatambulika."
@@ -8318,10 +8311,9 @@ msgid "Maswali yanayoulizwa mara kwa mara"
 msgstr "Frequently asked questions"
 
 #: pos_app/templates/public/tradecore_landing.html:419
-#, fuzzy
 #| msgid "Uliza TradeCore"
 msgid "Maswali kuhusu TradeCore"
-msgstr "Uliza TradeCore"
+msgstr "TradeCore FAQs"
 
 #: pos_app/templates/public/tradecore_landing.html:422
 msgid ""
@@ -8350,10 +8342,9 @@ msgid ""
 msgstr "Yes. TradeCore supports product barcodes, stock receipts, stock counts, and transfers between inventory locations."
 
 #: pos_app/templates/public/tradecore_landing.html:425
-#, fuzzy
 #| msgid "New to TradeCore?"
 msgid "Naanzaje kutumia TradeCore?"
-msgstr "New to TradeCore?"
+msgstr "How do I get started with TradeCore?"
 
 #: pos_app/templates/public/tradecore_landing.html:425
 msgid ""
@@ -8363,7 +8354,7 @@ msgstr "Create an account on the registration page, complete your business detai
 
 #: pos_app/templates/public/tradecore_landing.html:429
 msgid "Get started"
-msgstr ""
+msgstr "Get started"
 
 #: pos_app/templates/public/tradecore_landing.html:431
 #| msgid "Simamia biashara yako kwa urahisi."

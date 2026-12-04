@@ -7643,15 +7643,15 @@ msgid ""
 "TradeCore ni mfumo wa Point of Sale (POS) na usimamizi wa biashara (BMS) "
 "unaounganisha mauzo, bidhaa na stoo, madeni ya wateja, matumizi na ripoti za "
 "biashara."
-msgstr ""
+msgstr "TradeCore ni mfumo wa mauzo (POS) na usimamizi wa biashara unaounganisha mauzo, bidhaa na stoo, madeni ya wateja, matumizi na ripoti za biashara."
 
 #: pos_app/templates/public/tradecore_landing.html:73
 msgid "POS na kurekodi mauzo"
-msgstr ""
+msgstr "Mauzo na risiti"
 
 #: pos_app/templates/public/tradecore_landing.html:74
 msgid "Usimamizi wa bidhaa, stoo na inventory"
-msgstr ""
+msgstr "Usimamizi wa bidhaa na stoo"
 
 #: pos_app/templates/public/tradecore_landing.html:75
 #, fuzzy
@@ -7673,7 +7673,7 @@ msgstr "Sauti za mauzo na taarifa za stoo."
 
 #: pos_app/templates/public/tradecore_landing.html:78
 msgid "Matumizi kupitia browser kwenye kompyuta, tablet na simu"
-msgstr ""
+msgstr "Matumizi kupitia kivinjari kwenye kompyuta, kompyuta kibao na simu"
 
 #: pos_app/templates/public/tradecore_landing.html:230
 msgid "Video demo"
@@ -7848,7 +7848,7 @@ msgstr ""
 
 #: pos_app/templates/public/tradecore_landing.html:298
 msgid "Habari, Boss 👋"
-msgstr "Habari, Boss 👋"
+msgstr "Karibu 👋"
 
 #: pos_app/templates/public/tradecore_landing.html:298
 msgid "DATA YA MFANO"
@@ -8008,27 +8008,27 @@ msgid ""
 "TradeCore ni Business Management System (BMS) iliyotengenezwa na Meron Tech. "
 "Inasaidia biashara kurekodi mauzo, kudhibiti bidhaa na stoo, kufuatilia "
 "madeni na matumizi, na kuona ripoti sehemu moja."
-msgstr ""
+msgstr "TradeCore ni mfumo wa usimamizi wa biashara uliotengenezwa na Meron Tech. Unasaidia biashara kurekodi mauzo, kusimamia bidhaa na stoo, kufuatilia madeni na matumizi, na kuona ripoti sehemu moja."
 
 #: pos_app/templates/public/tradecore_landing.html:339
 msgid "POS na mauzo (Point of Sale)"
-msgstr ""
+msgstr "Mauzo na risiti"
 
 #: pos_app/templates/public/tradecore_landing.html:340
 msgid ""
 "Rekodi mauzo, tafuta bidhaa, tumia barcode scanner, hifadhi mauzo ya "
 "kusubiri na fuatilia miamala."
-msgstr ""
+msgstr "Rekodi mauzo, tafuta bidhaa, soma misimbo pau, hifadhi mauzo yanayosubiri na fuatilia miamala."
 
 #: pos_app/templates/public/tradecore_landing.html:344
 msgid "Bidhaa na stoo (Inventory Management)"
-msgstr ""
+msgstr "Bidhaa na usimamizi wa stoo"
 
 #: pos_app/templates/public/tradecore_landing.html:345
 msgid ""
 "Fuatilia idadi ya bidhaa, stock in, stock adjustment, stock take na uhamisho "
 "wa bidhaa kati ya maeneo ya stoo."
-msgstr ""
+msgstr "Fuatilia idadi ya bidhaa, pokea bidhaa stoo, rekebisha hesabu ya stoo, hesabu bidhaa na uhamishe bidhaa kati ya maeneo ya stoo."
 
 #: pos_app/templates/public/tradecore_landing.html:349
 #, fuzzy
@@ -8064,7 +8064,7 @@ msgstr "Jina la biashara / duka"
 msgid ""
 "Angalia mwenendo wa mauzo, matumizi, faida, stock na shughuli za biashara "
 "kwenye dashboard na ripoti."
-msgstr ""
+msgstr "Angalia mwenendo wa mauzo, matumizi, faida, bidhaa za stoo na shughuli za biashara kwenye dashibodi na ripoti."
 
 #: pos_app/templates/public/tradecore_landing.html:364
 msgid "Inatumika kwenye vifaa mbalimbali"
@@ -8074,7 +8074,7 @@ msgstr ""
 msgid ""
 "Tumia TradeCore kwenye kompyuta, laptop, tablet au simu kupitia browser. PWA "
 "inaweza kusakinishwa kwenye vifaa vinavyoiunga mkono."
-msgstr ""
+msgstr "Tumia TradeCore kwenye kompyuta ya mezani, kompyuta mpakato, kompyuta kibao au simu kupitia kivinjari. PWA inaweza kusakinishwa kwenye vifaa vinavyoiunga mkono."
 
 #: pos_app/templates/public/tradecore_landing.html:374
 #, fuzzy
@@ -8206,7 +8206,7 @@ msgstr ""
 msgid ""
 "Ndiyo. TradeCore inafunguka kwenye browser ya simu na inaweza kusakinishwa "
 "kama Progressive Web App kwenye vifaa vinavyoiunga mkono."
-msgstr ""
+msgstr "Ndiyo. TradeCore inafunguka kwenye kivinjari cha simu na inaweza kusakinishwa kama programu ya wavuti (PWA) kwenye vifaa vinavyoiunga mkono."
 
 #: pos_app/templates/public/tradecore_landing.html:424
 msgid "Je, mfumo una barcode na uhamisho wa bidhaa?"
@@ -8216,7 +8216,7 @@ msgstr "Je, mfumo una barcode na uhamisho wa bidhaa?"
 msgid ""
 "Ndiyo. TradeCore ina workflows za barcode ya bidhaa, kuongeza stoo, kufanya "
 "stock take na kuhamisha bidhaa kati ya maeneo ya stoo."
-msgstr ""
+msgstr "Ndiyo. TradeCore ina hatua za kazi za misimbo pau ya bidhaa, kupokea bidhaa stoo, kuhesabu bidhaa na kuhamisha bidhaa kati ya maeneo ya stoo."
 
 #: pos_app/templates/public/tradecore_landing.html:425
 #| msgid "New to TradeCore?"
@@ -12652,3 +12652,15 @@ msgstr "Barcode hii tayari imesajiliwa kwa {product}."
 
 msgid "{count} products · {units} units"
 msgstr "Bidhaa {count} · vipande {units}"
+
+#: pos_app/templates/public/tradecore_landing.html
+msgid "TradeCore home"
+msgstr "Ukurasa wa mwanzo wa TradeCore"
+
+#: pos_app/templates/public/tradecore_landing.html
+msgid "Main navigation"
+msgstr "Menyu kuu"
+
+#: pos_app/templates/public/tradecore_landing.html
+msgid "Daily report example"
+msgstr "Mfano wa ripoti ya siku"
