@@ -366,8 +366,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
     </script>
 
     <style>
-        /* SURGERY: Global notification UI removed from Base only.
-           Notification JS/data remain untouched for later page-specific placement. */
+        /* Shared app styling. */
         /* LIGHT MODE (DEFAULT) */
         body { background-color: #eef2f5; transition: background-color 0.3s ease, color 0.3s ease; }
         .bento-card { background-color: #ffffff; border-radius: 1.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.02); }
@@ -1089,7 +1088,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
 #tradecoreIdleLock .tradecore-lock-pill:focus-within{border-color:rgba(255,255,255,.62);background:rgba(255,255,255,.25)}
 #tradecoreIdleLock .tradecore-lock-input{display:block;width:100%;height:30px;padding:0 35px 0 14px;border:0;border-radius:9999px;background:transparent;color:#fff;font-size:12px;line-height:30px;outline:none;text-align:left}
 #tradecoreIdleLock .tradecore-lock-input::placeholder{color:rgba(255,255,255,.65);opacity:1}
-#tradecoreIdleLock .tradecore-lock-submit{position:absolute;top:2px;right:3px;display:flex;width:26px;height:26px;align-items:center;justify-content:center;border:0;border-radius:50%;background:rgba(255,255,255,.24);color:#fff;font-size:19px;line-height:1;opacity:0;transform:scale(.8);pointer-events:none;transition:opacity .18s ease,transform .18s ease,background-color .18s ease}
+#tradecoreIdleLock .tradecore-lock-submit{position:absolute;top:2px;right:3px;display:flex;width:26px;height:26px;align-items:center;justify-content:center;border:0;border-radius:50%;background:rgba(255,255,255,.24);color:#fff;font-size:19px;line-height:1;opacity:1;transform:scale(1);pointer-events:auto;transition:opacity .18s ease,transform .18s ease,background-color .18s ease}
 #tradecoreIdleLock .tradecore-lock-pill.has-value .tradecore-lock-submit{opacity:1;transform:scale(1);pointer-events:auto}
 #tradecoreIdleLock .tradecore-lock-submit:hover{background:rgba(255,255,255,.42)}
 #tradecoreIdleLock .tradecore-lock-status{min-height:16px;margin-top:5px;color:rgba(255,255,255,.88);font-size:11px;line-height:14px;text-shadow:0 1px 3px rgba(0,0,0,.5)}
@@ -1110,7 +1109,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
     </div>
 </div>
 {% if request.user.is_authenticated %}
-<div id="tradecoreIdleLock" class="tradecore-lock-overlay{% if request.session.is_locked %} is-active{% endif %} has-wallpaper" data-wallpaper-preset="{% if request.user.profile.ui_preferences.lock_screensaver_preset %}{{ request.user.profile.ui_preferences.lock_screensaver_preset }}{% elif request.user.profile.lock_screensaver %}custom{% else %}aurora{% endif %}" data-wallpaper-fallback="{{ request.user.profile.ui_preferences.lock_screensaver_fallback|default:'aurora' }}" data-wallpaper-custom-url="{% if request.user.profile.lock_screensaver %}{{ request.user.profile.lock_screensaver.url }}{% endif %}" data-wallpaper-aurora="{% static 'wallpapers/aurora.svg' %}" data-wallpaper-dawn="{% static 'wallpapers/dawn.svg' %}" data-wallpaper-forest="{% static 'wallpapers/forest.svg' %}" data-wallpaper-video="{% static 'wallpapers/wallpaper-video.mp4' %}" data-wallpaper-custom-type="{{ request.user.profile.ui_preferences.lock_screensaver_type|default:'image' }}" data-lock-url="{% url 'lock_session' %}" data-unlock-url="{% url 'auth_unlock_session' %}" data-server-locked="{% if request.session.is_locked %}true{% else %}false{% endif %}" aria-hidden="{% if request.session.is_locked %}false{% else %}true{% endif %}" role="dialog" aria-modal="true" aria-label="{% trans 'Session locked' %}">
+<div id="tradecoreIdleLock" class="tradecore-lock-overlay{% if request.session.is_locked %} is-active{% endif %} has-wallpaper" data-wallpaper-preset="{% if request.user.profile.ui_preferences.lock_screensaver_preset %}{{ request.user.profile.ui_preferences.lock_screensaver_preset }}{% elif request.user.profile.lock_screensaver %}custom{% else %}aurora{% endif %}" data-wallpaper-fallback="{{ request.user.profile.ui_preferences.lock_screensaver_fallback|default:'aurora' }}" data-wallpaper-custom-url="{% if request.user.profile.lock_screensaver %}{{ request.user.profile.lock_screensaver.url }}{% endif %}" data-wallpaper-aurora="{% static 'wallpapers/aurora.svg' %}" data-wallpaper-dawn="{% static 'wallpapers/dawn.svg' %}" data-wallpaper-forest="{% static 'wallpapers/forest.svg' %}" data-wallpaper-video="{% static 'wallpapers/wallpaper-video.mp4' %}" data-wallpaper-custom-type="{{ request.user.profile.ui_preferences.lock_screensaver_type|default:'image' }}" data-lock-url="{% url 'lock_session' %}" data-unlock-url="{% url 'auth_unlock_session' %}" data-lock-timeout-minutes="{{ request.user.profile.ui_preferences.lock_timeout_minutes|default:'5' }}" data-server-locked="{% if request.session.is_locked %}true{% else %}false{% endif %}" aria-hidden="{% if request.session.is_locked %}false{% else %}true{% endif %}" role="dialog" aria-modal="true" aria-label="{% trans 'Session locked' %}">
   <video id="tradecoreIdleLockVideo" class="tradecore-lock-wallpaper-video" muted loop playsinline preload="none" aria-hidden="true"></video>
   <div class="tradecore-lock-user">
     {% if request.user.profile.picha %}<img src="{{ request.user.profile.picha.url }}" alt="" class="tradecore-lock-avatar">{% else %}<div class="tradecore-lock-avatar tradecore-lock-avatar-fallback" aria-hidden="true">{{ request.user.get_full_name|default:request.user.username|first|upper }}</div>{% endif %}
@@ -1138,9 +1137,9 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
     {% include "partials/tradecore_icon_sprite.html" %}
     {% if request.tradecore_read_only %}
     <div class="tradecore-readonly-banner">
-        <strong>Trial imeisha.</strong>
-        Data zako bado zipo salama. Unaweza kuzitazama, lakini shughuli mpya zimefungwa.
-        <a href="{% url 'billing' %}">Fungua Premium →</a>
+        <strong>{% trans "Your trial has ended." %}</strong>
+        {% trans "Your data is safe. You can view it, but new business activity is locked." %}
+        <a href="{% url 'billing' %}">{% trans "Unlock Premium →" %}</a>
     </div>
     {% endif %}
 
@@ -1287,8 +1286,8 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                 <button type="button" id="tradecoreManualLockButton" class="flex h-10 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-slate-700 shadow-sm transition hover:border-purple-300 hover:bg-purple-50" aria-label="{% trans 'Lock screen now' %}" title="{% trans 'Lock screen now (Shift+L)' %}">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg><span class="text-xs font-bold">{% trans "Lock" %}</span>
                 </button>
-                <button type="button" id="tradecoreDesktopNotificationButton" onclick="funguaNotificationModal()" class="relative flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50" taarifa-label="{% trans 'Taarifa' %}" title="{% trans 'Taarifa' %}">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" taarifa-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg>
+                <button type="button" id="tradecoreDesktopNotificationButton" onclick="funguaNotificationModal()" class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50" aria-label="{% trans 'Taarifa' %}" title="{% trans 'Taarifa' %}" aria-controls="notificationModal">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg>
                     <span id="notificationBellBadge" class="absolute -right-1 -top-1 hidden min-w-5 rounded-full bg-rose-600 px-1 text-[9px] font-black leading-5 text-white"></span>
                 </button>
 
@@ -1713,7 +1712,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
             
             <div class="bg-gray-50/80 rounded-2xl p-3.5 mt-4 border border-gray-100 shadow-inner">
                 <p id="tradecoreWelcomeTime" class="text-sm font-black text-purple-900"></p>
-                <p id="tradecoreWelcomeCopy" class="text-[11px] text-gray-500 mt-1 font-bold">{% trans "Kazi njema na mauzo mema leo!" %}</p>
+                <p id="tradecoreWelcomeCopy" class="text-[11px] text-gray-500 mt-1 font-bold">{% trans "Have a great day and successful sales today!" %}</p>
             </div>
             
             <div class="relative mx-auto mt-6 h-1.5 w-full overflow-hidden rounded-full bg-gray-100 shadow-inner">
@@ -1729,11 +1728,11 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
             <div class="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
-            <h3 id="notificationClearConfirmTitle" class="text-center text-base font-black text-slate-900">Clear notifications?</h3>
-            <p class="mt-2 text-center text-xs leading-relaxed text-slate-500">Taarifa zinazoonekana kwenye inbox zitaondolewa. Purchase Requests, mauzo na stock records hazitafutwa.</p>
+            <h3 id="notificationClearConfirmTitle" class="text-center text-base font-black text-slate-900">{% trans "Clear notifications?" %}</h3>
+            <p class="mt-2 text-center text-xs leading-relaxed text-slate-500">{% trans "Notifications shown in the inbox will be removed. Purchase requests, sales, and stock records will not be deleted." %}</p>
             <div class="mt-5 flex justify-center gap-2">
-                <button type="button" onclick="fungaClearNotificationConfirm()" class="rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-black text-slate-700">Cancel</button>
-                <button type="button" id="notificationClearConfirmButton" onclick="futaTaarifaZote()" class="rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-black text-white hover:bg-rose-700">Clear</button>
+                <button type="button" onclick="fungaClearNotificationConfirm()" class="rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-black text-slate-700">{% trans "Cancel" %}</button>
+                <button type="button" id="notificationClearConfirmButton" onclick="futaTaarifaZote()" class="rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-black text-white hover:bg-rose-700">{% trans "Clear" %}</button>
             </div>
         </section>
     </div>
@@ -1743,12 +1742,12 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
             <header class="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
                 <div class="min-w-0">
                     <h2 id="notificationModalTitle" class="text-lg font-black text-slate-900">{% trans "Taarifa" %}</h2>
-                    <p id="notificationModalSubtitle" class="mt-1 text-xs text-slate-500">{% trans "Taarifa ambazo bado hazijasomwa na alerts za moja kwa moja." %}</p>
+                <p id="notificationModalSubtitle" class="mt-1 text-xs text-slate-500">{% trans "Taarifa ambazo bado hazijasomwa na arifa za moja kwa moja." %}</p>
                 </div>
                 <div class="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-                    <button type="button" id="notificationMuteToggle" onclick="toggleTradeCoreNotificationMute()" class="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[10px] font-extrabold text-slate-600 hover:bg-slate-50" aria-pressed="false">Mute</button>
-                    <button type="button" id="notificationClearAll" onclick="funguaClearNotificationConfirm()" class="rounded-lg border border-rose-100 bg-rose-50 px-2.5 py-2 text-[10px] font-extrabold text-rose-700 hover:bg-rose-100">Clear</button>
-                    <button type="button" id="notificationMarkAllRead" class="rounded-lg bg-purple-900 px-2.5 py-2 text-[10px] font-extrabold text-white hover:bg-purple-800">Soma</button>
+                    <button type="button" id="notificationMuteToggle" onclick="toggleTradeCoreNotificationMute()" class="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[10px] font-extrabold text-slate-600 hover:bg-slate-50" aria-pressed="false">{% trans "Mute" %}</button>
+                    <button type="button" id="notificationClearAll" onclick="funguaClearNotificationConfirm()" class="rounded-lg border border-rose-100 bg-rose-50 px-2.5 py-2 text-[10px] font-extrabold text-rose-700 hover:bg-rose-100">{% trans "Clear" %}</button>
+                    <button type="button" id="notificationMarkAllRead" class="rounded-lg bg-purple-900 px-2.5 py-2 text-[10px] font-extrabold text-white hover:bg-purple-800">{% trans "Mark read" %}</button>
                     <button type="button" onclick="fungaNotificationModal()" class="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200" aria-label="{% trans 'Funga' %}">
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
                     </button>
@@ -1757,7 +1756,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
             <div class="max-h-[min(68vh,620px)] overflow-y-auto p-4">
                 <div id="notificationFeedLoading" class="py-10 text-center text-sm text-slate-500">{% trans "Inatafuta taarifa..." %}</div>
                 <div id="notificationFeedError" class="hidden rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700"><span id="notificationFeedErrorText">{% trans "Imeshindikana kupata taarifa." %}</span><button type="button" onclick="pakiaNotifications(true)" class="ml-2 font-bold underline">{% trans "Jaribu tena" %}</button></div>
-                <div id="notificationFeed" class="hidden space-y-3" taarifa-live="polite"></div>
+                <div id="notificationFeed" class="hidden space-y-3" aria-live="polite"></div>
             </div>
         </section>
     </div>
@@ -1844,7 +1843,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                     <p class="mt-1 text-[11px] text-slate-500">{% trans "Taarifa za biashara hubadilishwa kwenye wasifu wa biashara." %}</p>
                 </div>
                 <div class="flex items-center justify-between gap-4">
-                    <div><label for="tradecoreSoundEnabled" class="text-sm font-bold text-slate-800">{% trans "Sauti za mfumo" %}</label><p class="mt-1 text-xs text-slate-500">{% trans "Sauti za mauzo na taarifa za stoo." %}</p></div>
+                    <div><label for="tradecoreSoundEnabled" class="text-sm font-bold text-slate-800">{% trans "Sauti za mfumo" %}</label><p class="mt-1 text-xs text-slate-500">{% trans "Mlio mfupi kwa vitendo vya mfumo, mauzo na taarifa." %}</p></div>
                     <input type="checkbox" id="tradecoreSoundEnabled" class="h-5 w-5 rounded accent-purple-900">
                 </div>
                 <button type="button" id="tradecoreOpenPrinterSettings" onclick="tradeCoreOpenPrinterSettings()" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-sm font-bold text-slate-800 shadow-sm hover:border-purple-300">🖨️ {% trans "Printer Settings" %}</button>
@@ -1855,7 +1854,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                 <div>
                     <label for="themeSelect" class="mb-2 block text-sm font-bold text-slate-800">{% trans "Muonekano" %}</label>
                     <select id="themeSelect" onchange="toggleTheme(this.value)" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 focus:border-purple-700 focus:outline-none">
-                        <option value="light">{% trans "Mwanga" %} · Purple</option><option value="dark">{% trans "Giza" %} · Purple</option><option value="olive">Olive Light</option><option value="olive-dark">Olive Dark</option><option value="mushroom">Mushroom Light</option><option value="mushroom-dark">Mushroom Dark</option><option value="blue-glass">Blue Glass Light</option><option value="blue-glass-dark">Blue Glass Dark</option><option value="graphite-grey">Graphite Grey Light</option><option value="graphite-grey-dark">Graphite Grey Dark</option><option value="teal-velvet">Teal Velvet Light</option><option value="teal-velvet-dark">Teal Velvet Dark</option><option value="system">{% trans "Fuata kifaa" %}</option>
+                        <option value="light">{% trans "Mwanga" %} · Purple</option><option value="dark">{% trans "Giza" %} · Purple</option><option value="olive">{% trans "Olive Light" %}</option><option value="olive-dark">{% trans "Olive Dark" %}</option><option value="mushroom">{% trans "Mushroom Light" %}</option><option value="mushroom-dark">{% trans "Mushroom Dark" %}</option><option value="blue-glass">{% trans "Blue Glass Light" %}</option><option value="blue-glass-dark">{% trans "Blue Glass Dark" %}</option><option value="graphite-grey">{% trans "Graphite Grey Light" %}</option><option value="graphite-grey-dark">{% trans "Graphite Grey Dark" %}</option><option value="teal-velvet">{% trans "Teal Velvet Light" %}</option><option value="teal-velvet-dark">{% trans "Teal Velvet Dark" %}</option><option value="system">{% trans "Fuata kifaa" %}</option>
                     </select>
                 </div>
                 <div>
@@ -1890,11 +1889,22 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
       data-video-too-large="{% trans 'MP4 video must be under 25 MB.' %}"
       data-image-too-large="{% trans 'Image must be under 8 MB.' %}"
       data-removing="{% trans 'Removing uploaded wallpaper…' %}"
-      data-applying="{% trans 'Applying wallpaper…' %}">
+      data-applying="{% trans 'Applying wallpaper…' %}" data-timeout-saving="{% trans 'Saving screen lock time…' %}" data-timeout-saved="{% trans 'Screen lock time saved.' %}" data-timeout-failed="{% trans 'Could not save screen lock time.' %}">
     <header class="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-7">
       <div><h2 id="tradecoreLockWallpaperTitle" class="text-lg font-black text-slate-900">{% trans "Wallpaper & Screensaver" %}</h2><p class="mt-1 text-xs text-slate-500">{% trans "Choose a system wallpaper or use an image from your device." %}</p></div>
       <button type="button" onclick="tradeCoreCloseLockWallpaperSettings()" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200" aria-label="{% trans 'Close' %}">×</button>
     </header>
+    <div class="mx-4 mt-4 rounded-2xl border border-purple-100 bg-purple-50/70 p-4 sm:mx-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0"><label for="tradecoreLockTimeoutSelect" class="block text-sm font-black text-slate-800">{% trans "Automatic screen lock" %}</label><p class="mt-1 text-[11px] text-slate-500">{% trans "Choose how long the system waits before locking after inactivity." %}</p></div>
+        <div class="flex items-center gap-2">
+          <select id="tradecoreLockTimeoutSelect" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700">
+            <option value="5">5 {% trans "minutes" %}</option><option value="10">10 {% trans "minutes" %}</option><option value="15">15 {% trans "minutes" %}</option><option value="30">30 {% trans "minutes" %}</option><option value="60">60 {% trans "minutes" %}</option>
+          </select>
+          <button type="button" id="tradecoreLockTimeoutSave" class="rounded-xl bg-purple-900 px-4 py-2 text-xs font-black text-white">{% trans "Save time" %}</button>
+        </div>
+      </div>
+    </div>
     <div class="grid min-h-0 flex-1 gap-5 overflow-y-auto p-4 sm:grid-cols-[1.15fr_.85fr] sm:p-6">
       <div class="space-y-4">
         <div class="overflow-hidden rounded-2xl bg-slate-900 shadow-inner">
@@ -1939,7 +1949,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
     </footer>
   </section>
 </div>
-<script src="{% static 'tradecore_lock_wallpaper.js' %}?v=1.3.5" defer></script>
+<script src="{% static 'tradecore_lock_wallpaper.js' %}?v=1.3.6" defer></script>
 
 <div id="tradecorePrinterSettingsModal" class="fixed inset-0 z-[260] hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="tradecorePrinterSettingsTitle" onclick="if(event.target===this)tradeCoreClosePrinterSettings()">
   <div class="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl">
@@ -2077,7 +2087,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                     } else {
                         if (welcomeName) welcomeName.textContent = `{% trans "Karibu" %}, ${welcomeUser || ""}`;
                         if (welcomeTime) welcomeTime.textContent = salamuYaMuda;
-                        if (welcomeCopy) welcomeCopy.textContent = "Kazi njema na mauzo mema leo!";
+                        if (welcomeCopy) welcomeCopy.textContent = '{% trans "Have a great day and successful sales today!" %}';
                     }
                     
                     welcome.classList.remove("hidden");
@@ -2215,7 +2225,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
             timestamp.className = 'mt-2 text-[10px] opacity-70';
             const date = item.created_at ? new Date(item.created_at) : null;
             timestamp.textContent = date && !Number.isNaN(date.getTime())
-                ? date.toLocaleString(undefined, {day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'})
+                ? date.toLocaleString(document.documentElement.lang || 'sw-TZ', {day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'})
                 : String(item.time_label || '');
             content.appendChild(timestamp);
             header.appendChild(content);
@@ -2245,19 +2255,19 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                 const readButton = document.createElement('button');
                 readButton.type = 'button';
                 readButton.className = 'rounded-lg border border-current/15 bg-white/80 px-3 py-1.5 text-[10px] font-extrabold';
-                readButton.textContent = 'Soma';
-                readButton.title = 'Weka taarifa kuwa imesomwa';
+                readButton.textContent = '{% trans "Mark read" %}';
+                readButton.title = '{% trans "Mark this notification as read" %}';
                 readButton.addEventListener('click', async () => {
                     readButton.disabled = true;
                     try {
                         const readUrl = tradeCoreSafeInternalUrl(item.read_url);
-                        if (!readUrl) throw new Error('Invalid notification URL');
+                        if (!readUrl) throw new Error('{% trans "Notification link is unavailable." %}');
                         const response = await fetch(readUrl, {
                             method: 'POST', credentials: 'same-origin',
                             headers: {'X-CSRFToken': tradeCoreCsrfToken(), 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}
                         });
                         const result = await response.json();
-                        if (!response.ok || !result.ok) throw new Error(result.message || 'Request failed');
+                        if (!response.ok || !result.ok) throw new Error(result.message || '{% trans "The request failed. Try again." %}');
                         await pakiaNotifications(false);
                     } catch (error) {
                         readButton.disabled = false;
@@ -2271,23 +2281,23 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                 const deleteButton = document.createElement('button');
                 deleteButton.type = 'button';
                 deleteButton.className = 'rounded-lg border border-rose-200 bg-white/80 px-3 py-1.5 text-[10px] font-extrabold text-rose-700 hover:bg-rose-50';
-                deleteButton.textContent = 'Futa';
-                deleteButton.title = 'Futa notification hii';
+                deleteButton.textContent = '{% trans "Delete" %}';
+                deleteButton.title = '{% trans "Delete this notification" %}';
                 deleteButton.addEventListener('click', async () => {
                     deleteButton.disabled = true;
                     try {
                         const deleteUrl = tradeCoreSafeInternalUrl(item.delete_url);
-                        if (!deleteUrl) throw new Error('Invalid notification URL');
+                        if (!deleteUrl) throw new Error('{% trans "Notification link is unavailable." %}');
                         const response = await fetch(deleteUrl, {
                             method: 'POST', credentials: 'same-origin',
                             headers: {'X-CSRFToken': tradeCoreCsrfToken(), 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}
                         });
                         const result = await response.json();
-                        if (!response.ok || !result.ok) throw new Error(result.message || 'Request failed');
+                        if (!response.ok || !result.ok) throw new Error(result.message || '{% trans "The request failed. Try again." %}');
                         await pakiaNotifications(false);
                     } catch (error) {
                         deleteButton.disabled = false;
-                        if (typeof showToast === 'function') showToast('Imeshindikana kufuta taarifa.');
+                        if (typeof showToast === 'function') showToast('{% trans "Could not delete the notification." %}');
                     }
                 });
                 actions.appendChild(deleteButton);
@@ -2297,8 +2307,8 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                 const dismissButton = document.createElement('button');
                 dismissButton.type = 'button';
                 dismissButton.className = 'rounded-lg border border-rose-200 bg-white/80 px-3 py-1.5 text-[10px] font-extrabold text-rose-700 hover:bg-rose-50';
-                dismissButton.textContent = 'Futa';
-                dismissButton.title = 'Ondoa alert hii kwenye kifaa hiki';
+                dismissButton.textContent = '{% trans "Dismiss" %}';
+                dismissButton.title = '{% trans "Dismiss this alert on this device" %}';
                 dismissButton.addEventListener('click', async () => {
                     dismissButton.disabled = true;
                     try {
@@ -2308,12 +2318,12 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                             body:JSON.stringify({alert_key:item.alert_key})
                         });
                         const result = await response.json();
-                        if (!response.ok || !result.ok) throw new Error(result.message || 'Imeshindikana kufuta alert.');
+                        if (!response.ok || !result.ok) throw new Error(result.message || '{% trans "Could not dismiss the notification." %}');
                         tradeCoreDismissLiveAlert(item.alert_key);
                         await pakiaNotifications(false);
                     } catch (error) {
                         dismissButton.disabled = false;
-                        if (typeof showToast === 'function') showToast(error.message || 'Imeshindikana kufuta alert.');
+                        if (typeof showToast === 'function') showToast(error.message || '{% trans "Could not dismiss the notification." %}');
                     }
                 });
                 actions.appendChild(dismissButton);
@@ -2349,7 +2359,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                 const rawAlerts = Array.isArray(data.alerts) ? data.alerts : [];
                 window.__tradeCoreCurrentAlerts = rawAlerts;
                 const dismissedKeys = tradeCoreGetDismissedLiveAlerts();
-                const visibleAlerts = rawAlerts.filter(item => !item.alert_key || !dismissedKeys.has(String(item.alert_key)));
+                const visibleAlerts = rawAlerts.filter(item => item.kind === 'stock' || !item.alert_key || !dismissedKeys.has(String(item.alert_key)));
                 feed.replaceChildren();
                 if (!visibleAlerts.length) {
                     const empty = document.createElement('div');
@@ -2368,17 +2378,17 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                 }
 
                 const unreadCount = Number(data.unread_count || 0);
-                const liveCount = visibleAlerts.filter(item => item.is_live).length;
-                // The red bell badge represents persisted unread notifications only.
-                // Live stock/order alerts stay visible in the feed but are counted separately.
+                const liveCount = Number(data.live_count ?? visibleAlerts.filter(item => item.is_live).length);
+                // The bell badge includes saved unread notices and live stock/order alerts.
+                const badgeCount = Number(data.alert_count ?? (unreadCount + liveCount));
                 if (badge) {
-                    badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
-                    badge.classList.toggle('hidden', unreadCount <= 0);
+                    badge.textContent = badgeCount > 99 ? '99+' : String(badgeCount);
+                    badge.classList.toggle('hidden', badgeCount <= 0);
                 }
                 document.querySelectorAll('.tradecore-notification-count').forEach(node => {
                     node.textContent = String(unreadCount);
                 });
-                if (subtitle) subtitle.textContent = `${unreadCount} {% trans "hazijasomwa" %} · ${liveCount} {% trans "live alerts" %} · ${visibleAlerts.length} {% trans "taarifa" %}`;
+                if (subtitle) subtitle.textContent = `${unreadCount} {% trans "unread" %} · ${liveCount} {% trans "live alerts" %} · ${visibleAlerts.length} {% trans "notifications" %}`;
                 feed.classList.remove('hidden');
             } catch (error) {
                 if (errorText) errorText.textContent = error?.message || '{% trans "Jaribu tena." %}';
@@ -2400,7 +2410,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                     body: JSON.stringify({live_alert_keys:liveKeys})
                 });
                 const data = await response.json();
-                if (!response.ok || !data.ok) throw new Error(data.message || 'Request failed');
+                if (!response.ok || !data.ok) throw new Error(data.message || '{% trans "The request failed. Try again." %}');
                 tradeCoreDismissCurrentLiveAlerts();
                 window.fungaFloatingAlert?.();
                 await pakiaNotifications(false);
@@ -2440,12 +2450,12 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
         function tradeCoreSyncMuteButtons(muted) {
             document.documentElement.classList.toggle('tc-notifications-muted', !!muted);
             document.querySelectorAll('[data-notification-mute-toggle]').forEach(button => {
-                button.textContent = muted ? 'Unmute' : 'Mute';
+                button.textContent = muted ? '{% trans "Unmute" %}' : '{% trans "Mute" %}';
                 button.setAttribute('aria-pressed', muted ? 'true' : 'false');
             });
             const mainButton = document.getElementById('notificationMuteToggle');
             if (mainButton) {
-                mainButton.textContent = muted ? 'Unmute' : 'Mute';
+                mainButton.textContent = muted ? '{% trans "Unmute" %}' : '{% trans "Mute" %}';
                 mainButton.setAttribute('aria-pressed', muted ? 'true' : 'false');
             }
             window.tradeCoreNotificationsMuted = !!muted;
@@ -2458,7 +2468,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                     headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'}
                 });
                 const result = await response.json();
-                if (!response.ok || !result.ok) throw new Error('Preferences unavailable');
+                if (!response.ok || !result.ok) throw new Error('{% trans "Notification preferences are unavailable." %}');
                 const muted = result.preferences?.notifications_muted === true;
                 try { localStorage.setItem(`tradecore_notifications_muted_${tradeCoreNotificationUserKey()}`, muted ? '1' : '0'); } catch (error) {}
                 tradeCoreSyncMuteButtons(muted);
@@ -2480,13 +2490,13 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                     body:JSON.stringify({notifications_muted:!!muted})
                 });
                 const result = await response.json();
-                if (!response.ok || !result.ok) throw new Error(result.message || 'Imeshindikana kuhifadhi mute.');
+                if (!response.ok || !result.ok) throw new Error(result.message || '{% trans "Could not save notification preferences." %}');
                 try { localStorage.setItem(`tradecore_notifications_muted_${tradeCoreNotificationUserKey()}`, muted ? '1' : '0'); } catch (error) {}
                 tradeCoreSyncMuteButtons(!!muted);
-                if (typeof showToast === 'function') showToast(muted ? 'Notifications zimemutewa.' : 'Notifications zimewashwa.');
+                if (typeof showToast === 'function') showToast(muted ? '{% trans "Notifications are muted." %}' : '{% trans "Notifications are enabled." %}');
                 return true;
             } catch (error) {
-                if (typeof showToast === 'function') showToast(error.message || 'Imeshindikana kubadili mute.');
+                if (typeof showToast === 'function') showToast(error.message || '{% trans "Could not update notification preferences." %}');
                 return false;
             } finally { buttons.forEach(button => button.disabled = false); }
         }
@@ -2522,13 +2532,13 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                     body:JSON.stringify({live_alert_keys:liveKeys})
                 });
                 const result = await response.json();
-                if (!response.ok || !result.ok) throw new Error(result.message || 'Clear imeshindikana.');
+                if (!response.ok || !result.ok) throw new Error(result.message || '{% trans "Could not clear notifications." %}');
                 tradeCoreDismissCurrentLiveAlerts();
                 window.fungaFloatingAlert?.();
                 await pakiaNotifications(false);
-                if (typeof showToast === 'function') showToast('Notifications zimeondolewa.');
+                if (typeof showToast === 'function') showToast('{% trans "Notifications cleared." %}');
             } catch (error) {
-                if (typeof showToast === 'function') showToast(error.message || 'Imeshindikana ku-clear notifications.');
+                if (typeof showToast === 'function') showToast(error.message || '{% trans "Could not clear notifications." %}');
             } finally {
                 if (button) button.disabled = false;
                 if (confirmButton) confirmButton.disabled = false;
@@ -2589,8 +2599,8 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                 const script = document.createElement('script');
                 script.src = 'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js';
                 script.async = true;
-                script.onload = () => window.Cropper ? resolve(window.Cropper) : reject(new Error('CropperJS haipatikani.'));
-                script.onerror = () => reject(new Error('Imeshindikana kupakia zana ya picha.'));
+                script.onload = () => window.Cropper ? resolve(window.Cropper) : reject(new Error('{% trans "The image editing tool is unavailable." %}'));
+                script.onerror = () => reject(new Error('{% trans "Could not load the image editing tool." %}'));
                 document.head.appendChild(script);
             }).catch(error => { tradeCoreCropperPromise = null; throw error; });
             return tradeCoreCropperPromise;
@@ -2970,7 +2980,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
 
 
 <script src="{% static 'tradecore_hardware_settings.js' %}" defer></script>
-<script src="{% static 'tradecore_error_feedback.js' %}" defer></script>
+<script src="{% static 'tradecore_error_feedback.js' %}?v=20261204-action-sound" defer></script>
 <script src="{% static 'tradecore_print_options.js' %}" defer></script>
 
 <script id="tradecore-session-lock-and-toast">
@@ -2979,8 +2989,8 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
  document.querySelectorAll('#tradecoreDjangoMessages [data-message-level]').forEach((node,index)=>{setTimeout(()=>{node.style.opacity='0';node.style.transform='translateY(8px)';setTimeout(()=>node.remove(),260)},2800+index*250)});
  if(!overlay)return;
  const form=document.getElementById('tradecoreUnlockForm'),input=document.getElementById('tradecoreUnlockPassword'),pill=document.getElementById('tradecoreUnlockPill'),status=document.getElementById('tradecoreUnlockStatus');
- const idleMs=300000,lockKey='tradecore_locked_user_'+document.body.dataset.tradecoreUser;let timer=0,lastActivity=Date.now(),locked=overlay.dataset.serverLocked==='true',priorInert=[],previousOverflow='';
- function csrfToken(){const field=document.querySelector('[name=csrfmiddlewaretoken]');if(field?.value)return field.value;const match=document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);try{return match?decodeURIComponent(match[1]):''}catch(e){return match?.[1]||''}}
+ const idleOptions=[5,10,15,30,60],lockKey='tradecore_locked_user_'+document.body.dataset.tradecoreUser,timeoutStorageKey='tradecore_lock_timeout_'+(document.body.dataset.tradecoreUser||'session');let idleMinutes=idleOptions.includes(Number(overlay.dataset.lockTimeoutMinutes))?Number(overlay.dataset.lockTimeoutMinutes):5,idleMs=idleMinutes*60000,timer=0,lastActivity=Date.now(),locked=overlay.dataset.serverLocked==='true',priorInert=[],previousOverflow='';
+ function csrfToken(){const match=document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);try{if(match)return decodeURIComponent(match[1])}catch(e){}const field=document.querySelector('[name=csrfmiddlewaretoken]');return field?.value||''}
  function setPageLocked(value){if(value){previousOverflow=document.body.style.overflow;priorInert=[...document.body.children].filter(node=>node!==overlay).map(node=>[node,node.inert]);priorInert.forEach(([node])=>{node.inert=true});document.body.style.overflow='hidden';return}document.body.style.overflow=previousOverflow;priorInert.forEach(([node,wasInert])=>{node.inert=wasInert});priorInert=[]}
  function showLock(){overlay.classList.remove('is-closing');overlay.classList.add('is-active');overlay.setAttribute('aria-hidden','false');setPageLocked(true);window.tradeCorePlayLockWallpaper?.();clearTimeout(timer);setTimeout(()=>input?.focus(),360)}
  function persistLock(){fetch(overlay.dataset.lockUrl,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':csrfToken(),'X-Requested-With':'XMLHttpRequest'},body:'{}'}).catch(()=>{})}
@@ -2988,15 +2998,17 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
  function finishUnlock(){overlay.classList.remove('is-active');overlay.classList.add('is-closing');setTimeout(()=>{if(locked)return;overlay.classList.remove('is-closing');overlay.setAttribute('aria-hidden','true');setPageLocked(false);window.tradeCorePauseLockWallpaper?.();lastActivity=Date.now();schedule()},360)}
  function unlock(){locked=false;finishUnlock();try{localStorage.removeItem(lockKey)}catch(e){}}
  function schedule(){clearTimeout(timer);if(!locked)timer=setTimeout(()=>lock(true),Math.max(0,idleMs-(Date.now()-lastActivity)))}
+ function applyLockTimeout(value){const minutes=Number(value);if(!idleOptions.includes(minutes))return;idleMinutes=minutes;idleMs=minutes*60000;lastActivity=Date.now();schedule()}
+ window.tradeCoreSetIdleLockTimeout=applyLockTimeout;
  function activity(event){const target=event?.target;const editing=target&&(target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));if(event?.type==='keydown'&&event.shiftKey&&!event.altKey&&!event.ctrlKey&&!event.metaKey&&String(event.key||'').toLowerCase()==='l'&&!editing){event.preventDefault();lock(true);return}if(locked)return;lastActivity=Date.now();schedule()}
  function updatePill(){pill?.classList.toggle('has-value',Boolean(input?.value))}
  ['mousemove','mousedown','touchstart','scroll','pointerdown','pointermove','wheel'].forEach(name=>window.addEventListener(name,activity,{passive:true}));window.addEventListener('keydown',activity,{passive:false});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastActivity>=idleMs)lock(true)});
- window.addEventListener('storage',event=>{if(event.key!==lockKey)return;if(event.newValue==='1')lock(false);else if(event.newValue===null&&locked){locked=false;finishUnlock()}});
+ window.addEventListener('storage',event=>{if(event.key===timeoutStorageKey){applyLockTimeout(event.newValue||5);return}if(event.key!==lockKey)return;if(event.newValue==='1')lock(false);else if(event.newValue===null&&locked){locked=false;finishUnlock()}});
  document.getElementById('tradecoreManualLockButton')?.addEventListener('click',()=>lock(true));
  input?.addEventListener('input',updatePill);updatePill();
  if(locked){try{localStorage.setItem(lockKey,'1')}catch(e){}showLock()}else{try{if(localStorage.getItem(lockKey)==='1')lock(true)}catch(e){}schedule()}
- form?.addEventListener('submit',async event=>{event.preventDefault();if(!input?.value)return;status.textContent='';try{const response=await fetch(overlay.dataset.unlockUrl,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':csrfToken(),'X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({password:input.value})});const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.message||'Could not unlock.');input.value='';updatePill();status.textContent='';unlock()}catch(error){status.textContent=error.message||'Could not unlock.';input.value='';updatePill();pill?.classList.remove('tradecore-lock-shake');void pill?.offsetWidth;pill?.classList.add('tradecore-lock-shake');pill?.addEventListener('animationend',()=>pill.classList.remove('tradecore-lock-shake'),{once:true});window.TradeCoreErrorFeedback?.play?.('session-unlock')}});
+ form?.addEventListener('submit',async event=>{event.preventDefault();if(!input?.value)return;status.textContent='';try{const response=await fetch(overlay.dataset.unlockUrl,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':csrfToken(),'X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({password:input.value})});const data=await response.json().catch(()=>({}));if(response.status===403)throw new Error('{% trans "Your session has expired. Refresh the page, then try again." %}');if(!response.ok||!data.ok)throw new Error(data.message||'{% trans "Could not unlock this screen." %}');input.value='';updatePill();status.textContent='';unlock()}catch(error){status.textContent=error.message||'{% trans "Could not unlock this screen." %}';input.value='';updatePill();pill?.classList.remove('tradecore-lock-shake');void pill?.offsetWidth;pill?.classList.add('tradecore-lock-shake');pill?.addEventListener('animationend',()=>pill.classList.remove('tradecore-lock-shake'),{once:true});window.TradeCoreErrorFeedback?.play?.('session-unlock')}});
 })();
 </script>
 </body>

@@ -523,19 +523,19 @@
             
             
         </a>
-        <a class="tc-top-link" href="{% url 'logout' %}">Toka</a>
+        <a class="tc-top-link" href="{% url 'logout' %}">{% trans "Sign out" %}</a>
     </div>
 
     <section class="tc-hero">
-        <div class="tc-pill"><span class="tc-dot"></span>TRADECORE PREMIUM</div>
-        <h1>Dhibiti Biashara, <span class="tc-gradient">Kuza Faida.</span></h1>
-        <p>Jaribu TradeCore kwa siku 30 bila malipo. Ukiona thamani yake, fungua Premium kwa TZS 20,000 tu kwa mwezi — au lipia muda mrefu upate TZS 15,000 kwa mwezi.</p>
+        <div class="tc-pill"><span class="tc-dot"></span>{% trans "TRADECORE PREMIUM" %}</div>
+        <h1>{% trans "Manage your business," %} <span class="tc-gradient">{% trans "Grow your profit." %}</span></h1>
+        <p>{% trans "Try TradeCore free for 30 days. If it works for your business, unlock Premium for TZS 20,000 per month, or choose a longer plan for TZS 15,000 per month." %}</p>
     </section>
 
     {% if trial_read_only %}
     <div class="tc-readonly-notice" style="margin:-8px auto 26px;max-width:850px;">
-        <strong>Trial imeisha.</strong>
-        Data zako bado zipo salama. Unaweza kuzitazama, lakini shughuli mpya zimefungwa hadi uwashe Premium.
+        <strong>{% trans "Your trial has ended." %}</strong>
+        {% trans "Your data is safe. You can view it, but new business activity is locked until you activate Premium." %}
     </div>
     {% endif %}
 
@@ -545,88 +545,88 @@
             <div class="tc-card-head">
                 <div>
                     <div class="tc-kicker">TradeCore Starter</div>
-                    <div class="tc-title">30-Day Trial</div>
+                    <div class="tc-title">{% trans "30-day trial" %}</div>
                 </div>
-                <span class="tc-plan-badge tc-starter-badge">BURE</span>
+                <span class="tc-plan-badge tc-starter-badge">{% trans "FREE" %}</span>
             </div>
 
             <div class="tc-price">
                 <strong>TZS 0</strong>
-                <span>/ 30 days</span>
+                <span>{% trans "/ 30 days" %}</span>
             </div>
 
-            <p class="tc-copy">Anza kutumia TradeCore kwenye biashara yako halisi na uone thamani yake kabla hujalipia.</p>
+            <p class="tc-copy">{% trans "Start using TradeCore in your real business and see its value before you pay." %}</p>
 
             {% if subscription and subscription.is_trial_expired %}
             <div class="tc-plan-status" style="background:rgba(212,175,55,.08);border-color:rgba(212,175,55,.16);color:#6d5a24;margin-bottom:14px;">
-                <strong>Trial imeisha.</strong><br>
-                Taarifa zako hazifutiki. Fungua Premium ili uendelee kufanya shughuli za biashara.
+                <strong>{% trans "Your trial has ended." %}</strong><br>
+                {% trans "Your data will not be deleted. Activate Premium to continue business operations." %}
             </div>
             {% endif %}
 
             <div class="tc-mini-features">
-                <div class="tc-mini-feature"><span class="tc-mini-dot">✓</span>POS & Mauzo</div>
-                <div class="tc-mini-feature"><span class="tc-mini-dot">✓</span>Bidhaa & Stoo</div>
-                <div class="tc-mini-feature"><span class="tc-mini-dot">✓</span>Wateja</div>
-                <div class="tc-mini-feature"><span class="tc-mini-dot">✓</span>Basic Reports</div>
-                <div class="tc-mini-feature"><span class="tc-mini-dot">✓</span>1 User</div>
-                <div class="tc-mini-feature"><span class="tc-mini-dot">✓</span>1 Branch</div>
+                <div class="tc-mini-feature"><span class="tc-mini-dot">✓</span>{% trans "POS & Sales" %}</div>
+                <div class="tc-mini-feature"><span class="tc-mini-dot">✓</span>{% trans "Products & Inventory" %}</div>
+                <div class="tc-mini-feature"><span class="tc-mini-dot">✓</span>{% trans "Customers" %}</div>
+                <div class="tc-mini-feature"><span class="tc-mini-dot">✓</span>{% trans "Basic reports" %}</div>
+                <div class="tc-mini-feature"><span class="tc-mini-dot">✓</span>{% trans "1 user" %}</div>
+                <div class="tc-mini-feature"><span class="tc-mini-dot">✓</span>{% trans "1 branch" %}</div>
             </div>
 
 <a class="tc-primary" href="{% url 'dashboard' %}" style="margin-top:auto;text-decoration:none;">
                 {% if subscription and subscription.is_trial_expired %}
-                <span>Ingia Tena</span>
+                <span>{% trans "Sign in again" %}</span>
                 {% elif subscription and subscription.plan_type == "PREMIUM" and not subscription.is_premium_expired %}
-                <span>Rudi Kwenye Dashibodi</span>
+                <span>{% trans "Return to dashboard" %}</span>
                 {% else %}
-                <span>Anza Sasa — Ni Bure!</span>
+                <span>{% trans "Get started — it's free!" %}</span>
                 {% endif %}
                 <span>→</span>
             </a>
-            <div class="tc-secure">Furahia siku 30 za bure kabisa.</div>
+            <div class="tc-secure">{% trans "Enjoy 30 days completely free." %}</div>
         </section>
 
         <!-- PREMIUM -->
         <section class="tc-card tc-premium tc-premium-card">
-            <div class="tc-badge">Inapendekezwa</div>
+            <div class="tc-badge">{% trans "Recommended" %}</div>
             <div class="tc-kicker">TradeCore Premium</div>
-            <div class="tc-title">Kila kitu. Bila vikwazo.</div>
+            <div class="tc-title">{% trans "Everything. No limits." %}</div>
 
             <div class="tc-price">
                 <strong>TZS 20,000</strong>
-                <span>/ mwezi</span>
+                <span>{% trans "/ month" %}</span>
             </div>
 
-            <p class="tc-copy">Kwa biashara inayotaka control zaidi, automation, team management na uwezo wa kukua.</p>
+            <p class="tc-copy">{% trans "For businesses that need more control, automation, team management, and room to grow." %}</p>
 
             <div class="tc-features">
-                <div class="tc-feature"><span class="tc-check">✓</span>Unlimited Users</div>
-                <div class="tc-feature"><span class="tc-check">✓</span>Multi-Branch Management</div>
-                <div class="tc-feature"><span class="tc-check">✓</span>Advanced Profit & Analytics</div>
-                <div class="tc-feature"><span class="tc-check">✓</span>Smart Inventory & Stock Transfer</div>
-                <div class="tc-feature"><span class="tc-check">✓</span>WhatsApp & SMS Automation</div>
-                <div class="tc-feature"><span class="tc-check gold">✓</span>Daily Business Reports</div>
-                <div class="tc-feature"><span class="tc-check">✓</span>Employee Management</div>
-                <div class="tc-feature"><span class="tc-check gold">✓</span>Priority Support</div>
+                <div class="tc-feature"><span class="tc-check">✓</span>{% trans "Unlimited users" %}</div>
+                <div class="tc-feature"><span class="tc-check">✓</span>{% trans "Multi-branch management" %}</div>
+                <div class="tc-feature"><span class="tc-check">✓</span>{% trans "Advanced profit & analytics" %}</div>
+                <div class="tc-feature"><span class="tc-check">✓</span>{% trans "Smart inventory & stock transfers" %}</div>
+                <div class="tc-feature"><span class="tc-check">✓</span>{% trans "WhatsApp & SMS automation" %}</div>
+                <div class="tc-feature"><span class="tc-check gold">✓</span>{% trans "Daily business reports" %}</div>
+                <div class="tc-feature"><span class="tc-check">✓</span>{% trans "Employee management" %}</div>
+                <div class="tc-feature"><span class="tc-check gold">✓</span>{% trans "Priority support" %}</div>
             </div>
 
             <button class="tc-primary tc-gold-btn" type="button" id="openMobileBtn" style="margin-top:auto;">
-                <span>Anza Kutumia · Lipia Sasa</span><span>→</span>
+                <span>{% trans "Start using · Pay now" %}</span><span>→</span>
             </button>
-            <div class="tc-secure">Chagua muda na Mobile Money au Bank kwenye checkout.</div>
+            <div class="tc-secure">{% trans "Choose a plan and pay with Mobile Money or bank transfer at checkout." %}</div>
         </section>
 
         <!-- OFFER BAR -->
         <aside class="tc-card tc-offer-bar">
             <div class="tc-offer-inner">
                 <div class="tc-offer-copy">
-                    <div class="tc-kicker">Special Offer</div>
-                    <h2>Lipa zaidi. Okoa zaidi.</h2>
+                    <div class="tc-kicker">{% trans "Special offer" %}</div>
+                    <h2>{% trans "Pay for longer. Save more." %}</h2>
                     <p>
-                        Mwezi 1 hadi 6 ni TZS 20,000 kwa mwezi.
-                        <strong>Kuanzia miezi 7, unalipa TZS 15,000 tu kwa mwezi.</strong>
+                        {% trans "Plans from 1 to 6 months cost TZS 20,000 per month." %}
+                        <strong>{% trans "From 7 months, you pay only TZS 15,000 per month." %}</strong>
                     </p>
-                    <div class="tc-offer-note">Chagua offer hapa; checkout itafunguka na muda huo tayari umechaguliwa.</div>
+                    <div class="tc-offer-note">{% trans "Choose an offer here; checkout will open with that plan selected." %}</div>
                 </div>
 
                 <div class="tc-offer-options">
@@ -636,9 +636,9 @@
                         <span class="months">{{ option.label }}</span>
                         <span class="amount">TZS {{ option.total_display }}</span>
                         {% if option.discount %}
-                        <span class="saving">Okoa TZS {{ option.discount_display }}</span>
+                        <span class="saving">{% trans "Save" %} TZS {{ option.discount_display }}</span>
                         {% else %}
-                        <span class="saving">TZS {{ option.monthly_display }}/mwezi</span>
+                        <span class="saving">TZS {{ option.monthly_display }}{% trans "/month" %}</span>
                         {% endif %}
                     </button>
                     {% endfor %}
@@ -649,7 +649,7 @@
 
     <div class="tc-footer">
         <span>&copy; 2026 Meron Tech</span>
-        <a href="{% url 'dashboard' %}">Rudi TradeCore</a>
+        <a href="{% url 'dashboard' %}">{% trans "Return to TradeCore" %}</a>
     </div>
 </div>
 
@@ -658,106 +658,106 @@
     <div class="tc-sheet" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
         <div class="tc-sheet-head">
             <div>
-                <h3 id="checkoutTitle">Fungua TradeCore Premium</h3>
-                <div class="sub">Chagua muda wa Premium, kisha chagua njia yako ya malipo.</div>
+                <h3 id="checkoutTitle">{% trans "Activate TradeCore Premium" %}</h3>
+                <div class="sub">{% trans "Choose a Premium plan, then select your payment method." %}</div>
             </div>
             <button class="tc-close" type="button" data-close="checkoutOverlay">×</button>
         </div>
 
         <div class="tc-checkout-section">
-            <div class="tc-pay-title">Muda wa Premium</div>
+            <div class="tc-pay-title">{% trans "Premium plan" %}</div>
             <div class="tc-duration-grid" id="durationGrid">
                 {% for option in pricing_options %}
                 <button class="tc-duration {% if option.months == 1 %}active{% endif %}" type="button" data-months="{{ option.months }}">
                     <span class="d-months">{{ option.label }}</span>
                     <span class="d-price">TZS {{ option.total_display }}</span>
                     {% if option.discount %}
-                    <span class="d-save">Okoa {{ option.discount_display }}</span>
+                    <span class="d-save">{% trans "Save" %} {{ option.discount_display }}</span>
                     {% else %}
-                    <span class="d-save">TZS {{ option.monthly_display }}/mwezi</span>
+                    <span class="d-save">TZS {{ option.monthly_display }}{% trans "/month" %}</span>
                     {% endif %}
                 </button>
                 {% endfor %}
             </div>
 
             <button class="tc-duration tc-custom-btn" type="button" data-months="0" id="customDurationBtn">
-                + Weka Muda Wako Mwenyewe (Custom)
+                + {% trans "Choose a custom plan" %}
             </button>
 
             <div class="tc-custom-row" id="customDurationRow">
                 <div>
-                    <label class="tc-label" for="customMonths">Idadi ya miezi</label>
+                    <label class="tc-label" for="customMonths">{% trans "Number of months" %}</label>
                     <input class="tc-input" id="customMonths" type="number" min="1" max="{{ premium_max_months }}" step="1" value="2">
-                    <div class="tc-hint">Miezi 1-6: 20K/mwezi. Miezi 7+: 15K/mwezi.</div>
+                    <div class="tc-hint">{% trans "Months 1–6: 20K/month. Month 7 onward: 15K/month." %}</div>
                 </div>
                 <div class="tc-checkout-summary" style="margin-top:0;">
-                    <div><small>Bei kwa mwezi</small><strong id="customUnitPrice">TZS 15,000</strong></div>
-                    <div><small>Jumla</small><strong id="customTotal">TZS 105,000</strong></div>
+                    <div><small>{% trans "Price per month" %}</small><strong id="customUnitPrice">TZS 15,000</strong></div>
+                    <div><small>{% trans "Total" %}</small><strong id="customTotal">TZS 105,000</strong></div>
                 </div>
             </div>
 
             <div class="tc-checkout-summary">
                 <div>
-                    <small>Utalipia kwa muda gani?</small>
-                    <strong id="summaryMonths">1 Mwezi</strong>
-                    <div class="save" id="summarySaving">TZS 20,000/mwezi</div>
+                    <small>{% trans "Plan duration" %}</small>
+                    <strong id="summaryMonths">1 {% trans "month" %}</strong>
+                    <div class="save" id="summarySaving">TZS 20,000{% trans "/month" %}</div>
                 </div>
                 <div style="text-align:right;">
-                    <small>Jumla</small>
+                    <small>{% trans "Total" %}</small>
                     <strong id="summaryTotal">TZS 20,000</strong>
                 </div>
             </div>
         </div>
 
         <div class="tc-checkout-section">
-            <div class="tc-pay-title">Chagua njia ya malipo</div>
+            <div class="tc-pay-title">{% trans "Choose a payment method" %}</div>
             <div class="tc-method-choice-grid">
                 <button class="tc-method-choice active" type="button" data-method="MOBILE">
                     <span class="mini">M</span>
-                    <span><b>Mobile Money</b><small>Vodacom • Tigo • Airtel • HaloPesa</small></span>
+                    <span><b>{% trans "Mobile Money" %}</b><small>Vodacom • Tigo • Airtel • HaloPesa</small></span>
                 </button>
                 <button class="tc-method-choice" type="button" data-method="BANK">
                     <span class="mini gold">B</span>
-                    <span><b>Bank Transfer</b><small>Account details + reference</small></span>
+                    <span><b>{% trans "Bank transfer" %}</b><small>{% trans "Account details and reference" %}</small></span>
                 </button>
             </div>
         </div>
 
         <div class="tc-checkout-section" id="mobilePaymentSection">
-            <div class="tc-pay-title">Mobile Money</div>
+            <div class="tc-pay-title">{% trans "Mobile Money" %}</div>
             <div class="tc-provider-grid" id="providerGrid">
                 <button class="tc-provider active" type="button" data-network="VODAFONE"><span class="mini">M</span><b>Vodacom M-Pesa</b></button>
                 <button class="tc-provider" type="button" data-network="TIGO"><span class="mini">T</span><b>Tigo / Mixx by Yas</b></button>
                 <button class="tc-provider" type="button" data-network="AIRTEL"><span class="mini">A</span><b>Airtel Money</b></button>
                 <button class="tc-provider" type="button" data-network="HALOPESA"><span class="mini">H</span><b>HaloPesa</b></button>
             </div>
-            <label class="tc-label" for="phoneInput">Namba ya simu</label>
+            <label class="tc-label" for="phoneInput">{% trans "Phone number" %}</label>
             <input id="phoneInput" class="tc-input" type="tel" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX">
-            <div class="tc-hint">Mfano: 0712 345 678 au +255 712 345 678.</div>
+            <div class="tc-hint">{% trans "Example: 0712 345 678 or +255 712 345 678." %}</div>
             <div class="tc-status" id="mobileStatus"></div>
             <button class="tc-primary" type="button" id="startMobilePaymentBtn" style="margin-top:15px;">
-                <span>Lipa sasa</span><span id="mobilePayButtonAmount">TZS 20,000</span>
+                <span>{% trans "Pay now" %}</span><span id="mobilePayButtonAmount">TZS 20,000</span>
             </button>
-            <div class="tc-hint tc-center" style="margin-top:11px;">PIN itaingizwa kwenye prompt ya provider, si TradeCore.</div>
+            <div class="tc-hint tc-center" style="margin-top:11px;">{% trans "Enter your PIN in the provider prompt, not in TradeCore." %}</div>
         </div>
 
         <div class="tc-checkout-section hidden" id="bankPaymentSection">
             {% if bank_account_number %}
-            <div class="tc-pay-title">Bank Transfer</div>
+            <div class="tc-pay-title">{% trans "Bank transfer" %}</div>
             <div class="tc-bank-grid">
-                <div class="tc-bank-row"><span>Benki</span><b>{{ bank_name|default:'—' }}</b></div>
-                <div class="tc-bank-row"><span>Jina la Akaunti</span><b>{{ bank_account_name|default:'—' }}</b></div>
-                <div class="tc-bank-row"><span>Account Number</span><b id="bankAccountNumber">{{ bank_account_number }}</b></div>
+                <div class="tc-bank-row"><span>{% trans "Bank" %}</span><b>{{ bank_name|default:'—' }}</b></div>
+                <div class="tc-bank-row"><span>{% trans "Account name" %}</span><b>{{ bank_account_name|default:'—' }}</b></div>
+                <div class="tc-bank-row"><span>{% trans "Account number" %}</span><b id="bankAccountNumber">{{ bank_account_number }}</b></div>
             </div>
-            <button class="tc-copy" type="button" id="copyAccountBtn">Copy Account Number</button>
+            <button class="tc-copy" type="button" id="copyAccountBtn">{% trans "Copy account number" %}</button>
             <div class="tc-approval-note">
-                Baada ya transfer, bonyeza “Nimelipa kwa Benki”. Payment itaingia <strong>pending</strong>
-                hadi ithibitishwe. Kiasi: <strong id="bankAmountDisplay">TZS 20,000</strong>.
+                {% trans "After the transfer, select “I have paid by bank”. The payment will remain" %} <strong>{% trans "pending" %}</strong>
+                {% trans "until it is verified. Amount:" %} <strong id="bankAmountDisplay">TZS 20,000</strong>.
             </div>
             <div class="tc-status" id="bankStatus"></div>
-            <button class="tc-primary" type="button" id="bankPaidBtn" style="margin-top:14px;">Nimelipa kwa Benki</button>
+            <button class="tc-primary" type="button" id="bankPaidBtn" style="margin-top:14px;">{% trans "I have paid by bank" %}</button>
             {% else %}
-            <div class="tc-status show info" style="margin-top:18px;">Taarifa za bank bado hazijawekwa kwenye server. Chagua Mobile Money.</div>
+            <div class="tc-status show info" style="margin-top:18px;">{% trans "Bank details are not configured on the server. Choose Mobile Money." %}</div>
             {% endif %}
         </div>
     </div>
@@ -806,7 +806,7 @@
     }
 
     function monthLabel(months) {
-        return months === 1 ? '1 Mwezi' : months + ' Miezi';
+        return months === 1 ? '{% trans "1 month" %}' : months + ' {% trans "months" %}';
     }
 
     let isCustomMode = false;
@@ -832,8 +832,8 @@
         if (summaryTotal) summaryTotal.textContent = money(preview.total);
         if (summarySaving) {
             summarySaving.textContent = preview.discount > 0
-                ? 'Okoa ' + money(preview.discount)
-                : money(preview.unit) + '/mwezi';
+                ? '{% trans "Save" %} ' + money(preview.discount)
+                : money(preview.unit) + '{% trans "/month" %}';
         }
         if (customUnitPrice) customUnitPrice.textContent = money(preview.unit);
         if (customTotal) customTotal.textContent = money(preview.total);
@@ -883,7 +883,7 @@
         }).then(async response => {
             let data = {};
             try { data = await response.json(); } catch (_) {}
-            if (!response.ok) throw new Error(data.message || 'Imeshindikana kuwasiliana na server.');
+            if (!response.ok) throw new Error(data.message || '{% trans "Could not connect to the server." %}');
             return data;
         });
     }
@@ -950,9 +950,9 @@
     });
 
     function finishMobileSuccess(message) {
-        setStatus(mobileStatus, message || 'Malipo yamepokelewa. Premium yako imeamilishwa.', 'success');
+        setStatus(mobileStatus, message || '{% trans "Payment received. Your Premium plan is active." %}', 'success');
         startMobileBtn.disabled = false;
-        startMobileBtn.innerHTML = '<span>Premium imeamilishwa</span><span>✓</span>';
+        startMobileBtn.innerHTML = '<span>{% trans "Premium activated" %}</span><span>✓</span>';
         setTimeout(() => { window.location.href = '{% url "dashboard" %}'; }, 1200);
     }
 
@@ -978,20 +978,20 @@
                 if (data.payment_status === 'FAILED') {
                     clearInterval(pollingTimer);
                     pollingTimer = null;
-                    setStatus(mobileStatus, data.message || 'Malipo hayajakamilika.', 'error');
+                    setStatus(mobileStatus, data.message || '{% trans "Payment was not completed." %}', 'error');
                     startMobileBtn.disabled = false;
-                    startMobileBtn.innerHTML = '<span>Jaribu Tena</span><span>↗</span>';
+                    startMobileBtn.innerHTML = '<span>{% trans "Try again" %}</span><span>↗</span>';
                     return;
                 }
 
-                setStatus(mobileStatus, data.message || 'Bado tunasubiri uthibitisho wa malipo...', 'info');
+                setStatus(mobileStatus, data.message || '{% trans "Waiting for payment confirmation…" %}', 'info');
 
                 if (attempts >= 12) {
                     clearInterval(pollingTimer);
                     pollingTimer = null;
                     startMobileBtn.dataset.recheck = txRef;
                     startMobileBtn.disabled = false;
-                    startMobileBtn.innerHTML = '<span>Angalia Tena</span><span>↻</span>';
+                    startMobileBtn.innerHTML = '<span>{% trans "Check again" %}</span><span>↻</span>';
                 }
             } catch (_) {}
         }, 2500);
@@ -1000,14 +1000,14 @@
     async function startMobilePayment() {
         const phone = phoneInput?.value.trim();
         if (!phone) {
-            setStatus(mobileStatus, 'Weka namba ya simu kwanza.', 'error');
+            setStatus(mobileStatus, '{% trans "Enter a phone number first." %}', 'error');
             phoneInput?.focus();
             return;
         }
 
         startMobileBtn.disabled = true;
-        startMobileBtn.innerHTML = '<span class="tc-spinner"></span><span>Tunatuma...</span>';
-        setStatus(mobileStatus, 'Tunasubiri mtandao wako uthibitishe ombi...', 'info');
+        startMobileBtn.innerHTML = '<span class="tc-spinner"></span><span>{% trans "Sending…" %}</span>';
+        setStatus(mobileStatus, '{% trans "Waiting for your mobile network to confirm the request…" %}', 'info');
         delete startMobileBtn.dataset.recheck;
 
         try {
@@ -1022,17 +1022,17 @@
                 return;
             }
             if (data.state !== 'pending') {
-                throw new Error(data.message || 'Malipo hayakuanzishwa.');
+                throw new Error(data.message || '{% trans "Payment could not be started." %}');
             }
 
             setStatus(mobileStatus, data.message, 'info');
-            startMobileBtn.innerHTML = '<span>Nimesha-authorize kwenye simu</span><span>✓</span>';
+            startMobileBtn.innerHTML = '<span>{% trans "I have approved the prompt on my phone" %}</span><span>✓</span>';
             startMobileBtn.disabled = false;
             pollPayment(data.tx_ref);
         } catch (error) {
-            setStatus(mobileStatus, error.message || 'Malipo hayakuanzishwa.', 'error');
+            setStatus(mobileStatus, error.message || '{% trans "Payment could not be started." %}', 'error');
             startMobileBtn.disabled = false;
-            startMobileBtn.innerHTML = '<span>Jaribu Tena</span><span>↗</span>';
+            startMobileBtn.innerHTML = '<span>{% trans "Try again" %}</span><span>↗</span>';
         }
     }
 
@@ -1040,20 +1040,20 @@
         if (startMobileBtn.dataset.recheck) {
             const txRef = startMobileBtn.dataset.recheck;
             startMobileBtn.disabled = true;
-            startMobileBtn.innerHTML = '<span class="tc-spinner"></span><span>Tunathibitisha...</span>';
+            startMobileBtn.innerHTML = '<span class="tc-spinner"></span><span>{% trans "Checking…" %}</span>';
             try {
                 const data = await postForm('{% url "recheck_mobile_payment" %}', {tx_ref: txRef});
                 if (data.payment_status === 'SUCCESSFUL') {
                     finishMobileSuccess(data.message);
                 } else {
-                    setStatus(mobileStatus, data.message || 'Bado payment haijathibitishwa.', 'info');
+                    setStatus(mobileStatus, data.message || '{% trans "Payment is still awaiting confirmation." %}', 'info');
                     startMobileBtn.disabled = false;
-                    startMobileBtn.innerHTML = '<span>Angalia Tena</span><span>↻</span>';
+                    startMobileBtn.innerHTML = '<span>{% trans "Check again" %}</span><span>↻</span>';
                 }
             } catch (error) {
-                setStatus(mobileStatus, error.message || 'Imeshindikana kuhakiki malipo.', 'error');
+                setStatus(mobileStatus, error.message || '{% trans "Could not verify the payment." %}', 'error');
                 startMobileBtn.disabled = false;
-                startMobileBtn.innerHTML = '<span>Angalia Tena</span><span>↻</span>';
+                startMobileBtn.innerHTML = '<span>{% trans "Check again" %}</span><span>↻</span>';
             }
             return;
         }
@@ -1065,25 +1065,25 @@
         if (!value) return;
         try {
             await navigator.clipboard.writeText(value);
-            setStatus(bankStatus, 'Account number ime-copywa.', 'success');
+            setStatus(bankStatus, '{% trans "Account number copied." %}', 'success');
         } catch (_) {
-            setStatus(bankStatus, 'Copy haikufanya kazi. Chagua account number na u-copy manually.', 'info');
+            setStatus(bankStatus, '{% trans "Copy failed. Select the account number and copy it manually." %}', 'info');
         }
     });
 
     bankPaidBtn?.addEventListener('click', async () => {
         bankPaidBtn.disabled = true;
-        bankPaidBtn.innerHTML = '<span class="tc-spinner"></span><span>Tunahifadhi...</span>';
+        bankPaidBtn.innerHTML = '<span class="tc-spinner"></span><span>{% trans "Saving…" %}</span>';
         try {
             const data = await postForm('{% url "submit_bank_payment" %}', {
                 months: String(selectedMonths)
             });
             setStatus(bankStatus, data.message + (data.reference ? ' Reference: ' + data.reference : ''), 'success');
-            bankPaidBtn.innerHTML = '<span>✓</span><span>Imewekwa Pending</span>';
+            bankPaidBtn.innerHTML = '<span>✓</span><span>{% trans "Marked as pending" %}</span>';
         } catch (error) {
-            setStatus(bankStatus, error.message || 'Imeshindikana kuhifadhi payment.', 'error');
+            setStatus(bankStatus, error.message || '{% trans "Could not save the payment." %}', 'error');
             bankPaidBtn.disabled = false;
-            bankPaidBtn.innerHTML = '<span>Nimelipa kwa Benki</span>';
+            bankPaidBtn.innerHTML = '<span>{% trans "I have paid by bank" %}</span>';
         }
     });
 

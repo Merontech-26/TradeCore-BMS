@@ -551,24 +551,26 @@
         <select id="printSizeSelect" aria-label="{% trans 'Print size' %}">
           <option value="80mm" selected>{% trans "Thermal 80mm" %}</option>
           <option value="58mm">{% trans "Thermal 58mm" %}</option>
+          <option value="custom">{% trans "Custom thermal roll" %}</option>
           <option value="A4">{% trans "A4 Portrait" %}</option>
         </select>
+        <input id="customThermalWidth" type="number" min="48" max="112" step="1" value="58" aria-label="{% trans 'Thermal roll width in millimetres' %}" style="display:none;width:54px;border:1px solid #e5e7eb;border-radius:8px;padding:4px 5px;background:#fff;color:#111827;font:inherit">
       </label>
 
       <button type="button" class="receipt-action print" id="printReceiptButton" onclick="openReceiptPrintOptions()">
         <svg class="inline h-4 w-4 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#tc-icon-printer"></use></svg> {% trans "Print Receipt" %}
       </button>
 
-      <button
-        type="button"
+      <a
         class="receipt-action download"
         id="downloadReceiptButton"
-        onclick="downloadReceiptPdf(this)"
+        href="{% if is_shared_document %}{{ share_url }}?download=pdf{% else %}{% url 'receipt_pdf' sale.id %}{% endif %}"
+        aria-label="{% trans 'Download receipt PDF' %}"
       >
         ⬇ {% trans "Download PDF" %}
-      </button>
+      </a>
 
-      {% if request.user.is_superuser or request.user.profile.jukumu == 'admin' %}
+      {% if not is_shared_document and request.user.is_superuser or not is_shared_document and request.user.profile.jukumu == 'admin' %}
       <a class="receipt-action settings" href="?settings=1">
         ⚙ {% trans "Taarifa za Risiti" %}
       </a>
@@ -585,9 +587,9 @@
         <svg class="inline h-4 w-4 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#tc-icon-message-circle"></use></svg> {% trans "WhatsApp" %}
       </button>
 
-      <a class="receipt-action back" href="{% url 'mauzo' %}">
+      {% if not is_shared_document %}<a class="receipt-action back" href="{% url 'mauzo' %}">
         {% trans "Rudi" %} POS
-      </a>
+      </a>{% endif %}
     </div>
   </div>
 
@@ -839,119 +841,74 @@
   })();
 
   function syncReceiptDownloadHref(){
-    const button = document.getElementById('downloadReceiptButton');
+    const link = document.getElementById('downloadReceiptButton');
     const selector = document.getElementById('printSizeSelect');
-    if(!button) return;
-    const size = selector ? selector.value : '80mm';
-    const url = new URL(window.location.href);
-    url.searchParams.delete('settings');
-    url.searchParams.set('download','pdf');
-    url.searchParams.set('size',size);
-    button.dataset.downloadUrl = url.toString();
+    if(!link || !selector) return;
+    const url = new URL(link.href, window.location.href);
+    url.searchParams.set('size', selector.value || '80mm');
+    const custom = document.getElementById('customThermalWidth');
+    if(selector.value === 'custom' && custom){
+      url.searchParams.set('width', String(Math.min(112, Math.max(48, Number(custom.value) || 58))));
+    }else{
+      url.searchParams.delete('width');
+    }
+    link.href = url.toString();
   }
+
+  function updateReceiptPrintSizeControls(){
+    const selector = document.getElementById('printSizeSelect');
+    const custom = document.getElementById('customThermalWidth');
+    if(custom) custom.style.display = selector?.value === 'custom' ? 'inline-block' : 'none';
+    syncReceiptDownloadHref();
+  }
+  document.getElementById('printSizeSelect')?.addEventListener('change', updateReceiptPrintSizeControls);
+  document.getElementById('customThermalWidth')?.addEventListener('input', syncReceiptDownloadHref);
+  updateReceiptPrintSizeControls();
 
   function openReceiptPrintOptions(){
     const options = window.TradeCorePrintOptions;
     if (!options) return printReceipt();
     const selector = document.getElementById('printSizeSelect');
     const selectedSize = selector?.selectedOptions?.[0]?.textContent || selector?.value || '';
-    options.open({
-      title: options.text('receiptTitle', 'Receipt print options'),
-      description: options.text('receiptDescription', 'Choose whether to print the selected receipt size or download a PDF.'),
-      actions: [
-        {
-          label: options.text('receiptPrint', 'Print receipt'),
-          detail: `${options.text('receiptSize', 'Selected receipt size')}: ${selectedSize}`,
-          run: () => printReceipt()
-        },
-        {
-          label: options.text('receiptPdf', 'Download receipt PDF'),
-          run: () => downloadReceiptPdf(document.getElementById('downloadReceiptButton'))
-        }
-      ]
-    });
+    try {
+      options.open({
+        title: options.text('receiptTitle', 'Receipt print options'),
+        description: options.text('receiptDescription', 'Choose whether to print the selected receipt size or download a PDF.'),
+        actions: [
+          {
+            label: options.text('receiptPrint', 'Print receipt'),
+            detail: `${options.text('receiptSize', 'Selected receipt size')}: ${selectedSize}`,
+            run: () => printReceipt()
+          },
+          {
+            label: options.text('receiptPdf', 'Download receipt PDF'),
+            run: () => {
+              const link = document.getElementById('downloadReceiptButton');
+              if (link?.href) window.location.assign(link.href);
+            }
+          }
+        ]
+      });
+    } catch (error) {
+      printReceipt();
+    }
   }
 
   function printReceipt(){
-    const paper = document.querySelector('.receipt-paper');
-    const selector = document.getElementById('printSizeSelect');
-    const size = selector ? selector.value : '80mm';
-    const configs = {
-      '58mm': { width:'58mm', bodyWidth:'58mm', page:'58mm AUTO', padding:'3mm' },
-      '80mm': { width:'80mm', bodyWidth:'80mm', page:'80mm AUTO', padding:'4.5mm' },
-      'A4':   { width:'190mm', bodyWidth:'210mm', page:'A4 portrait', padding:'10mm' }
-    };
-    const cfg = configs[size] || configs['80mm'];
-    if(!paper) return;
-    const w = window.open('', '_blank', 'width=680,height=900');
-    if(!w){
-      alert('{% trans "Browser imezuia print window. Ruhusu pop-ups kwa TradeCore kisha ujaribu tena." %}');
+    const link = document.getElementById('downloadReceiptButton');
+    if(!link?.href){
+      alert('{% trans "Receipt PDF is unavailable." %}');
       return;
     }
-    const paperHtml = paper.outerHTML;
-    const invoiceNumber = '{{ invoice|escapejs }}';
-    const qrSize = size === 'A4' ? '34mm' : (size === '58mm' ? '24mm' : '27mm');
-    w.document.open();
-    w.document.write(`<!doctype html>
-<html><head><meta charset="utf-8"><title>${invoiceNumber}</title>
-<style>
-*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-html,body{margin:0!important;padding:0!important;background:#fff!important;color:#111827!important;font-family:Arial,Helvetica,sans-serif;}
-body{width:${cfg.bodyWidth};min-width:${cfg.bodyWidth};display:flex;justify-content:center;}
-@page{size:${cfg.page};margin:0;}
-.receipt-paper{width:${cfg.width}!important;max-width:${cfg.width}!important;margin:0!important;padding:${cfg.padding}!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;color:#111827!important;}
-.receipt-toolbar,.receipt-modal-backdrop,.no-print{display:none!important;}
-.receipt-head{text-align:center;padding-bottom:4mm;border-bottom:1px solid #e5e7eb;}
-.receipt-logo{width:14mm;height:14mm;object-fit:contain;margin:0 auto 2mm;display:block;}
-.tradecore-wordmark{color:#4c1d95;font-size:8pt;line-height:1;font-weight:800;letter-spacing:.13em;}
-.store-name{margin-top:1.5mm;font-size:${size === 'A4' ? '14pt' : '12pt'};line-height:1.05;font-weight:800;}
-.store-tagline{margin-top:1mm;font-size:6.5pt;color:#6b7280;font-weight:600;}
-.store-meta{margin-top:2mm;display:flex;flex-direction:column;align-items:center;gap:1mm;font-size:6.5pt;color:#6b7280;font-weight:600;}
-.store-meta .tin{color:#111827;font-weight:700;}
-.receipt-title-row{display:block!important;margin-top:3mm!important;}
-.receipt-title{width:100%!important;font-size:${size === 'A4' ? '18pt' : (size === '58mm' ? '10pt' : '12pt')}!important;font-weight:400!important;line-height:1!important;letter-spacing:${size === '58mm' ? '.12em' : '.18em'}!important;text-align:center!important;white-space:normal!important;color:#4c1d95!important;}
-.invoice-no{display:block!important;width:100%!important;margin-top:2.5mm!important;text-align:right!important;font-size:${size === '58mm' ? '5.8pt' : '6.5pt'}!important;color:#6b7280!important;white-space:normal!important;}
-.customer-meta{display:block!important;padding:3mm 0 3.5mm!important;}
-.meta-block{margin-bottom:2.5mm!important;}.meta-block:last-child{margin-bottom:0!important;}
-.meta-block .label{font-size:5.8pt;letter-spacing:.1em;text-transform:uppercase;color:#9ca3af;font-weight:800;}
-.meta-block .value{margin-top:1mm;font-size:7.2pt;line-height:1.2;font-weight:800;color:#1f2937;}
-.meta-block .subvalue{margin-top:.7mm;font-size:6.3pt;color:#6b7280;font-weight:600;line-height:1.3;}.meta-right{text-align:right!important;}
-.items-box{border:1px solid #e5e7eb;border-radius:1.5mm;overflow:hidden;}
-.items-head,.item-row{display:grid!important;grid-template-columns:minmax(0,1fr) ${size === '58mm' ? '8mm' : '9mm'} ${size === '58mm' ? '18mm' : (size === 'A4' ? '34mm' : '22mm')}!important;gap:1.4mm!important;align-items:center!important;}
-.items-head{padding:1.6mm 1.8mm!important;background:#f8fafc;font-size:5.8pt!important;line-height:1!important;text-transform:uppercase;letter-spacing:.07em;color:#9ca3af;font-weight:800;}
-.items-head span:nth-child(2){text-align:center;}.items-head span:nth-child(3){text-align:right;}
-.item-row{padding:1.9mm 1.8mm!important;border-top:1px solid #eef0f3;}.item-name{font-size:${size === 'A4' ? '9pt' : '6.8pt'}!important;line-height:1.12!important;font-weight:800!important;word-break:break-word;}.item-unit{margin-top:.65mm;font-size:${size === 'A4' ? '7pt' : '5.3pt'}!important;color:#9ca3af;line-height:1.1!important;}.item-qty{font-size:${size === 'A4' ? '9pt' : '6.8pt'}!important;font-weight:800!important;text-align:center;}.item-total{font-size:${size === 'A4' ? '9pt' : '6.8pt'}!important;font-weight:800!important;text-align:right;white-space:nowrap;}
-.totals{width:${size === 'A4' ? '95mm' : '100%'}!important;margin:4mm 0 0 auto!important;display:flex!important;flex-direction:column;gap:1.6mm;font-size:${size === 'A4' ? '9pt' : '6.8pt'}!important;}.total-row{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:8mm!important;}.total-row .muted{color:#6b7280;font-weight:600;}.total-row .strong{color:#111827;font-weight:800;}.total-row.discount .muted,.total-row.discount .strong{color:#b45309;}.total-row.markup .muted,.total-row.markup .strong{color:#1d4ed8;}.grand-total{margin-top:1mm;padding-top:2mm!important;border-top:1px solid #dfe3e8;font-size:${size === 'A4' ? '12pt' : '8.8pt'}!important;}.grand-total .strong{color:#4c1d95;font-weight:900;}
-.receipt-bottom{margin-top:4mm!important;padding-top:3.5mm!important;border-top:1px solid #e5e7eb!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:2mm!important;text-align:center;}.receipt-footer-note{font-size:${size === 'A4' ? '8pt' : '6pt'}!important;color:#374151;font-weight:700;max-width:92%;line-height:1.25;}.qr-img{width:${qrSize};height:${qrSize};object-fit:contain;padding:1mm;background:#fff;border:1px solid #eceff3;border-radius:1mm;}.qr-note{font-size:${size === 'A4' ? '7pt' : '5.4pt'};color:#9ca3af;font-weight:600;}.powered{font-size:${size === 'A4' ? '7pt' : '6pt'};color:#4c1d95;font-weight:800;letter-spacing:.03em;}.copyright{font-size:${size === 'A4' ? '6.5pt' : '5.2pt'};color:#9ca3af;font-weight:600;}
-</style></head><body>${paperHtml}</body></html>`);
-    w.document.close();
-    const printNow = () => {
-      const paperEl = w.document.querySelector('.receipt-paper');
-      const heightMm = Math.max(160, Math.ceil((paperEl?.scrollHeight || 700) * 25.4 / 96 + 4));
-      const runtime = w.document.createElement('style');
-      runtime.textContent = `@page{size:${size === 'A4' ? 'A4 portrait' : `${size} ${Math.min(heightMm,420)}mm`};margin:0;} body{width:${cfg.bodyWidth};min-width:${cfg.bodyWidth};}`;
-      w.document.head.appendChild(runtime);
-      w.focus();
-      setTimeout(() => w.print(), 150);
-    };
-    if(w.document.readyState === 'complete') printNow(); else w.onload = printNow;
+    const pdfUrl = new URL(link.href, window.location.href);
+    pdfUrl.searchParams.set('inline', '1');
+    const printWindow = window.open(pdfUrl.toString(), '_blank');
+    if(printWindow){
+      printWindow.opener = null;
+    }else{
+      window.location.assign(pdfUrl.toString());
+    }
   }
-
-  function downloadReceiptPdf(button){
-    if(!button) return;
-    syncReceiptDownloadHref();
-    const url = button.dataset.downloadUrl;
-    if(!url) return;
-    const old = button.innerHTML;
-    button.disabled = true;
-    button.innerHTML = '⏳ {% trans "Inapakua PDF..." %}';
-    window.location.href = url;
-    setTimeout(() => { button.disabled = false; button.innerHTML = old; }, 1800);
-  }
-
-  const printSizeSelector = document.getElementById('printSizeSelect');
-  if(printSizeSelector) printSizeSelector.addEventListener('change', syncReceiptDownloadHref);
-  document.addEventListener('DOMContentLoaded', syncReceiptDownloadHref);
 
   function fungaReceiptSettings(){
     const modal = document.getElementById('receiptSettingsModal');
@@ -993,7 +950,8 @@ body{width:${cfg.bodyWidth};min-width:${cfg.bodyWidth};display:flex;justify-cont
     if (window.innerWidth <= 768 || /Android|webOS|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
         window.location.href = url;
     } else {
-        window.open(url, '_blank', 'noopener,noreferrer');
+        const opened = window.open(url, '_blank', 'noopener,noreferrer');
+        if (!opened) window.location.assign(url);
     }
   }
 </script>

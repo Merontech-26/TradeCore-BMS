@@ -1236,7 +1236,7 @@ body:has(#analysisCanvas) main {
 
         toast(
             metricInfo[key].title +
-            " imepakiwa."
+            " {% trans 'is ready.' %}"
         );
     }
 
@@ -1790,14 +1790,14 @@ body:has(#analysisCanvas) main {
                 "detailValue"
             ).textContent =
                 topItem
-                    ? `${topItem.name || "—"} • Pcs ${Number(topItem.quantity || 0).toLocaleString("en-TZ")}`
+                    ? `${topItem.name || "—"} • ${Number(topItem.quantity || 0).toLocaleString("en-TZ")} {% trans 'pieces' %}`
                     : "{% trans 'Hakuna data' %}";
 
             document.getElementById(
                 "detailText"
             ).textContent =
                 topItem
-                    ? `Bidhaa iliyoongoza kwa quantity ndani ya ${labels[mode] || "kipindi hiki"}. Mabadiliko dhidi ya kipindi kilichopita: ${change}.`
+                    ? `{% trans 'Top product by quantity during' %} ${labels[mode] || "{% trans 'the current period' %}"}. {% trans 'Change from the previous period:' %} ${change}.`
                     : "{% trans 'Hakuna mauzo yaliyopatikana.' %}";
 
             openModal(

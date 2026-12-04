@@ -15,6 +15,9 @@
   const applyButton = document.getElementById("tradecoreLockWallpaperApply");
   const defaultButton = document.getElementById("tradecoreLockWallpaperDefault");
   const status = document.getElementById("tradecoreLockWallpaperStatus");
+  const timeoutSelect = document.getElementById("tradecoreLockTimeoutSelect");
+  const timeoutSaveButton = document.getElementById("tradecoreLockTimeoutSave");
+  const timeoutOptions = [5, 10, 15, 30, 60];
   const choices = Array.from(modal.querySelectorAll("[data-wallpaper-preset-choice]"));
   const presets = {
     aurora: { url: overlay.dataset.wallpaperAurora, type: "image" },
@@ -30,6 +33,8 @@
   let pendingPreviewType = "";
   let activePreset = normalizePreset(overlay.dataset.wallpaperPreset);
   let selectedPreset = activePreset;
+  const currentTimeout = Number(overlay.dataset.lockTimeoutMinutes || 5);
+  if (timeoutSelect) timeoutSelect.value = String(timeoutOptions.includes(currentTimeout) ? currentTimeout : 5);
 
   function normalizePreset(value) {
     if (value === "custom" && (customUrl || pendingPreviewUrl)) return "custom";
@@ -52,11 +57,11 @@
   }
 
   function csrfToken() {
-    const input = document.querySelector("[name=csrfmiddlewaretoken]");
-    if (input?.value) return input.value;
     const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
-    try { return match ? decodeURIComponent(match[1]) : ""; }
-    catch (error) { return match?.[1] || ""; }
+    try { if (match) return decodeURIComponent(match[1]); }
+    catch (error) {}
+    const input = document.querySelector("[name=csrfmiddlewaretoken]");
+    return input?.value || "";
   }
 
   function playLockWallpaper() {
@@ -151,6 +156,31 @@
 
   function setStatus(message) {
     if (status) status.textContent = message || "";
+  }
+
+  async function saveIdleTimeout() {
+    const minutes = Number(timeoutSelect?.value);
+    if (!timeoutOptions.includes(minutes) || !timeoutSaveButton) return;
+    timeoutSaveButton.disabled = true;
+    setStatus(settings.dataset.timeoutSaving || "Saving screen lock time…");
+    try {
+      const response = await fetch(settings.dataset.uploadUrl, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken(), "X-Requested-With": "XMLHttpRequest", "Accept": "application/json" },
+        body: JSON.stringify({ action: "set_timeout", minutes })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.message || settings.dataset.timeoutFailed || "Could not save screen lock time.");
+      overlay.dataset.lockTimeoutMinutes = String(data.minutes);
+      window.tradeCoreSetIdleLockTimeout?.(data.minutes);
+      try { localStorage.setItem(`tradecore_lock_timeout_${document.body.dataset.tradecoreUser || "session"}`, String(data.minutes)); } catch (error) {}
+      setStatus(`${settings.dataset.timeoutSaved || "Screen lock time saved."} (${data.minutes} min)`);
+    } catch (error) {
+      setStatus(error.message || settings.dataset.timeoutFailed || "Could not save screen lock time.");
+    } finally {
+      timeoutSaveButton.disabled = false;
+    }
   }
 
   function clearPendingPreview() {
@@ -303,6 +333,7 @@
     }
   });
 
+  timeoutSaveButton?.addEventListener("click", saveIdleTimeout);
   applyButton?.addEventListener("click", applySelection);
   defaultButton?.addEventListener("click", () => {
     clearPendingPreview();

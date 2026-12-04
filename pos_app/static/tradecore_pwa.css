@@ -942,7 +942,7 @@ html.dark .tradecore-sync-delete { background:#342d39; color:#c2bac8; }
     /* Pamba Header mpya ya Mobile */
     #tradecoreMobileHeader.tradecore-mobile-only {
         display: grid !important;
-        grid-template-columns: auto 1fr auto !important; /* Kushoto, Katikati, Kulia */
+        grid-template-columns: minmax(0, 1fr) auto !important;
         align-items: center !important;
         gap: 12px !important;
         
@@ -971,22 +971,12 @@ html.dark .tradecore-sync-delete { background:#342d39; color:#c2bac8; }
     #tradecoreMobileHeader.tc-swiped-right { transform: translateX(120%) scale(0.95) !important; opacity: 0 !important; pointer-events: none !important; }
     #tradecoreMobileHeader.tc-swiped-left { transform: translateX(-120%) scale(0.95) !important; opacity: 0 !important; pointer-events: none !important; }
 
-    /* 1. KUSHOTO: LOGO */
-    .tc-header-logo { display: flex; align-items: center; justify-content: flex-start; }
-    .tc-header-logo .tradecore-mobile-logo {
-        width: 42px; height: 42px; border-radius: 14px; overflow: hidden;
-        display: flex; align-items: center; justify-content: center;
-        background: #fff;
-        border: 1px solid rgba(91,33,182,.12);
-        box-shadow: 0 4px 12px rgba(91,33,182,.10);
-    }
-    .tc-header-logo .tradecore-mobile-logo img { width: 35px; height: 24px; object-fit: contain; }
-
-    /* 2. KATIKATI: JINA LA DUKA */
+    /* Keep the brand mark on the launch screen; center the store name in the app bar. */
     .tc-header-center {
         display: flex; flex-direction: column; align-items: center; justify-content: center;
         text-align: center;
         min-width: 0; 
+        width: 100%; grid-column: 1; justify-self: center;
     }
     .tc-store-name {
         font-size: 14px; font-weight: 900; line-height: 1.15; margin: 0; padding: 0;
@@ -1002,7 +992,7 @@ html.dark .tradecore-sync-delete { background:#342d39; color:#c2bac8; }
     .tc-store-subtitle { font-size: 8px; font-weight: 900; color: #8a8294; margin-top: 3px; text-transform: uppercase; letter-spacing: 0.1em; }
 
     /* 3. KULIA: STATUS & AVATAR */
-    .tc-header-right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+    .tc-header-right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; grid-column: 2; }
     .tc-header-right .tradecore-mobile-status {
         display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 999px;
         background: rgba(240, 253, 244, 0.8); color: #15803d; border: 1px solid rgba(220, 252, 231, 0.6); 
@@ -3373,6 +3363,7 @@ html.tradecore-pwa-launching .tradecore-launch-screen {
 html.tradecore-pwa-launching,
 html.tradecore-pwa-launching body { overflow: hidden !important; }
 .tradecore-launch-glow {
+    display: none !important;
     position: absolute;
     width: min(84vw, 560px);
     aspect-ratio: 1;
@@ -3388,7 +3379,7 @@ html.tradecore-pwa-launching body { overflow: hidden !important; }
     flex-direction: column;
     align-items: center;
     text-align: center;
-    transform: translateY(-2vh);
+    transform: translateY(0);
     animation: tradecoreLaunchRise .62s cubic-bezier(.22,1,.36,1) both;
 }
 .tradecore-launch-icon {
@@ -3429,11 +3420,11 @@ html.tradecore-pwa-launching body { overflow: hidden !important; }
 .tradecore-launch-indicator span:nth-child(2) { animation-delay: .14s; }
 .tradecore-launch-indicator span:nth-child(3) { animation-delay: .28s; }
 @keyframes tradecoreLaunchGlow { from { transform: scale(.92); opacity: .7; } to { transform: scale(1.08); opacity: 1; } }
-@keyframes tradecoreLaunchRise { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(-2vh) scale(1); } }
+@keyframes tradecoreLaunchRise { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes tradecoreLaunchDot { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) {
     .tradecore-launch-screen { transition: none; }
-    .tradecore-launch-glow, .tradecore-launch-content, .tradecore-launch-indicator span { animation: none !important; }
+    .tradecore-launch-content, .tradecore-launch-indicator span { animation: none !important; }
 }
 
 

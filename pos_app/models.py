@@ -1336,6 +1336,23 @@ class SalePayment(models.Model):
         blank=True,
         related_name="sale_payments_recorded",
     )
+    is_voided = models.BooleanField(default=False, db_index=True)
+    voided_at = models.DateTimeField(null=True, blank=True)
+    voided_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="sale_payments_voided",
+    )
+    void_reason = models.CharField(max_length=255, blank=True, default="")
+    correction_of = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="corrections",
+    )
     idempotency_key = models.CharField(
         max_length=100,
         unique=True,
@@ -1370,6 +1387,122 @@ class SalePayment(models.Model):
     def __str__(self):
         return f"{self.invoice_number}: {self.amount}"
 
+
+
+
+class CustomerOpeningBalance(models.Model):
+    """Unallocated debt that existed before invoice-level payments were tracked."""
+
+    objects = DukaTenantManager()
+    all_objects = models.Manager()
+
+    duka = models.ForeignKey(Duka, on_delete=models.CASCADE, related_name="customer_opening_balances")
+    mteja = models.OneToOneField(Mteja, on_delete=models.CASCADE, related_name="opening_balance_record")
+    opening_amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.00"))])
+    remaining_amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.00"))])
+    created_at = models.DateTimeField(auto_now_add=True)
+    note = models.CharField(max_length=255, blank=True, default="Legacy customer balance captured during migration.")
+
+    class Meta:
+        verbose_name = _("Customer opening balance")
+        verbose_name_plural = _("Customer opening balances")
+
+    def save(self, *args, **kwargs):
+        customer_duka_id = Mteja.all_objects.filter(pk=self.mteja_id).values_list("duka_id", flat=True).first()
+        if customer_duka_id != self.duka_id:
+            raise ValueError(_("Salio na mteja lazima viwe vya biashara moja."))
+        _assert_current_tenant(self.duka_id)
+        return super().save(*args, **kwargs)
+
+
+class CustomerOpeningPayment(models.Model):
+    """Auditable repayments against a customer's pre-ledger opening balance."""
+
+    objects = DukaTenantManager()
+    all_objects = models.Manager()
+
+    opening_balance = models.ForeignKey(CustomerOpeningBalance, on_delete=models.PROTECT, related_name="payments")
+    duka = models.ForeignKey(Duka, on_delete=models.CASCADE, related_name="customer_opening_payments")
+    mteja = models.ForeignKey(Mteja, on_delete=models.PROTECT, related_name="opening_balance_payments")
+    amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    payment_method = models.CharField(max_length=20, choices=Mauzo.PAYMENT_CHOICES, default="CASH")
+    recorded_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="opening_payments_recorded")
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    idempotency_key = models.CharField(max_length=100, unique=True, null=True, blank=True)
+    is_voided = models.BooleanField(default=False, db_index=True)
+    voided_at = models.DateTimeField(null=True, blank=True)
+    voided_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="opening_payments_voided")
+    void_reason = models.CharField(max_length=255, blank=True, default="")
+    correction_of = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="corrections")
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        indexes = [models.Index(fields=["duka", "mteja", "created_at"], name="cust_open_pay_time_idx")]
+
+    def save(self, *args, **kwargs):
+        if self.opening_balance_id:
+            opening = CustomerOpeningBalance.all_objects.only("duka_id", "mteja_id").get(pk=self.opening_balance_id)
+            if opening.duka_id != self.duka_id or opening.mteja_id != self.mteja_id:
+                raise ValueError(_("Malipo ya salio la mwanzo lazima yawe ya mteja na biashara husika."))
+        _assert_current_tenant(self.duka_id)
+        return super().save(*args, **kwargs)
+
+
+class Proforma(models.Model):
+    """A non-posting quotation; it does not reserve or deduct inventory."""
+
+    STATUS_CHOICES = (
+        ("OPEN", _("Open")),
+        ("CONVERTED", _("Converted to invoice")),
+        ("CANCELLED", _("Cancelled")),
+    )
+
+    objects = DukaTenantManager()
+    all_objects = models.Manager()
+
+    duka = models.ForeignKey(Duka, on_delete=models.CASCADE, related_name="proformas", db_index=True)
+    mteja = models.ForeignKey(Mteja, on_delete=models.SET_NULL, null=True, blank=True, related_name="proformas")
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="proformas_created")
+    number = models.CharField(max_length=50, unique=True, db_index=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="OPEN", db_index=True)
+    currency = models.CharField(max_length=10, default="TZS")
+    subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    discount_type = models.CharField(max_length=10, choices=Mauzo.DISCOUNT_MARKUP_CHOICES, default="TZS")
+    discount_input = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    discount_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    markup_type = models.CharField(max_length=10, choices=Mauzo.DISCOUNT_MARKUP_CHOICES, default="TZS")
+    markup_input = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    markup_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    note = models.CharField(max_length=255, blank=True, default="")
+    valid_until = models.DateField(null=True, blank=True)
+    converted_invoice_number = models.CharField(max_length=50, blank=True, default="")
+    converted_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        indexes = [models.Index(fields=["duka", "status", "created_at"], name="proforma_duka_status_idx")]
+
+    def save(self, *args, **kwargs):
+        if self.mteja_id:
+            customer_duka_id = Mteja.all_objects.filter(pk=self.mteja_id).values_list("duka_id", flat=True).first()
+            if customer_duka_id != self.duka_id:
+                raise ValueError(_("Proforma na mteja lazima viwe vya biashara moja."))
+        _assert_current_tenant(self.duka_id)
+        return super().save(*args, **kwargs)
+
+
+class ProformaItem(models.Model):
+    proforma = models.ForeignKey(Proforma, on_delete=models.CASCADE, related_name="items")
+    bidhaa = models.ForeignKey(Bidhaa, on_delete=models.SET_NULL, null=True, blank=True, related_name="proforma_items")
+    product_name = models.CharField(max_length=200)
+    quantity = models.PositiveIntegerField()
+    unit_price = models.DecimalField(max_digits=12, decimal_places=2)
+    line_total = models.DecimalField(max_digits=12, decimal_places=2)
+
+    class Meta:
+        ordering = ["pk"]
 
 # =========================================================
 # 8. PURCHASE REQUEST / REORDER

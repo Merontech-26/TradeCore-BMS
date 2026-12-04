@@ -1,31 +1,31 @@
-{% load static %}
+{% load static i18n %}
 <!doctype html>
-<html lang="sw">
+<html lang="{{ LANGUAGE_CODE|default:'sw' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow, max-image-preview:large">
     {% if google_site_verification %}<meta name="google-site-verification" content="{{ google_site_verification|escape }}">{% endif %}
-    <title>TradeCore | Mfumo wa POS na Usimamizi wa Biashara Tanzania</title>
-    <meta name="description" content="TradeCore ni mfumo wa POS na usimamizi wa biashara Tanzania. Rekodi mauzo, dhibiti bidhaa na stoo, fuatilia madeni na gharama, na angalia ripoti za biashara sehemu moja.">
+    <title>{% trans "TradeCore | Mfumo wa POS na Usimamizi wa Biashara Tanzania" %}</title>
+    <meta name="description" content="{% trans "TradeCore ni mfumo wa POS na usimamizi wa biashara Tanzania. Rekodi mauzo, dhibiti bidhaa na stoo, fuatilia madeni na gharama, na angalia ripoti za biashara sehemu moja." %}">
     <meta name="author" content="Meron Tech">
     <link rel="canonical" href="{{ canonical_url }}">
     <link rel="icon" href="{% static 'tradecore-icon-192.png' %}" type="image/png">
     <meta name="theme-color" content="#ffffff">
     <meta property="og:type" content="website">
-    <meta property="og:locale" content="sw_TZ">
+    <meta property="og:locale" content="{% if LANGUAGE_CODE == 'en' %}en_US{% else %}sw_TZ{% endif %}">
     <meta property="og:site_name" content="TradeCore">
-    <meta property="og:title" content="TradeCore | Mfumo wa POS na Usimamizi wa Biashara Tanzania">
-    <meta property="og:description" content="Rekodi mauzo, dhibiti bidhaa na stoo, fuatilia madeni na gharama, na angalia ripoti za biashara sehemu moja.">
+    <meta property="og:title" content="{% trans "TradeCore | Mfumo wa POS na Usimamizi wa Biashara Tanzania" %}">
+    <meta property="og:description" content="{% trans "Rekodi mauzo, dhibiti bidhaa na stoo, fuatilia madeni na gharama, na angalia ripoti za biashara sehemu moja." %}">
     <meta property="og:url" content="{{ canonical_url }}">
     <meta property="og:image" content="{{ social_image_url }}">
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1536">
     <meta property="og:image:height" content="1024">
-    <meta property="og:image:alt" content="Mfanyabiashara akitumia TradeCore kupokea ripoti kwenye simu">
+    <meta property="og:image:alt" content="{% trans "Mfanyabiashara akitumia TradeCore kupokea ripoti kwenye simu" %}">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="TradeCore | Mfumo wa POS na Usimamizi wa Biashara Tanzania">
-    <meta name="twitter:description" content="Rekodi mauzo, dhibiti bidhaa na stoo, fuatilia madeni na gharama, na angalia ripoti za biashara sehemu moja.">
+    <meta name="twitter:title" content="{% trans "TradeCore | Mfumo wa POS na Usimamizi wa Biashara Tanzania" %}">
+    <meta name="twitter:description" content="{% trans "Rekodi mauzo, dhibiti bidhaa na stoo, fuatilia madeni na gharama, na angalia ripoti za biashara sehemu moja." %}">
     <meta name="twitter:image" content="{{ social_image_url }}">
     <script type="application/ld+json">
     {
@@ -45,19 +45,19 @@
           "url": "{{ site_origin|escapejs }}/",
           "name": "TradeCore",
           "publisher": { "@id": "{{ site_origin|escapejs }}/#organization" },
-          "inLanguage": "sw-TZ"
+          "inLanguage": "{{ LANGUAGE_CODE|default:'sw' }}"
         },
         {
           "@type": "WebPage",
           "@id": "{{ canonical_url|escapejs }}#webpage",
           "url": "{{ canonical_url|escapejs }}",
           "image": "{{ social_image_url|escapejs }}",
-          "name": "TradeCore | Mfumo wa POS na Usimamizi wa Biashara Tanzania",
-          "description": "TradeCore ni mfumo wa POS na usimamizi wa biashara Tanzania. Rekodi mauzo, dhibiti bidhaa na stoo, fuatilia madeni na gharama, na angalia ripoti za biashara sehemu moja.",
+          "name": "{% trans "TradeCore | Mfumo wa POS na Usimamizi wa Biashara Tanzania" %}",
+          "description": "{% trans "TradeCore ni mfumo wa POS na usimamizi wa biashara Tanzania. Rekodi mauzo, dhibiti bidhaa na stoo, fuatilia madeni na gharama, na angalia ripoti za biashara sehemu moja." %}",
           "isPartOf": { "@id": "{{ site_origin|escapejs }}/#website" },
           "about": { "@id": "{{ canonical_url|escapejs }}#software" },
           "mainEntity": { "@id": "{{ canonical_url|escapejs }}#software" },
-          "inLanguage": "sw-TZ"
+          "inLanguage": "{{ LANGUAGE_CODE|default:'sw' }}"
         },
         {
           "@type": "SoftwareApplication",
@@ -67,15 +67,15 @@
           "url": "{{ canonical_url|escapejs }}",
           "applicationCategory": "BusinessApplication",
           "operatingSystem": "Web browser",
-          "description": "TradeCore ni mfumo wa Point of Sale (POS) na usimamizi wa biashara (BMS) unaounganisha mauzo, bidhaa na stoo, madeni ya wateja, matumizi na ripoti za biashara.",
-          "inLanguage": "sw-TZ",
+          "description": "{% trans "TradeCore ni mfumo wa Point of Sale (POS) na usimamizi wa biashara (BMS) unaounganisha mauzo, bidhaa na stoo, madeni ya wateja, matumizi na ripoti za biashara." %}",
+          "inLanguage": "{{ LANGUAGE_CODE|default:'sw' }}",
           "featureList": [
-            "POS na kurekodi mauzo",
-            "Usimamizi wa bidhaa, stoo na inventory",
-            "Madeni ya wateja na malipo",
-            "Matumizi na gharama za biashara",
-            "Ripoti za mauzo, faida na stoo",
-            "Matumizi kupitia browser kwenye kompyuta, tablet na simu"
+            "{% trans "POS na kurekodi mauzo" %}",
+            "{% trans "Usimamizi wa bidhaa, stoo na inventory" %}",
+            "{% trans "Madeni ya wateja na malipo" %}",
+            "{% trans "Matumizi na gharama za biashara" %}",
+            "{% trans "Ripoti za mauzo, faida na stoo" %}",
+            "{% trans "Matumizi kupitia browser kwenye kompyuta, tablet na simu" %}"
           ],
           "publisher": { "@id": "{{ site_origin|escapejs }}/#organization" },
           "brand": { "@type": "Brand", "name": "TradeCore" }
@@ -87,58 +87,58 @@
         :root{color-scheme:light;--ink:#1d1d1f;--muted:#6e6e73;--purple:#7042c2;--purple-dark:#4d2d8d;--purple-soft:#ece5f6;--gold:#d4a72c;--line:#e9e3f2;--paper:#fff;--canvas:#fff}
         *{box-sizing:border-box}
         html{scroll-behavior:smooth}
-        body{margin:0;background:var(--canvas);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;line-height:1.6}
+        body{margin:0;background:var(--canvas);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue","Segoe UI",sans-serif;line-height:1.72;letter-spacing:.008em;word-spacing:.018em;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
         a{color:inherit;text-decoration:none}
-        .wrap{width:min(1160px,calc(100% - 40px));margin-inline:auto}
-        .nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:20px}
-        .brand{display:flex;align-items:center;gap:11px;font-weight:850;font-size:21px;letter-spacing:-.04em}
+        .wrap{width:min(1180px,calc(100% - 48px));margin-inline:auto}
+        .nav{height:78px;display:flex;align-items:center;justify-content:space-between;gap:22px}
+        .brand{display:flex;align-items:center;gap:11px;font-weight:850;font-size:21px;letter-spacing:-.02em}
         .brand img{width:52px;height:36px;object-fit:contain}
-        .nav-links{display:flex;align-items:center;gap:26px;color:var(--muted);font-size:13px;font-weight:650}
+        .nav-links{display:flex;align-items:center;gap:28px;color:var(--muted);font-size:13px;font-weight:650;letter-spacing:.01em}
         .nav-links a{transition:color .18s ease}.nav-links a:hover{color:var(--purple)}
         .nav-actions{display:flex;align-items:center;gap:10px}
-        .button{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 21px;border:1px solid transparent;border-radius:15px;font-weight:750;font-size:13px;letter-spacing:-.01em;transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s ease,background .24s ease,border-color .24s ease}
-        .button:hover{transform:translateY(-3px) scale(1.02)}
+        .button{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border:1px solid transparent;border-radius:15px;font-weight:750;font-size:13px;letter-spacing:.01em;transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease}
+        .button:hover{transform:translateY(-2px)}
         .button-primary{background:linear-gradient(135deg,#8354d8 0%,#6233b0 100%);color:#fff;box-shadow:0 12px 28px #7042c244,inset 0 1px #ffffff40}
         .button-primary:hover{background:linear-gradient(135deg,#7042c2 0%,#4d2d8d 100%);box-shadow:0 17px 35px #4d2d8d55,inset 0 1px #ffffff55}
         .button-primary:after{content:"";position:absolute;inset:-40% auto -40% -50%;width:38%;transform:translateX(-180%) rotate(18deg);background:linear-gradient(90deg,transparent,#ffffff48,transparent);transition:transform .65s ease;pointer-events:none}
         .button-primary:hover:after{transform:translateX(520%) rotate(18deg)}
         .button-secondary{border-color:var(--line);background:rgba(255,255,255,.88);color:var(--ink);box-shadow:0 5px 16px #4d2d8d0d}
         .button-secondary:hover{border-color:#d9caee;box-shadow:0 10px 24px #4d2d8d1c}
-        .hero{display:grid;grid-template-columns:1.02fr .98fr;align-items:center;gap:28px;padding:56px 0 70px;min-height:590px}
+        .hero{display:grid;grid-template-columns:1.02fr .98fr;align-items:center;gap:clamp(42px,5vw,72px);padding:72px 0 88px;min-height:630px}
         .eyebrow{display:inline-flex;align-items:center;gap:8px;background:var(--purple-soft);color:var(--purple-dark);border:1px solid #ded2f0;padding:7px 12px;border-radius:999px;font-weight:800;font-size:10px;letter-spacing:.13em;text-transform:uppercase}
-        h1{font-size:clamp(38px,4.8vw,60px);line-height:1.04;letter-spacing:-.055em;margin:21px 0 18px;max-width:650px}
+        h1{font-size:clamp(40px,4.7vw,60px);line-height:1.09;letter-spacing:-.025em;margin:24px 0 21px;max-width:640px;text-wrap:balance}
         h1 span{color:var(--purple)}
-        .hero-copy{font-size:17px;color:var(--muted);max-width:610px;margin:0}
-        .hero-actions{display:flex;flex-wrap:wrap;gap:11px;margin-top:28px}
-        .trustline{display:flex;flex-wrap:wrap;gap:18px;margin-top:23px;color:var(--muted);font-size:12px;font-weight:650}
+        .hero-copy{font-size:17px;line-height:1.82;letter-spacing:.012em;word-spacing:.025em;color:var(--muted);max-width:56ch;margin:0;text-wrap:pretty}
+        .hero-actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:32px}
+        .trustline{display:flex;flex-wrap:wrap;gap:18px;margin-top:27px;color:var(--muted);font-size:12px;font-weight:650;line-height:1.8}
         .trustline span{display:inline-flex;align-items:center;gap:7px}
         .dot{width:7px;height:7px;background:var(--purple);border-radius:50%}
         .hero-visual{position:relative;height:min(43vw,490px);min-height:390px;overflow:hidden;border-radius:30px;mask-image:linear-gradient(90deg,transparent 0%,#000 26%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 26%)}
         .hero-visual:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--canvas) 0%,rgba(255,255,255,.72) 16%,transparent 46%);pointer-events:none}
         .hero-image{display:block;width:100%;height:100%;object-fit:cover;object-position:88% center;border-radius:27px}
         .visual-note{position:absolute;z-index:1;left:16px;bottom:20px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:10px 15px;box-shadow:0 12px 35px #4d2d8d20;font-size:12px;font-weight:750;color:var(--purple-dark)}
-        .reveal{transition:opacity .68s ease,transform .68s cubic-bezier(.2,.7,.2,1)}
-        html.has-reveal .reveal:not(.is-visible){opacity:0;transform:translateY(22px)}
+        .reveal{transition:opacity .54s ease,transform .54s cubic-bezier(.2,.7,.2,1)}
+        html.has-reveal .reveal:not(.is-visible){opacity:0;transform:translateY(18px)}
         .reveal.is-visible{opacity:1;transform:translateY(0)}
-        .section{padding:72px 0}
+        .section{padding:88px 0}
         .section-white{background:#fff;border-block:1px solid var(--line)}
-        .section-heading{text-align:center;max-width:720px;margin:0 auto 35px}
-        .section-heading h2{font-size:clamp(27px,3vw,39px);letter-spacing:-.04em;line-height:1.15;margin:12px 0}
-        .section-heading p{color:var(--muted);margin:0}
-        .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-        .feature{padding:26px;border:1px solid var(--line);background:linear-gradient(145deg,#fff 0%,#fcfaff 100%);border-radius:22px;min-height:190px;box-shadow:0 8px 28px #4d2d8d0d;text-align:center;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s ease,border-color .3s ease}
-        .feature:hover{transform:translateY(-7px);border-color:#d8c8ef;box-shadow:0 24px 45px -25px #4d2d8d66,0 8px 20px #4d2d8d10}
+        .section-heading{text-align:center;max-width:700px;margin:0 auto 43px}
+        .section-heading h2{font-size:clamp(27px,3vw,39px);letter-spacing:-.02em;line-height:1.2;margin:15px 0 13px;text-wrap:balance}
+        .section-heading p{max-width:64ch;color:var(--muted);line-height:1.8;letter-spacing:.01em;word-spacing:.025em;margin:0 auto;text-wrap:pretty}
+        .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+        .feature{padding:30px;border:1px solid var(--line);background:linear-gradient(145deg,#fff 0%,#fcfaff 100%);border-radius:24px;min-height:205px;box-shadow:0 8px 28px #4d2d8d0d;text-align:center;transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease}
+        .feature:hover{transform:translateY(-4px);border-color:#d8c8ef;box-shadow:0 18px 34px -24px #4d2d8d55,0 7px 18px #4d2d8d0d}
         .feature-icon{width:42px;height:42px;border-radius:13px;background:var(--purple-soft);color:var(--purple-dark);display:grid;place-items:center;margin:0 auto 18px}
         .feature-icon svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-        .feature h3{font-size:16px;margin:0 0 7px;letter-spacing:-.02em}
-        .feature p{font-size:13px;color:var(--muted);margin:0}
-        .preview-grid{display:grid;grid-template-columns:1.25fr .85fr;gap:18px}
-        .preview-card{overflow:hidden;border:1px solid var(--line);border-radius:24px;background:linear-gradient(150deg,#fff 0%,#fcfaff 100%);box-shadow:0 14px 38px #4d2d8d12;transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease}
-        .preview-card:hover{transform:translateY(-7px);border-color:#d8c8ef;box-shadow:0 26px 52px -26px #4d2d8d66}
+        .feature h3{font-size:16px;line-height:1.4;margin:0 0 10px;letter-spacing:-.01em;text-wrap:balance}
+        .feature p{font-size:13px;line-height:1.78;letter-spacing:.008em;color:var(--muted);margin:0;text-wrap:pretty}
+        .preview-grid{display:grid;grid-template-columns:1.25fr .85fr;gap:22px}
+        .preview-card{overflow:hidden;border:1px solid var(--line);border-radius:26px;background:linear-gradient(150deg,#fff 0%,#fcfaff 100%);box-shadow:0 14px 38px #4d2d8d12;transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease}
+        .preview-card:hover{transform:translateY(-4px);border-color:#d8c8ef;box-shadow:0 20px 42px -24px #4d2d8d55}
         .preview-head{padding:20px 22px 15px;text-align:center;border-bottom:1px solid #f0ebf6}
         .preview-head small{color:var(--purple);font-size:10px;font-weight:850;letter-spacing:.14em;text-transform:uppercase}
-        .preview-head h3{margin:6px 0 3px;font-size:19px;letter-spacing:-.03em}
-        .preview-head p{margin:0;color:var(--muted);font-size:12px}
+        .preview-head h3{margin:8px 0 5px;font-size:19px;letter-spacing:-.015em;line-height:1.35}
+        .preview-head p{margin:0;color:var(--muted);font-size:12px;line-height:1.7}
         .preview-body{padding:18px 20px 20px}
         .preview-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px;font-size:11px;color:var(--muted)}
         .preview-badge{padding:5px 9px;border-radius:999px;background:var(--purple-soft);color:var(--purple-dark);font-size:9px;font-weight:800}
@@ -168,35 +168,35 @@
         .receipt-total div{display:flex;justify-content:space-between;gap:10px}.receipt-total .grand{margin-top:2px;padding-top:10px;border-top:1px dashed #ddd4e8;color:var(--ink);font-size:13px;font-weight:850}
         .receipt-method{margin-top:11px;padding:9px 10px;border-radius:11px;background:#f5f1fb;color:var(--purple-dark);font-size:10px;font-weight:650}
         @keyframes bar-rise{from{transform:scaleY(.2);transform-origin:bottom;opacity:.4}to{transform:scaleY(1);transform-origin:bottom;opacity:1}}
-        .workflow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;counter-reset:step}
-        .step{background:var(--purple-soft);border:1px solid #e0d5f0;border-radius:17px;padding:20px;counter-increment:step}
+        .workflow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;counter-reset:step}
+        .step{background:var(--purple-soft);border:1px solid #e0d5f0;border-radius:20px;padding:24px;counter-increment:step}
         .step:before{content:"0" counter(step);font-size:11px;font-weight:900;color:var(--purple);letter-spacing:.12em}
-        .step h3{font-size:14px;margin:9px 0 5px}.step p{font-size:12px;color:var(--muted);margin:0}
-        .cta{background:var(--purple-dark);color:#fff;border-radius:27px;padding:42px;display:flex;align-items:center;justify-content:space-between;gap:25px}
-        .cta h2{font-size:clamp(25px,3vw,36px);line-height:1.15;margin:0 0 9px;letter-spacing:-.04em}.cta p{color:#e6def4;margin:0;font-size:14px}
+        .step h3{font-size:15px;line-height:1.4;margin:11px 0 8px;text-wrap:balance}.step p{font-size:12px;line-height:1.78;letter-spacing:.008em;color:var(--muted);margin:0;text-wrap:pretty}
+        .cta{background:var(--purple-dark);color:#fff;border-radius:30px;padding:48px;display:flex;align-items:center;justify-content:space-between;gap:32px}
+        .cta h2{font-size:clamp(25px,3vw,36px);line-height:1.2;margin:0 0 12px;letter-spacing:-.02em;text-wrap:balance}.cta p{color:#e6def4;margin:0;font-size:14px;line-height:1.8;letter-spacing:.01em}
         .cta .button-primary{background:linear-gradient(135deg,#a981ef 0%,#8052d0 100%);color:#fff;box-shadow:0 10px 25px #160a2b44;white-space:nowrap}
         .cta .button-primary:hover{background:linear-gradient(135deg,#8e63d3 0%,#6840b6 100%);box-shadow:0 16px 30px #160a2b66}
-        .faq{max-width:820px;margin:0 auto;display:grid;gap:12px}
-        .faq article{padding:19px 21px;background:#fff;border:1px solid var(--line);border-radius:16px}
-        .faq h3{font-size:14px;margin:0 0 5px}.faq p{font-size:13px;color:var(--muted);margin:0}
-        .demo-section{padding:30px 0 78px}
-        .demo-frame{position:relative;min-height:410px;overflow:hidden;border:1px solid #e8e0f1;border-radius:30px;background:#20152f;box-shadow:0 28px 65px -34px #4d2d8d70}
+        .faq{max-width:840px;margin:0 auto;display:grid;gap:14px}
+        .faq article{padding:22px 24px;background:#fff;border:1px solid var(--line);border-radius:20px}
+        .faq h3{font-size:15px;line-height:1.4;margin:0 0 8px;letter-spacing:-.005em}.faq p{font-size:13px;line-height:1.78;letter-spacing:.008em;color:var(--muted);margin:0;text-wrap:pretty}
+        .demo-section{padding:38px 0 88px}
+        .demo-frame{position:relative;min-height:430px;overflow:hidden;border:1px solid #e8e0f1;border-radius:30px;background:#20152f;box-shadow:0 28px 65px -34px #4d2d8d70}
         .demo-frame>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 58%;opacity:.76}
         .demo-frame:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#1c123be0,#27174288 56%,#2717422e),linear-gradient(0deg,#19112a80,transparent 50%);pointer-events:none}
         .demo-content{position:absolute;z-index:1;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;color:#fff;padding:25px}
         .demo-frame video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#20152f}
         .demo-play{width:74px;height:74px;display:grid;place-items:center;margin-bottom:20px;border:1px solid #ffffff8c;border-radius:50%;background:#ffffff2b;backdrop-filter:blur(10px);box-shadow:0 0 0 10px #ffffff14,0 12px 38px #0005;animation:demo-pulse 2.8s ease-in-out infinite}
         .demo-play svg{width:24px;height:24px;fill:#fff;margin-left:4px}
-        .demo-content strong{font-size:clamp(19px,3vw,27px);letter-spacing:-.03em}
+        .demo-content strong{font-size:clamp(19px,3vw,27px);letter-spacing:-.015em}
         .demo-content span{margin-top:7px;color:#e6deef;font-size:13px}
         .demo-file-note{margin-top:17px;padding:7px 11px;border-radius:999px;background:#ffffff22;font-size:10px!important}
-        .report-section{padding:74px 0 88px;background:linear-gradient(180deg,#faf8fd 0%,#fff 100%);border-block:1px solid #f0ebf6}
-        .report-layout{display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:10px}
+        .report-section{padding:88px 0 96px;background:linear-gradient(180deg,#faf8fd 0%,#fff 100%);border-block:1px solid #f0ebf6}
+        .report-layout{display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:22px}
         .report-photo{position:relative;min-height:420px;margin:0 -28px 0 0;overflow:visible;border-radius:30px;mask-image:linear-gradient(90deg,#000 0%,#000 68%,transparent 100%);-webkit-mask-image:linear-gradient(90deg,#000 0%,#000 68%,transparent 100%)}
         .report-photo>img{display:block;width:100%;height:420px;object-fit:cover;object-position:32% center;border-radius:30px}
-        .report-copy{position:relative;z-index:2;margin-left:-35px;padding:30px 28px;border:1px solid #ffffffcc;border-radius:28px;background:#ffffffdf;backdrop-filter:blur(18px);box-shadow:0 22px 60px #4d2d8d29;text-align:center}
-        .report-copy h3{margin:0 0 11px;font-size:clamp(26px,3vw,38px);line-height:1.13;letter-spacing:-.04em}
-        .report-copy p{max-width:420px;margin:0 auto 22px;color:var(--muted);font-size:14px}
+        .report-copy{position:relative;z-index:2;margin-left:-22px;padding:36px 32px;border:1px solid #ffffffcc;border-radius:28px;background:#ffffffdf;backdrop-filter:blur(18px);box-shadow:0 22px 60px #4d2d8d29;text-align:center}
+        .report-copy h3{margin:0 0 14px;font-size:clamp(26px,3vw,38px);line-height:1.2;letter-spacing:-.02em;text-wrap:balance}
+        .report-copy p{max-width:420px;margin:0 auto 24px;color:var(--muted);font-size:14px;line-height:1.8;letter-spacing:.01em}
         .report-toast{position:absolute;z-index:3;right:4%;top:50%;width:min(310px,47%);padding:15px 16px;border:1px solid #ffffffcc;border-radius:20px;background:#fffffff0;backdrop-filter:blur(18px);box-shadow:0 22px 60px #26164142;animation:report-pop .85s cubic-bezier(.2,.8,.2,1) .35s both}
         .toast-head{display:flex;align-items:center;gap:9px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:10px;color:var(--muted)}
         .toast-logo{width:30px;height:30px;object-fit:contain;padding:3px;border-radius:8px;background:#29153c}
@@ -204,10 +204,10 @@
         .toast-title{margin:11px 0 8px;color:var(--purple-dark);font-size:11px;font-weight:850;letter-spacing:.06em;text-transform:uppercase}
         .toast-line{display:flex;justify-content:space-between;gap:8px;padding:5px 0;color:var(--muted);font-size:10px}.toast-line b{color:var(--ink);font-size:11px}
         .toast-note{margin-top:9px;padding:8px 10px;border-radius:11px;background:#f4effa;color:var(--purple-dark);font-size:9px;line-height:1.45}
-        .report-disclaimer{text-align:center;margin:13px auto 0;color:#8e8796;font-size:10px}
+        .report-disclaimer{max-width:68ch;line-height:1.7;letter-spacing:.01em;text-align:center;margin:18px auto 0;color:#8e8796;font-size:11px}
         @keyframes demo-pulse{50%{box-shadow:0 0 0 16px #ffffff09,0 14px 38px #0006;transform:scale(1.035)}}
         @keyframes report-pop{from{opacity:0;transform:translate(14px,calc(-50% + 12px)) scale(.96)}70%{opacity:1;transform:translate(0,-50%) scale(1.015)}to{opacity:1;transform:translate(0,-50%) scale(1)}}
-        footer{padding:28px 0;color:var(--muted);font-size:12px;text-align:center}
+        footer{padding:36px 0;color:var(--muted);font-size:12px;line-height:1.8;letter-spacing:.01em;text-align:center}
         .footer-inner{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:15px}
         .footer-brand{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--ink);font-size:17px;font-weight:750}
         .footer-brand img{width:54px;height:36px;object-fit:contain}
@@ -215,8 +215,8 @@
         .footer-links a{padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--purple-dark);transition:transform .2s,box-shadow .2s}
         .footer-links a:hover{transform:translateY(-2px);box-shadow:0 8px 20px #4d2d8d1c}
         .footer-copy{padding-top:15px;border-top:1px solid var(--line);line-height:1.8}
-        @media(max-width:850px){.nav-links{display:none}.hero{grid-template-columns:1fr;gap:28px;padding-top:40px;min-height:auto}.hero-visual{width:min(100%,680px);height:min(62vw,420px);min-height:280px;margin-inline:auto;mask-image:none;-webkit-mask-image:none}.hero-visual:after{background:linear-gradient(180deg,var(--canvas) 0%,transparent 22%),linear-gradient(0deg,rgba(29,29,31,.14),transparent 30%)}.hero-image{object-position:right center}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workflow{grid-template-columns:repeat(2,minmax(0,1fr))}.preview-grid{grid-template-columns:1fr}.visual-note{left:10px}.report-layout{grid-template-columns:1fr;gap:0}.report-photo{margin:0;mask-image:none;-webkit-mask-image:none}.report-copy{margin:-24px 12px 0}.report-toast{right:12px;top:auto;bottom:14px;width:min(340px,75%)}.demo-frame{min-height:350px}}
-        @media(max-width:560px){.wrap{width:min(100% - 28px,1160px)}.nav{height:66px}.brand{font-size:18px}.brand img{width:44px;height:32px}.nav-actions .button-secondary{display:none}.hero{padding:34px 0 48px}.hero-copy{font-size:15px}.grid,.workflow{grid-template-columns:1fr}.feature{min-height:0}.section{padding:53px 0}.cta{padding:27px;align-items:center;text-align:center;flex-direction:column}.footer-inner{align-items:center;flex-direction:column}.visual-note{position:static;display:inline-block;margin-top:12px}.demo-section{padding:22px 0 62px}.demo-frame{min-height:270px;border-radius:22px}.demo-play{width:62px;height:62px}.demo-content span{max-width:250px}.report-section{padding:56px 0 66px}.report-photo,.report-photo>img{min-height:300px;height:300px}.report-toast{width:calc(100% - 34px);right:17px;bottom:10px;padding:12px}.report-copy{margin:-18px 5px 0;padding:24px 18px}.footer-links{flex-direction:column;width:100%}.footer-links a{width:min(100%,340px)}.preview-body{padding:14px}.mini-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.preview-lower{grid-template-columns:1fr}.preview-head{padding:17px}.receipt{padding:13px}}
+        @media(max-width:850px){.nav-links{display:none}.hero{grid-template-columns:1fr;gap:34px;padding:52px 0 66px;min-height:auto}.hero-visual{width:min(100%,680px);height:min(62vw,420px);min-height:280px;margin-inline:auto;mask-image:none;-webkit-mask-image:none}.hero-visual:after{background:linear-gradient(180deg,var(--canvas) 0%,transparent 22%),linear-gradient(0deg,rgba(29,29,31,.14),transparent 30%)}.hero-image{object-position:right center}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workflow{grid-template-columns:repeat(2,minmax(0,1fr))}.preview-grid{grid-template-columns:1fr}.visual-note{left:10px}.report-layout{grid-template-columns:1fr;gap:8px}.report-photo{margin:0;mask-image:none;-webkit-mask-image:none}.report-copy{margin:-20px 12px 0}.report-toast{right:12px;top:auto;bottom:14px;width:min(340px,75%)}.demo-frame{min-height:350px}}
+        @media(max-width:560px){.wrap{width:min(100% - 32px,1180px)}.nav{height:70px}.brand{font-size:18px}.brand img{width:44px;height:32px}.nav-actions .button-secondary{display:none}.hero{gap:24px;padding:42px 0 56px}.hero h1{font-size:clamp(36px,10vw,48px);line-height:1.1;letter-spacing:-.022em}.hero-copy{font-size:16px;line-height:1.8}.hero-actions{gap:10px;margin-top:25px}.hero-actions .button{flex:1 1 190px}.grid,.workflow{grid-template-columns:1fr}.feature{min-height:0;padding:25px}.section{padding:62px 0}.section-heading{margin-bottom:30px}.section-heading h2{font-size:clamp(26px,7.6vw,34px)}.section-heading p{font-size:14px}.cta{padding:30px 24px;align-items:center;text-align:center;flex-direction:column}.footer-inner{align-items:center;flex-direction:column}.visual-note{position:static;display:inline-block;margin-top:12px}.demo-section{padding:26px 0 68px}.demo-frame{min-height:270px;border-radius:22px}.demo-play{width:62px;height:62px}.demo-content span{max-width:250px}.report-section{padding:64px 0 72px}.report-photo,.report-photo>img{min-height:300px;height:300px}.report-toast{width:calc(100% - 34px);right:17px;bottom:10px;padding:12px}.report-copy{margin:-18px 5px 0;padding:26px 20px}.footer-links{flex-direction:column;width:100%}.footer-links a{width:min(100%,340px)}.preview-body{padding:15px}.mini-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.preview-lower{grid-template-columns:1fr}.preview-head{padding:18px}.receipt{padding:14px}}
         @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}.reveal{opacity:1!important;transform:none!important}.demo-play,.report-toast{animation:none}.report-toast{opacity:1;transform:translateY(-50%)}}
     </style>
 </head>
@@ -227,58 +227,58 @@
         <span>TradeCore</span>
     </a>
     <nav class="nav-links" aria-label="Main navigation">
-        <a href="#video-demo">Video demo</a>
-        <a href="#features">Vipengele</a>
-        <a href="#workflow">Jinsi inavyofanya kazi</a>
-        <a href="#faq">Maswali</a>
+        <a href="#video-demo">{% trans "Video demo" %}</a>
+        <a href="#features">{% trans "Vipengele" %}</a>
+        <a href="#workflow">{% trans "Jinsi inavyofanya kazi" %}</a>
+        <a href="#faq">{% trans "Maswali" %}</a>
     </nav>
     <div class="nav-actions">
-        <a class="button button-secondary" href="{% url 'login' %}">Ingia</a>
-        <a class="button button-primary" href="{% url 'register' %}">Anza demo</a>
+        <a class="button button-secondary" href="{% url 'login' %}">{% trans "Ingia" %}</a>
+        <a class="button button-primary" href="{% url 'register' %}">{% trans "Anza demo" %}</a>
     </div>
 </header>
 
 <main>
     <section class="wrap hero">
         <div>
-            <span class="eyebrow">Mfumo wa biashara · Tanzania</span>
-            <h1>TradeCore: POS na usimamizi wa biashara <span>sehemu moja.</span></h1>
-            <p class="hero-copy">TradeCore ni mfumo wa wavuti unaounganisha mauzo, bidhaa na stoo, madeni ya wateja, matumizi na ripoti. Simamia biashara yako kupitia POS moja kwenye kompyuta, tablet au simu.</p>
+            <span class="eyebrow">{% trans "Mfumo wa biashara · Tanzania" %}</span>
+            <h1>{% trans "TradeCore: POS na usimamizi wa biashara" %} <span>{% trans "sehemu moja." %}</span></h1>
+            <p class="hero-copy">{% trans "TradeCore ni mfumo wa wavuti unaounganisha mauzo, bidhaa na stoo, madeni ya wateja, matumizi na ripoti. Simamia biashara yako kupitia POS moja kwenye kompyuta, tablet au simu." %}</p>
             <div class="hero-actions">
-                <a class="button button-primary" href="{% url 'register' %}">Anza kutumia TradeCore <span aria-hidden="true">→</span></a>
-                <a class="button button-secondary" href="{% url 'login' %}">Ingia kwenye akaunti</a>
+                <a class="button button-primary" href="{% url 'register' %}">{% trans "Anza kutumia TradeCore" %} <span aria-hidden="true">→</span></a>
+                <a class="button button-secondary" href="{% url 'login' %}">{% trans "Ingia kwenye akaunti" %}</a>
             </div>
             <div class="trustline">
-                <span><i class="dot"></i> Mauzo na POS</span>
-                <span><i class="dot"></i> Bidhaa na stoo</span>
-                <span><i class="dot"></i> Ripoti za biashara</span>
+                <span><i class="dot"></i> {% trans "Mauzo na POS" %}</span>
+                <span><i class="dot"></i> {% trans "Bidhaa na stoo" %}</span>
+                <span><i class="dot"></i> {% trans "Ripoti za biashara" %}</span>
             </div>
         </div>
         <figure class="hero-visual reveal">
-            <img class="hero-image" src="{% static 'tradecore_landing_hero.jpg' %}" width="1672" height="941" fetchpriority="high" decoding="async" alt="Mfanyabiashara akitumia TradeCore kwenye duka lake">
-            <figcaption class="visual-note">POS · Stoo · Ripoti</figcaption>
+            <img class="hero-image" src="{% static 'tradecore_landing_hero.jpg' %}" width="1672" height="941" fetchpriority="high" decoding="async" alt="{% trans "Mfanyabiashara akitumia TradeCore kwenye duka lake" %}">
+            <figcaption class="visual-note">{% trans "POS · Stoo · Ripoti" %}</figcaption>
         </figure>
     </section>
 
     <section class="wrap demo-section reveal" id="video-demo" aria-labelledby="demo-title">
         <div class="section-heading">
-            <span class="eyebrow">Tazama TradeCore kwa vitendo</span>
-            <h2 id="demo-title">Video fupi ya kuonesha mfumo</h2>
-            <p>Ona jinsi TradeCore inavyounganisha mauzo, stoo na ripoti kwenye sehemu moja.</p>
+            <span class="eyebrow">{% trans "Tazama TradeCore kwa vitendo" %}</span>
+            <h2 id="demo-title">{% trans "Video fupi ya kuonesha mfumo" %}</h2>
+            <p>{% trans "Ona jinsi TradeCore inavyounganisha mauzo, stoo na ripoti kwenye sehemu moja." %}</p>
         </div>
         <div class="demo-frame">
             {% if demo_video_url %}
-                <video controls playsinline preload="metadata" poster="{{ hero_image_url }}" aria-label="Video ya demo ya TradeCore">
+                <video controls playsinline preload="metadata" poster="{{ hero_image_url }}" aria-label="{% trans "Video ya demo ya TradeCore" %}">
                     <source src="{{ demo_video_url }}" type="{{ demo_video_type }}">
-                    Kivinjari chako hakiwezi kucheza video hii.
+                    {% trans "Kivinjari chako hakiwezi kucheza video hii." %}
                 </video>
             {% else %}
-                <img src="{{ hero_image_url }}" alt="Muonekano wa biashara inayotumia TradeCore" width="1672" height="941" loading="lazy" decoding="async">
-                <div class="demo-content" aria-label="Nafasi ya video ya demo">
+                <img src="{{ hero_image_url }}" alt="{% trans "Muonekano wa biashara inayotumia TradeCore" %}" width="1672" height="941" loading="lazy" decoding="async">
+                <div class="demo-content" aria-label="{% trans "Nafasi ya video ya demo" %}">
                     <span class="demo-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.7c0-.8.9-1.3 1.6-.9l9.2 5.3c.7.4.7 1.4 0 1.8l-9.2 5.3c-.7.4-1.6-.1-1.6-.9V5.7Z"/></svg></span>
-                    <strong>Demo ya TradeCore</strong>
-                    <span>Video itaonekana hapa baada ya kupakiwa</span>
-                    <span class="demo-file-note">Nafasi tayari · MP4</span>
+                    <strong>{% trans "Demo ya TradeCore" %}</strong>
+                    <span>{% trans "Video itaonekana hapa baada ya kupakiwa" %}</span>
+                    <span class="demo-file-note">{% trans "Nafasi tayari · MP4" %}</span>
                 </div>
             {% endif %}
         </div>
@@ -287,82 +287,82 @@
     <section class="section" id="screen-preview" aria-labelledby="preview-title">
         <div class="wrap">
             <div class="section-heading reveal">
-                <span class="eyebrow">Muonekano wa mfumo</span>
-                <h2 id="preview-title">Kila taarifa muhimu, wazi mbele yako</h2>
-                <p>Dashibodi huleta muhtasari wa biashara; mauzo huweka risiti na malipo katika mpangilio unaoeleweka.</p>
+                <span class="eyebrow">{% trans "Muonekano wa mfumo" %}</span>
+                <h2 id="preview-title">{% trans "Kila taarifa muhimu, wazi mbele yako" %}</h2>
+                <p>{% trans "Dashibodi huleta muhtasari wa biashara; mauzo huweka risiti na malipo katika mpangilio unaoeleweka." %}</p>
             </div>
             <div class="preview-grid">
                 <article class="preview-card reveal">
-                    <div class="preview-head"><small>Dashibodi ya biashara</small><h3>Muhtasari wa leo</h3><p>Mauzo, miamala, matumizi na bidhaa zinazoongoza.</p></div>
+                    <div class="preview-head"><small>{% trans "Dashibodi ya biashara" %}</small><h3>{% trans "Muhtasari wa leo" %}</h3><p>{% trans "Mauzo, miamala, matumizi na bidhaa zinazoongoza." %}</p></div>
                     <div class="preview-body">
-                        <div class="preview-meta"><strong>Habari, Boss 👋</strong><span class="preview-badge">DATA YA MFANO</span></div>
+                        <div class="preview-meta"><strong>{% trans "Habari, Boss 👋" %}</strong><span class="preview-badge">{% trans "DATA YA MFANO" %}</span></div>
                         <div class="mini-stats">
-                            <div class="mini-stat"><span>Mauzo</span><strong>TSh 485,000</strong><em>↑ 12% dhidi ya jana</em></div>
-                            <div class="mini-stat"><span>Miamala</span><strong>32</strong><em>Imerekodiwa leo</em></div>
-                            <div class="mini-stat"><span>Matumizi</span><strong>TSh 72,000</strong><em>Yameingizwa leo</em></div>
-                            <div class="mini-stat"><span>Faida ya makadirio</span><strong>TSh 135,000</strong><em>Muhtasari wa siku</em></div>
+                            <div class="mini-stat"><span>{% trans "Mauzo" %}</span><strong>TSh 485,000</strong><em>{% trans "↑ 12% dhidi ya jana" %}</em></div>
+                            <div class="mini-stat"><span>{% trans "Miamala" %}</span><strong>32</strong><em>{% trans "Imerekodiwa leo" %}</em></div>
+                            <div class="mini-stat"><span>{% trans "Matumizi" %}</span><strong>TSh 72,000</strong><em>{% trans "Yameingizwa leo" %}</em></div>
+                            <div class="mini-stat"><span>{% trans "Faida ya makadirio" %}</span><strong>TSh 135,000</strong><em>{% trans "Muhtasari wa siku" %}</em></div>
                         </div>
                         <div class="preview-lower">
-                            <div class="preview-chart"><div class="preview-label"><span>Mwenendo wa mauzo</span><small>Siku 7</small></div><div class="preview-bars" aria-hidden="true"><i style="--h:38%"></i><i style="--h:52%"></i><i style="--h:46%"></i><i style="--h:64%"></i><i style="--h:58%"></i><i style="--h:92%"></i><i style="--h:70%"></i></div></div>
-                            <div class="preview-products"><div class="preview-label">Bidhaa zinazoongoza</div><div class="preview-product"><b>01</b><span>Sukari 1kg</span><strong>18</strong></div><div class="preview-product"><b>02</b><span>Mafuta 1L</span><strong>12</strong></div><div class="preview-product"><b>03</b><span>Unga 2kg</span><strong>9</strong></div></div>
+                            <div class="preview-chart"><div class="preview-label"><span>{% trans "Mwenendo wa mauzo" %}</span><small>{% trans "Siku 7" %}</small></div><div class="preview-bars" aria-hidden="true"><i style="--h:38%"></i><i style="--h:52%"></i><i style="--h:46%"></i><i style="--h:64%"></i><i style="--h:58%"></i><i style="--h:92%"></i><i style="--h:70%"></i></div></div>
+                            <div class="preview-products"><div class="preview-label">{% trans "Bidhaa zinazoongoza" %}</div><div class="preview-product"><b>01</b><span>{% trans "Sukari 1kg" %}</span><strong>18</strong></div><div class="preview-product"><b>02</b><span>{% trans "Mafuta 1L" %}</span><strong>12</strong></div><div class="preview-product"><b>03</b><span>{% trans "Unga 2kg" %}</span><strong>9</strong></div></div>
                         </div>
                     </div>
                 </article>
                 <article class="preview-card reveal">
-                    <div class="preview-head"><small>Point of Sale</small><h3>Mauzo ya dukani</h3><p>Bidhaa, risiti na malipo yamepangwa vizuri.</p></div>
+                    <div class="preview-head"><small>{% trans "Point of Sale" %}</small><h3>{% trans "Mauzo ya dukani" %}</h3><p>{% trans "Bidhaa, risiti na malipo yamepangwa vizuri." %}</p></div>
                     <div class="preview-body">
                         <div class="receipt">
-                            <div class="receipt-head"><span><strong>Risiti #TC-0084</strong><small>Leo · 14:32</small></span><span class="paid">✓ Imelipwa</span></div>
-                            <div class="receipt-row"><span class="receipt-icon">S</span><span><strong>Sukari 1kg</strong><small>Vipande 2 × TSh 3,200</small></span><strong>TSh 6,400</strong></div>
-                            <div class="receipt-row"><span class="receipt-icon">M</span><span><strong>Mafuta ya kupikia 1L</strong><small>Kipande 1 × TSh 6,500</small></span><strong>TSh 6,500</strong></div>
-                            <div class="receipt-row"><span class="receipt-icon">U</span><span><strong>Unga wa ngano 2kg</strong><small>Vipande 3 × TSh 4,800</small></span><strong>TSh 14,400</strong></div>
-                            <div class="receipt-total"><div><span>Jumla ndogo</span><b>TSh 27,300</b></div><div><span>Punguzo</span><b>TSh 0</b></div><div class="grand"><span>Jumla ya malipo</span><b>TSh 27,300</b></div></div>
-                            <div class="receipt-method">✓ Malipo yamehifadhiwa · Risiti iko tayari</div>
+                            <div class="receipt-head"><span><strong>{% trans "Risiti #TC-0084" %}</strong><small>{% trans "Leo · 14:32" %}</small></span><span class="paid">{% trans "✓ Imelipwa" %}</span></div>
+                            <div class="receipt-row"><span class="receipt-icon">S</span><span><strong>{% trans "Sukari 1kg" %}</strong><small>{% trans "Vipande 2 × TSh 3,200" %}</small></span><strong>TSh 6,400</strong></div>
+                            <div class="receipt-row"><span class="receipt-icon">M</span><span><strong>{% trans "Mafuta ya kupikia 1L" %}</strong><small>{% trans "Kipande 1 × TSh 6,500" %}</small></span><strong>TSh 6,500</strong></div>
+                            <div class="receipt-row"><span class="receipt-icon">U</span><span><strong>{% trans "Unga wa ngano 2kg" %}</strong><small>{% trans "Vipande 3 × TSh 4,800" %}</small></span><strong>TSh 14,400</strong></div>
+                            <div class="receipt-total"><div><span>{% trans "Jumla ndogo" %}</span><b>TSh 27,300</b></div><div><span>{% trans "Punguzo" %}</span><b>TSh 0</b></div><div class="grand"><span>{% trans "Jumla ya malipo" %}</span><b>TSh 27,300</b></div></div>
+                            <div class="receipt-method">{% trans "✓ Malipo yamehifadhiwa · Risiti iko tayari" %}</div>
                         </div>
                     </div>
                 </article>
             </div>
-            <p class="report-disclaimer">Takwimu na bidhaa hapa ni za mfano; mfumo huonesha taarifa za biashara yako.</p>
+            <p class="report-disclaimer">{% trans "Takwimu na bidhaa hapa ni za mfano; mfumo huonesha taarifa za biashara yako." %}</p>
         </div>
     </section>
 
     <section class="section section-white" id="features">
         <div class="wrap">
             <div class="section-heading reveal">
-                <span class="eyebrow">TradeCore ni nini?</span>
-                <h2>Mfumo wa POS na usimamizi wa biashara Tanzania</h2>
-                <p>TradeCore ni Business Management System (BMS) iliyotengenezwa na Meron Tech. Inasaidia biashara kurekodi mauzo, kudhibiti bidhaa na stoo, kufuatilia madeni na matumizi, na kuona ripoti sehemu moja.</p>
+                <span class="eyebrow">{% trans "TradeCore ni nini?" %}</span>
+                <h2>{% trans "Mfumo wa POS na usimamizi wa biashara Tanzania" %}</h2>
+                <p>{% trans "TradeCore ni Business Management System (BMS) iliyotengenezwa na Meron Tech. Inasaidia biashara kurekodi mauzo, kudhibiti bidhaa na stoo, kufuatilia madeni na matumizi, na kuona ripoti sehemu moja." %}</p>
             </div>
             <div class="grid">
                 <article class="feature reveal">
                     <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></div>
-                    <h3>POS na mauzo (Point of Sale)</h3>
-                    <p>Rekodi mauzo, tafuta bidhaa, tumia barcode scanner, hifadhi mauzo ya kusubiri na fuatilia miamala.</p>
+                    <h3>{% trans "POS na mauzo (Point of Sale)" %}</h3>
+                    <p>{% trans "Rekodi mauzo, tafuta bidhaa, tumia barcode scanner, hifadhi mauzo ya kusubiri na fuatilia miamala." %}</p>
                 </article>
                 <article class="feature reveal">
                     <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg></div>
-                    <h3>Bidhaa na stoo (Inventory Management)</h3>
-                    <p>Fuatilia idadi ya bidhaa, stock in, stock adjustment, stock take na uhamisho wa bidhaa kati ya maeneo ya stoo.</p>
+                    <h3>{% trans "Bidhaa na stoo (Inventory Management)" %}</h3>
+                    <p>{% trans "Fuatilia idadi ya bidhaa, stock in, stock adjustment, stock take na uhamisho wa bidhaa kati ya maeneo ya stoo." %}</p>
                 </article>
                 <article class="feature reveal">
                     <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h10M7 13h5M7 16h7"/></svg></div>
-                    <h3>Matumizi na gharama</h3>
-                    <p>Rekodi matumizi ya biashara, fuatilia malipo na linganisha gharama na mapato kwenye ripoti.</p>
+                    <h3>{% trans "Matumizi na gharama" %}</h3>
+                    <p>{% trans "Rekodi matumizi ya biashara, fuatilia malipo na linganisha gharama na mapato kwenye ripoti." %}</p>
                 </article>
                 <article class="feature reveal">
                     <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M17 8h5M19.5 5.5v5"/></svg></div>
-                    <h3>Wateja, madeni na wafanyakazi</h3>
-                    <p>Simamia taarifa za wateja, madeni na malipo; dhibiti watumiaji wa mfumo kulingana na ruhusa za akaunti.</p>
+                    <h3>{% trans "Wateja, madeni na wafanyakazi" %}</h3>
+                    <p>{% trans "Simamia taarifa za wateja, madeni na malipo; dhibiti watumiaji wa mfumo kulingana na ruhusa za akaunti." %}</p>
                 </article>
                 <article class="feature reveal">
                     <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
-                    <h3>Ripoti za biashara na faida</h3>
-                    <p>Angalia mwenendo wa mauzo, matumizi, faida, stock na shughuli za biashara kwenye dashboard na ripoti.</p>
+                    <h3>{% trans "Ripoti za biashara na faida" %}</h3>
+                    <p>{% trans "Angalia mwenendo wa mauzo, matumizi, faida, stock na shughuli za biashara kwenye dashboard na ripoti." %}</p>
                 </article>
                 <article class="feature reveal">
                     <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 18h6M9 6h6"/></svg></div>
-                    <h3>Inatumika kwenye vifaa mbalimbali</h3>
-                    <p>Tumia TradeCore kwenye kompyuta, laptop, tablet au simu kupitia browser. PWA inaweza kusakinishwa kwenye vifaa vinavyoiunga mkono.</p>
+                    <h3>{% trans "Inatumika kwenye vifaa mbalimbali" %}</h3>
+                    <p>{% trans "Tumia TradeCore kwenye kompyuta, laptop, tablet au simu kupitia browser. PWA inaweza kusakinishwa kwenye vifaa vinavyoiunga mkono." %}</p>
                 </article>
             </div>
         </div>
@@ -371,65 +371,65 @@
     <section class="report-section" id="ripoti-kwenye-simu" aria-labelledby="report-title">
         <div class="wrap">
             <div class="section-heading reveal">
-                <span class="eyebrow">Taarifa zinakufikia</span>
-                <h2 id="report-title">Ripoti ya biashara, hata ukiwa mbali</h2>
-                <p>Muonekano wa mfano unaonesha jinsi muhtasari wa siku unavyoweza kumfikia mmiliki kwenye simu.</p>
+                <span class="eyebrow">{% trans "Taarifa zinakufikia" %}</span>
+                <h2 id="report-title">{% trans "Ripoti ya biashara, hata ukiwa mbali" %}</h2>
+                <p>{% trans "Muonekano wa mfano unaonesha jinsi muhtasari wa siku unavyoweza kumfikia mmiliki kwenye simu." %}</p>
             </div>
             <div class="report-layout">
                 <figure class="report-photo reveal">
-                    <img src="{% static 'tradecore_phone_report.jpg' %}" alt="Mfanyabiashara akipokea taarifa kwenye simu dukani" width="1536" height="1024" loading="lazy" decoding="async">
+                    <img src="{% static 'tradecore_phone_report.jpg' %}" alt="{% trans "Mfanyabiashara akipokea taarifa kwenye simu dukani" %}" width="1536" height="1024" loading="lazy" decoding="async">
                     <aside class="report-toast" aria-label="Mfano wa ujumbe wa ripoti ya siku">
-                        <div class="toast-head"><img class="toast-logo" src="{% static 'tradecore_brand_logo.png' %}" alt=""><span><strong>TradeCore</strong>WhatsApp · Ripoti ya biashara</span><time>sasa</time></div>
-                        <p class="toast-title">Muhtasari wa siku</p>
-                        <div class="toast-line"><span>Mauzo</span><b>TSh 485,000</b></div>
-                        <div class="toast-line"><span>Miamala</span><b>32</b></div>
-                        <div class="toast-line"><span>Matumizi</span><b>TSh 72,000</b></div>
-                        <div class="toast-note">Mfano wa ujumbe · ripoti halisi hutegemea taarifa za biashara yako.</div>
+                        <div class="toast-head"><img class="toast-logo" src="{% static 'tradecore_brand_logo.png' %}" alt=""><span><strong>TradeCore</strong>{% trans "WhatsApp · Ripoti ya biashara" %}</span><time>{% trans "sasa" %}</time></div>
+                        <p class="toast-title">{% trans "Muhtasari wa siku" %}</p>
+                        <div class="toast-line"><span>{% trans "Mauzo" %}</span><b>TSh 485,000</b></div>
+                        <div class="toast-line"><span>{% trans "Miamala" %}</span><b>32</b></div>
+                        <div class="toast-line"><span>{% trans "Matumizi" %}</span><b>TSh 72,000</b></div>
+                        <div class="toast-note">{% trans "Mfano wa ujumbe · ripoti halisi hutegemea taarifa za biashara yako." %}</div>
                     </aside>
                 </figure>
                 <div class="report-copy reveal">
-                    <h3>Biashara yako inaendelea. Taarifa zako ziko karibu.</h3>
-                    <p>Fuatilia mwenendo wa mauzo na ripoti za siku kupitia TradeCore, uwe dukani au safarini.</p>
-                    <a class="button button-primary" href="{% url 'register' %}">Anza kutumia TradeCore <span aria-hidden="true">→</span></a>
+                    <h3>{% trans "Biashara yako inaendelea. Taarifa zako ziko karibu." %}</h3>
+                    <p>{% trans "Fuatilia mwenendo wa mauzo na ripoti za siku kupitia TradeCore, uwe dukani au safarini." %}</p>
+                    <a class="button button-primary" href="{% url 'register' %}">{% trans "Anza kutumia TradeCore" %} <span aria-hidden="true">→</span></a>
                 </div>
             </div>
-            <p class="report-disclaimer">Takwimu zilizo kwenye mfano huu ni za kuonesha muonekano tu.</p>
+            <p class="report-disclaimer">{% trans "Takwimu zilizo kwenye mfano huu ni za kuonesha muonekano tu." %}</p>
         </div>
     </section>
 
     <section class="section" id="workflow">
         <div class="wrap">
             <div class="section-heading reveal">
-                <span class="eyebrow">Anza kwa hatua chache</span>
-                <h2>Jinsi ya kuanza kutumia TradeCore</h2>
-                <p>Fungua akaunti, weka taarifa za biashara yako, kisha anza kusimamia shughuli zako.</p>
+                <span class="eyebrow">{% trans "Anza kwa hatua chache" %}</span>
+                <h2>{% trans "Jinsi ya kuanza kutumia TradeCore" %}</h2>
+                <p>{% trans "Fungua akaunti, weka taarifa za biashara yako, kisha anza kusimamia shughuli zako." %}</p>
             </div>
             <div class="workflow">
-                <article class="step reveal"><h3>Fungua akaunti</h3><p>Jisajili na uweke taarifa za akaunti yako.</p></article>
-                <article class="step reveal"><h3>Weka biashara yako</h3><p>Jaza jina la biashara na taarifa muhimu za stoo na risiti.</p></article>
-                <article class="step reveal"><h3>Ingiza bidhaa</h3><p>Ongeza bidhaa zako na taarifa za bidhaa na stoo.</p></article>
-                <article class="step reveal"><h3>Anza kusimamia</h3><p>Rekodi mauzo, matumizi na fuatilia ripoti za biashara.</p></article>
+                <article class="step reveal"><h3>{% trans "Fungua akaunti" %}</h3><p>{% trans "Jisajili na uweke taarifa za akaunti yako." %}</p></article>
+                <article class="step reveal"><h3>{% trans "Weka biashara yako" %}</h3><p>{% trans "Jaza jina la biashara na taarifa muhimu za stoo na risiti." %}</p></article>
+                <article class="step reveal"><h3>{% trans "Ingiza bidhaa" %}</h3><p>{% trans "Ongeza bidhaa zako na taarifa za bidhaa na stoo." %}</p></article>
+                <article class="step reveal"><h3>{% trans "Anza kusimamia" %}</h3><p>{% trans "Rekodi mauzo, matumizi na fuatilia ripoti za biashara." %}</p></article>
             </div>
         </div>
     </section>
 
     <section class="wrap section" id="faq">
             <div class="section-heading reveal">
-            <span class="eyebrow">Maswali yanayoulizwa mara kwa mara</span>
-            <h2>Maswali kuhusu TradeCore</h2>
+            <span class="eyebrow">{% trans "Maswali yanayoulizwa mara kwa mara" %}</span>
+            <h2>{% trans "Maswali kuhusu TradeCore" %}</h2>
         </div>
         <div class="faq">
-            <article class="reveal"><h3>TradeCore ni nini?</h3><p>TradeCore ni mfumo wa Point of Sale (POS) na usimamizi wa biashara (BMS) unaounganisha mauzo, bidhaa na stoo, madeni, matumizi na ripoti.</p></article>
-            <article class="reveal"><h3>Naweza kutumia TradeCore kwenye simu?</h3><p>Ndiyo. TradeCore inafunguka kwenye browser ya simu na inaweza kusakinishwa kama Progressive Web App kwenye vifaa vinavyoiunga mkono.</p></article>
-            <article class="reveal"><h3>Je, mfumo una barcode na uhamisho wa bidhaa?</h3><p>Ndiyo. TradeCore ina workflows za barcode ya bidhaa, kuongeza stoo, kufanya stock take na kuhamisha bidhaa kati ya maeneo ya stoo.</p></article>
-            <article class="reveal"><h3>Naanzaje kutumia TradeCore?</h3><p>Fungua akaunti kupitia ukurasa wa usajili, kamilisha taarifa za biashara yako na uanze kuweka bidhaa na kusimamia mauzo.</p></article>
+            <article class="reveal"><h3>{% trans "TradeCore ni nini?" %}</h3><p>{% trans "TradeCore ni mfumo wa Point of Sale (POS) na usimamizi wa biashara (BMS) unaounganisha mauzo, bidhaa na stoo, madeni, matumizi na ripoti." %}</p></article>
+            <article class="reveal"><h3>{% trans "Naweza kutumia TradeCore kwenye simu?" %}</h3><p>{% trans "Ndiyo. TradeCore inafunguka kwenye browser ya simu na inaweza kusakinishwa kama Progressive Web App kwenye vifaa vinavyoiunga mkono." %}</p></article>
+            <article class="reveal"><h3>{% trans "Je, mfumo una barcode na uhamisho wa bidhaa?" %}</h3><p>{% trans "Ndiyo. TradeCore ina workflows za barcode ya bidhaa, kuongeza stoo, kufanya stock take na kuhamisha bidhaa kati ya maeneo ya stoo." %}</p></article>
+            <article class="reveal"><h3>{% trans "Naanzaje kutumia TradeCore?" %}</h3><p>{% trans "Fungua akaunti kupitia ukurasa wa usajili, kamilisha taarifa za biashara yako na uanze kuweka bidhaa na kusimamia mauzo." %}</p></article>
         </div>
     </section>
 
-    <section class="wrap" aria-label="Get started">
+    <section class="wrap" aria-label="{% trans "Get started" %}">
         <div class="cta reveal">
-            <div><h2>Biashara yako. Taarifa zako. Udhibiti wako.</h2><p>Anza kusimamia mauzo, stoo na ripoti zako kupitia TradeCore.</p></div>
-            <a class="button button-primary" href="{% url 'register' %}">Anza demo <span aria-hidden="true">→</span></a>
+            <div><h2>{% trans "Biashara yako. Taarifa zako. Udhibiti wako." %}</h2><p>{% trans "Anza kusimamia mauzo, stoo na ripoti zako kupitia TradeCore." %}</p></div>
+            <a class="button button-primary" href="{% url 'register' %}">{% trans "Anza demo" %} <span aria-hidden="true">→</span></a>
         </div>
     </section>
 </main>
@@ -443,7 +443,7 @@
             <a href="mailto:info@merontech.co.tz">info@merontech.co.tz</a>
             <a href="https://merontech.co.tz/">Meron Tech</a>
         </div>
-        <div class="footer-copy">© {% now "Y" %} Meron Tech. Haki zote zimehifadhiwa.<br>TradeCore ni bidhaa ya Meron Tech.</div>
+        <div class="footer-copy">© {% now "Y" %} Meron Tech. {% trans "Haki zote zimehifadhiwa." %}<br>{% trans "TradeCore ni bidhaa ya Meron Tech." %}</div>
     </div>
 </footer>
 <script>
@@ -453,13 +453,11 @@
     if (!targets.length || prefersReducedMotion || !("IntersectionObserver" in window)) return;
 
     document.documentElement.classList.add("has-reveal");
-    const observer = new IntersectionObserver((entries, currentObserver) => {
+    const observer = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
-            if (!entry.isIntersecting) return;
-            entry.target.classList.add("is-visible");
-            currentObserver.unobserve(entry.target);
+            entry.target.classList.toggle("is-visible", entry.isIntersecting);
         });
-    }, { threshold: 0.12, rootMargin: "0px 0px -36px 0px" });
+    }, { threshold: 0.08, rootMargin: "-42px 0px -42px 0px" });
 
     targets.forEach((target) => observer.observe(target));
 })();

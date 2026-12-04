@@ -661,7 +661,7 @@
     <!-- Kushoto: Salamu -->
     <div class="overflow-hidden min-w-[200px] text-center md:text-left relative z-20">
         <h1 class="text-sm font-light text-gray-700 salamu-animated">
-            <span id="salamuYaMudaDash">Habari</span>, <span class="font-black text-purple-900">{{ user.get_full_name|default:user.username|title }}</span> 
+            <span id="salamuYaMudaDash">{% trans "Habari" %}</span>, <span class="font-black text-purple-900">{{ user.get_full_name|default:user.username|title }}</span>
         </h1>
     </div>
 
@@ -724,7 +724,7 @@
             <div>
                 <h1 class="text-[22px] font-black text-gray-800 leading-tight">{% translate 'Store Inventory' %}</h1>
                 <p class="text-[10px] font-black text-emerald-600 uppercase flex items-center gap-1 mt-0.5 tracking-wider">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true"></span> Storekeeper
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true"></span> {% trans "Storekeeper" %}
                 </p>
             </div>
         </div>
@@ -1348,6 +1348,8 @@ const DASHBOARD_T = {
     unitsSold: "{% translate 'Units Sold' %}",
     profit: "{% translate 'faida' %}",
     loss: "{% translate 'hasara' %}",
+    for: "{% translate 'kwa' %}",
+    pieces: "{% translate 'pcs' %}",
     costReturned: "{% translate 'Bei ya kuuzwa imeludisha gharama bila profit.' %}",
     totalProfit: "{% translate 'Faida ya Jumla' %}",
     totalLoss: "{% translate 'Hasara ya Jumla' %}",
@@ -1669,9 +1671,9 @@ const DASHBOARD_T = {
         body.innerHTML = rows.map(row=>{
             const profitClass = row.totalProfit > 0 ? 'text-emerald-700 bg-emerald-50 border-emerald-100' : row.totalProfit < 0 ? 'text-rose-700 bg-rose-50 border-rose-100' : 'text-gray-600 bg-gray-50 border-gray-100';
             const comment = row.totalProfit > 0
-                ? `${DASHBOARD_T.profit} ${DASHBOARD_CURRENCY} ${productProfitMoney(row.totalProfit)} kwa ${productProfitMoney(row.qty)} pcs`
+                ? `${DASHBOARD_T.profit} ${DASHBOARD_CURRENCY} ${productProfitMoney(row.totalProfit)} ${DASHBOARD_T.for} ${productProfitMoney(row.qty)} ${DASHBOARD_T.pieces}`
                 : row.totalProfit < 0
-                    ? `${DASHBOARD_T.loss} ${DASHBOARD_CURRENCY} ${productProfitMoney(Math.abs(row.totalProfit))} kwa ${productProfitMoney(row.qty)} pcs`
+                    ? `${DASHBOARD_T.loss} ${DASHBOARD_CURRENCY} ${productProfitMoney(Math.abs(row.totalProfit))} ${DASHBOARD_T.for} ${productProfitMoney(row.qty)} ${DASHBOARD_T.pieces}`
                     : DASHBOARD_T.costReturned;
             const priceNote = row.lastSold < row.listed ? DASHBOARD_T.soldBelow : row.lastSold > row.listed ? DASHBOARD_T.soldAbove : DASHBOARD_T.soldAtNormal;
             return `<tr class="hover:bg-gray-50/70">

@@ -6,6 +6,7 @@
 
     const cooldownMs = 1500;
     let lastPlayedAt = 0;
+    let lastActionToneAt = 0;
     let audioContext = null;
     let audioUnlocked = false;
     const recentKeys = new Map();
@@ -66,6 +67,37 @@
         } catch (_) { /* Never interrupt the failed action because audio failed. */ }
     }
 
+    function playActionTone() {
+        if (!soundEnabled()) return;
+        const nowMs = Date.now();
+        if (nowMs - lastActionToneAt < 90) return;
+        lastActionToneAt = nowMs;
+        try {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return;
+            if (!audioContext) audioContext = new AudioContextClass();
+            const play = () => {
+                const now = audioContext.currentTime;
+                const oscillator = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(740, now);
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.exponentialRampToValueAtTime(0.035, now + 0.008);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+                oscillator.connect(gain);
+                gain.connect(audioContext.destination);
+                oscillator.start(now);
+                oscillator.stop(now + 0.07);
+            };
+            if (audioContext.state === 'suspended') {
+                if (audioUnlocked) audioContext.resume().then(play).catch(() => {});
+                return;
+            }
+            play();
+        } catch (_) { /* Interface feedback must never interrupt an action. */ }
+    }
+
     function play(reason) {
         const now = Date.now();
         const key = String(reason || 'error');
@@ -83,6 +115,22 @@
 
     document.addEventListener('invalid', (event) => {
         if (event.target && event.target.form) play('form-validation');
+    }, true);
+
+    document.addEventListener('click', (event) => {
+        if (!event.isTrusted || !(event.target instanceof Element)) return;
+        const control = event.target.closest('button, a, [role="button"], [onclick], input[type="button"], input[type="submit"], summary');
+        if (!control || control.disabled || control.getAttribute('aria-disabled') === 'true' || control.closest('[data-tradecore-no-action-sound]')) return;
+        playActionTone();
+    }, true);
+
+    document.addEventListener('change', (event) => {
+        if (!event.isTrusted || !(event.target instanceof Element)) return;
+        if (event.target.matches('select, input[type="checkbox"], input[type="radio"], input[type="range"]')) playActionTone();
+    }, true);
+
+    document.addEventListener('submit', (event) => {
+        if (event.isTrusted) playActionTone();
     }, true);
 
     const originalXhrOpen = window.XMLHttpRequest?.prototype?.open;

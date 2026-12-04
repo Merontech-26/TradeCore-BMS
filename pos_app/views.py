@@ -77,6 +77,10 @@ from .models import (
     PurchaseRequestItem,
     SaleReturn,
     SalePayment,
+    CustomerOpeningBalance,
+    CustomerOpeningPayment,
+    Proforma,
+    ProformaItem,
     VochaYaDuka,
     CommunicationLog,
     DailyReportSettings,
@@ -113,6 +117,23 @@ def _tradecore_app_url(path, *, query=None):
     if query:
         url = f"{url}?{urlencode(query)}"
     return url
+
+
+def _signed_receipt_share_url(sale):
+    token = signing.dumps(
+        {"sale_id": sale.pk, "duka_id": sale.duka_id},
+        salt="tradecore.receipt.share.v1",
+    )
+    return _tradecore_app_url(reverse("shared_receipt", args=[token]))
+
+
+def _signed_proforma_share_url(proforma):
+    token = signing.dumps(
+        {"proforma_id": proforma.pk, "duka_id": proforma.duka_id},
+        salt="tradecore.proforma.share.v1",
+    )
+    return _tradecore_app_url(reverse("shared_proforma", args=[token]))
+
 
 
 def _communications_feature_disabled_response(*, json_response=False):
@@ -275,6 +296,9 @@ def require_roles(request, *roles):
 
 def make_invoice_number():
     return f"TC-{timezone.now():%Y%m%d}-{uuid.uuid4().hex[:8].upper()}"
+
+def make_proforma_number():
+    return f"PF-{timezone.now():%Y%m%d}-{uuid.uuid4().hex[:8].upper()}"
 
 
 # =========================================================
@@ -500,14 +524,24 @@ def inventory_view(request):
     store_location, shop_location = ensure_inventory_locations(duka)
 
     if request.method == "GET" and request.GET.get("inventory_alerts") == "1":
+        products_qs = Bidhaa.objects.select_related("kategoria").filter(duka=duka).order_by("jina_la_bidhaa")
+        low = []
+        out = []
         if duka and getattr(duka, "inventory_location_mode", True) and store_location:
-            rows = []
-            product_ids = list(Bidhaa.objects.filter(duka=duka).values_list("id", flat=True))
-            store_map = dict(ProductStock.objects.filter(location=store_location, bidhaa_id__in=product_ids).values_list("bidhaa_id", "quantity"))
-            shop_map = dict(ProductStock.objects.filter(location=shop_location, bidhaa_id__in=product_ids).values_list("bidhaa_id", "quantity"))
+            products = list(products_qs)
+            product_ids = [product.id for product in products]
+            store_map = dict(
+                ProductStock.objects.filter(
+                    location=store_location, bidhaa__duka=duka, bidhaa_id__in=product_ids
+                ).values_list("bidhaa_id", "quantity")
+            )
+            shop_map = dict(
+                ProductStock.objects.filter(
+                    location=shop_location, bidhaa__duka=duka, bidhaa_id__in=product_ids
+                ).values_list("bidhaa_id", "quantity")
+            )
             transit_rows = (
-                StockTransferItem.objects
-                .filter(
+                StockTransferItem.objects.filter(
                     transfer__duka=duka,
                     transfer__completed_at__isnull=True,
                     bidhaa_id__in=product_ids,
@@ -516,20 +550,44 @@ def inventory_view(request):
                 .annotate(total=Sum("quantity"))
             )
             transit_map = {row["bidhaa_id"]: int(row["total"] or 0) for row in transit_rows}
-            products = Bidhaa.objects.select_related("kategoria").filter(id__in=set(store_map) | set(shop_map) | set(transit_map)).order_by("jina_la_bidhaa")[:1000]
-            for p in products:
-                store_qty = int(store_map.get(p.id, 0) or 0)
-                shop_qty = int(shop_map.get(p.id, 0) or 0)
-                transit_qty = int(transit_map.get(p.id, 0) or 0)
+            for product in products:
+                store_qty = int(store_map.get(product.id, 0) or 0)
+                shop_qty = int(shop_map.get(product.id, 0) or 0)
+                transit_qty = int(transit_map.get(product.id, 0) or 0)
                 total_qty = store_qty + shop_qty + transit_qty
-                rows.append({"id": p.id, "name": p.jina_la_bidhaa, "stock": total_qty, "store_stock": store_qty, "shop_stock": shop_qty, "transit_stock": transit_qty, "category": p.kategoria.jina if p.kategoria else "Kawaida"})
-            low = [x for x in rows if 0 < x["stock"] <= 5]
-            out = [x for x in rows if x["stock"] == 0]
+                item = {
+                    "id": product.id,
+                    "name": product.jina_la_bidhaa,
+                    "stock": total_qty,
+                    "store_stock": store_qty,
+                    "shop_stock": shop_qty,
+                    "transit_stock": transit_qty,
+                    "category": product.kategoria.jina if product.kategoria else "Kawaida",
+                }
+                if total_qty == 0:
+                    out.append(item)
+                elif 0 < total_qty <= 5:
+                    low.append(item)
         else:
-            base_qs = Bidhaa.objects.select_related("kategoria").all()
-            low = [{"id": p.id, "name": p.jina_la_bidhaa, "stock": int(p.idadi_stoo or 0), "category": p.kategoria.jina if p.kategoria else "Kawaida"} for p in base_qs.filter(idadi_stoo__gt=0, idadi_stoo__lte=5)[:100]]
-            out = [{"id": p.id, "name": p.jina_la_bidhaa, "stock": 0, "category": p.kategoria.jina if p.kategoria else "Kawaida"} for p in base_qs.filter(idadi_stoo=0)[:100]]
-        return JsonResponse({"ok": True, "low_stock": low, "out_of_stock": out, "generated_at": timezone.now().isoformat()}, json_dumps_params={"ensure_ascii": False})
+            for product in products_qs:
+                stock = int(product.idadi_stoo or 0)
+                item = {
+                    "id": product.id,
+                    "name": product.jina_la_bidhaa,
+                    "stock": stock,
+                    "store_stock": stock,
+                    "shop_stock": 0,
+                    "transit_stock": 0,
+                    "category": product.kategoria.jina if product.kategoria else "Kawaida",
+                }
+                if stock == 0:
+                    out.append(item)
+                elif 0 < stock <= 5:
+                    low.append(item)
+        return JsonResponse(
+            {"ok": True, "low_stock": low, "out_of_stock": out, "generated_at": timezone.now().isoformat()},
+            json_dumps_params={"ensure_ascii": False},
+        )
 
     action = (request.POST.get("action") or "").strip()
 
@@ -1346,6 +1404,7 @@ def edit_product(request, product_id):
     if denied:
         return denied
     bidhaa = get_object_or_404(Bidhaa, pk=product_id)
+    previous_name = bidhaa.jina_la_bidhaa
     if request.method != "POST":
         return redirect("stoo_bidhaa")
     jina = (request.POST.get("jina_la_bidhaa") or "").strip()
@@ -1362,6 +1421,15 @@ def edit_product(request, product_id):
     if category_id and not selected_category:
         messages.error(request, _("Category uliyochagua si ya biashara hii."))
         return redirect("stoo_bidhaa")
+    old_ai_photo_name = None
+    if (
+        previous_name != jina
+        and bidhaa.picha
+        and os.path.basename(bidhaa.picha.name).startswith(f"ai_product_{bidhaa.pk}_")
+    ):
+        old_ai_photo_name = bidhaa.picha.name
+        bidhaa.picha = None
+
     bidhaa.jina_la_bidhaa = jina
     bidhaa.barcode = barcode
     bidhaa.bei_ya_kununulia = parse_decimal(request.POST.get("bei_ya_kununulia"), bidhaa.bei_ya_kununulia)
@@ -1380,6 +1448,11 @@ def edit_product(request, product_id):
     else:
         bidhaa.idadi_stoo = requested_stock
     bidhaa.save()
+    if old_ai_photo_name:
+        try:
+            Bidhaa._meta.get_field("picha").storage.delete(old_ai_photo_name)
+        except Exception:
+            logger.exception("Could not remove stale AI product image for product=%s", bidhaa.pk)
     create_activity(request.user, f"Bidhaa imehaririwa: {bidhaa.jina_la_bidhaa}", "stoo")
     messages.success(request, _("Taarifa za bidhaa zimesasishwa."))
     return redirect("stoo_bidhaa")
@@ -2358,6 +2431,137 @@ def stoo_bidhaa_view(request):
 # =========================================================
 
 @login_required(login_url="login")
+@require_POST
+def create_proforma(request):
+    """Save a priced quotation from the POS cart without changing stock or sales."""
+    denied = require_roles(request, "admin", "cashier")
+    if denied:
+        return denied
+    duka = get_store_profile(request)
+    if duka is None:
+        return JsonResponse({"ok": False, "message": _("Biashara ya mtumiaji haijapatikana.")}, status=403)
+
+    try:
+        cart_data = json.loads(request.POST.get("cart_data") or "")
+    except (TypeError, json.JSONDecodeError):
+        return JsonResponse({"ok": False, "message": _("Taarifa za bidhaa si sahihi.")}, status=400)
+    if not isinstance(cart_data, list) or not cart_data or len(cart_data) > 100:
+        return JsonResponse({"ok": False, "message": _("Weka bidhaa 1 hadi 100 kwenye proforma.")}, status=400)
+
+    customer = None
+    customer_id = (request.POST.get("mteja_id") or "").strip()
+    if customer_id:
+        customer = Mteja.objects.filter(pk=customer_id, duka=duka).first()
+        if not customer:
+            return JsonResponse({"ok": False, "message": _("Mteja aliyechaguliwa hakupatikana.")}, status=400)
+
+    try:
+        grouped = {}
+        for item in cart_data:
+            if not isinstance(item, dict):
+                raise ValueError
+            product_id = int(item.get("id"))
+            quantity = parse_positive_int(item.get("qty"))
+            if product_id <= 0 or quantity <= 0:
+                raise ValueError
+            grouped[product_id] = grouped.get(product_id, 0) + quantity
+        products = list(
+            Bidhaa.objects.filter(pk__in=grouped, duka=duka).order_by("pk")
+        )
+        if len(products) != len(grouped):
+            raise ValueError
+    except (TypeError, ValueError, OverflowError):
+        return JsonResponse({"ok": False, "message": _("Bidhaa au idadi kwenye proforma si sahihi.")}, status=400)
+
+    discount_type = (request.POST.get("discount_type") or "TZS").strip().upper()
+    markup_type = (request.POST.get("markup_type") or "TZS").strip().upper()
+    if discount_type not in {"TZS", "PERCENT"}:
+        discount_type = "TZS"
+    if markup_type not in {"TZS", "PERCENT"}:
+        markup_type = "TZS"
+    discount_input = max(parse_decimal(request.POST.get("discount")), Decimal("0.00"))
+    markup_input = max(parse_decimal(request.POST.get("markup")), Decimal("0.00"))
+
+    priced_items = []
+    subtotal = Decimal("0.00")
+    for product in products:
+        quantity = grouped[product.pk]
+        unit_price = product.bei_ya_kuuzia or Decimal("0.00")
+        gross = unit_price * quantity
+        subtotal += gross
+        priced_items.append((product, quantity, unit_price, gross))
+
+    if discount_type == "PERCENT":
+        discount_input = min(discount_input, Decimal("100.00"))
+        discount_amount = subtotal * discount_input / Decimal("100")
+    else:
+        discount_input = min(discount_input, subtotal)
+        discount_amount = discount_input
+    after_discount = max(subtotal - discount_amount, Decimal("0.00"))
+    if markup_type == "PERCENT":
+        markup_input = min(markup_input, Decimal("100.00"))
+        markup_amount = after_discount * markup_input / Decimal("100")
+    else:
+        markup_amount = markup_input
+    proforma_total = max(after_discount + markup_amount, Decimal("0.00")).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+    subtotal = subtotal.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    discount_amount = discount_amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    markup_amount = markup_amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+    try:
+        with transaction.atomic():
+            proforma = Proforma.objects.create(
+                duka=duka,
+                mteja=customer,
+                created_by=request.user,
+                number=make_proforma_number(),
+                currency=(duka.currency or "TZS").strip() or "TZS",
+                subtotal=subtotal,
+                discount_type=discount_type,
+                discount_input=discount_input,
+                discount_amount=discount_amount,
+                markup_type=markup_type,
+                markup_input=markup_input,
+                markup_amount=markup_amount,
+                total=proforma_total,
+                valid_until=timezone.localdate() + timedelta(days=7),
+            )
+            remaining = proforma_total
+            line_rows = []
+            for index, (product, quantity, unit_price, gross) in enumerate(priced_items):
+                if index == len(priced_items) - 1:
+                    line_total = remaining
+                elif subtotal > 0:
+                    line_total = (proforma_total * gross / sum(x[3] for x in priced_items)).quantize(
+                        Decimal("0.01"), rounding=ROUND_HALF_UP
+                    )
+                    line_total = min(max(line_total, Decimal("0.00")), remaining)
+                    remaining -= line_total
+                else:
+                    line_total = Decimal("0.00")
+                line_rows.append(ProformaItem(
+                    proforma=proforma,
+                    bidhaa=product,
+                    product_name=str(product.jina_la_bidhaa or "")[:200],
+                    quantity=quantity,
+                    unit_price=unit_price.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
+                    line_total=line_total,
+                ))
+            ProformaItem.objects.bulk_create(line_rows)
+    except Exception:
+        logger.exception("Failed creating POS proforma for user=%s", request.user.pk)
+        return JsonResponse({"ok": False, "message": _("Proforma haikuweza kuhifadhiwa. Jaribu tena.")}, status=400)
+
+    return JsonResponse({
+        "ok": True,
+        "number": proforma.number,
+        "url": reverse("proforma_detail", args=[proforma.pk]),
+        "share_url": _signed_proforma_share_url(proforma),
+    }, status=201)
+
+@login_required(login_url="login")
 def mauzo_view(request):
     denied = require_roles(request, 'admin', 'cashier')
     if denied:
@@ -2647,6 +2851,7 @@ def mauzo_view(request):
         cart_data_json = request.POST.get(
             "cart_data"
         )
+        proforma_id_text = (request.POST.get("proforma_id") or "").strip()
 
         mteja_id = request.POST.get(
             "mteja_id"
@@ -2750,6 +2955,45 @@ def mauzo_view(request):
             with transaction.atomic():
 
                 created_sales = []
+                source_proforma = None
+                proforma_lines = {}
+                if proforma_id_text:
+                    if not proforma_id_text.isdigit():
+                        raise ValueError(str(_("Proforma iliyochaguliwa si sahihi.")))
+                    source_proforma = (
+                        Proforma.objects.select_for_update()
+                        .filter(pk=int(proforma_id_text), duka=sale_duka)
+                        .prefetch_related("items")
+                        .first()
+                    )
+                    if not source_proforma or source_proforma.status != "OPEN":
+                        raise ValueError(str(_("Proforma hii haipo au imeshabadilishwa.")))
+                    if source_proforma.valid_until and source_proforma.valid_until < timezone.localdate():
+                        raise ValueError(str(_("Muda wa proforma umeisha. Tengeneza proforma mpya.")))
+                    for proforma_line in source_proforma.items.all():
+                        if not proforma_line.bidhaa_id:
+                            raise ValueError(str(_("Bidhaa ya proforma haipo tena. Tengeneza proforma mpya.")))
+                        proforma_lines[proforma_line.bidhaa_id] = proforma_line
+                    submitted_quantities = {}
+                    for raw_item in cart_data:
+                        if not isinstance(raw_item, dict):
+                            raise ValueError(str(_("Bidhaa au idadi ya proforma si sahihi.")))
+                        raw_id = raw_item.get("id")
+                        raw_qty = parse_positive_int(raw_item.get("qty"))
+                        if not str(raw_id or "").isdigit() or raw_qty <= 0:
+                            raise ValueError(str(_("Bidhaa au idadi ya proforma si sahihi.")))
+                        product_id = int(raw_id)
+                        submitted_quantities[product_id] = submitted_quantities.get(product_id, 0) + raw_qty
+                    expected_quantities = {pid: line.quantity for pid, line in proforma_lines.items()}
+                    if submitted_quantities != expected_quantities:
+                        raise ValueError(str(_("Usibadilishe bidhaa au idadi ya proforma wakati wa kuibadilisha kuwa invoice. Tengeneza proforma mpya kwa marekebisho.")))
+                    if source_proforma.mteja_id and (not mteja_obj or mteja_obj.pk != source_proforma.mteja_id):
+                        raise ValueError(str(_("Chagua mteja yuleyule aliye kwenye proforma.")))
+                    punguzo_val = source_proforma.discount_input
+                    ongezeko_val = source_proforma.markup_input
+                    aina_ya_punguzo = source_proforma.discount_type
+                    aina_ya_ongezeko = source_proforma.markup_type
+
                 invoice_number = make_invoice_number()
 
                 # Read every product from the database first. Never trust the
@@ -2776,12 +3020,17 @@ def mauzo_view(request):
                             f"imebaki {available} tu kwenye Duka!"
                         )
 
-                    unit_price = bidhaa.bei_ya_kuuzia or Decimal("0.00")
+                    proforma_line = proforma_lines.get(bidhaa.pk)
+                    unit_price = (
+                        proforma_line.unit_price
+                        if proforma_line
+                        else (bidhaa.bei_ya_kuuzia or Decimal("0.00"))
+                    )
                     gross_line = unit_price * quantity
-                    prepared_items.append((bidhaa, quantity, gross_line))
+                    prepared_items.append((bidhaa, quantity, gross_line, unit_price))
 
                 order_subtotal = sum(
-                    (gross for _, _, gross in prepared_items),
+                    (gross for _, _, gross, _unit_price in prepared_items),
                     Decimal("0.00"),
                 )
 
@@ -2809,6 +3058,8 @@ def mauzo_view(request):
                     after_discount + order_markup,
                     Decimal("0.00"),
                 ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                if source_proforma:
+                    order_total = source_proforma.total
 
                 if payment_kind == "FULL":
                     invoice_paid = order_total
@@ -2823,7 +3074,7 @@ def mauzo_view(request):
                 # lines so stored line totals sum exactly to JUMLA KUU.
                 allocated_totals = []
                 remaining = order_total
-                for index, (_, _, gross_line) in enumerate(prepared_items):
+                for index, (_, _, gross_line, _unit_price) in enumerate(prepared_items):
                     if index == len(prepared_items) - 1:
                         line_total = remaining
                     elif order_subtotal > 0:
@@ -2836,7 +3087,7 @@ def mauzo_view(request):
                         line_total = Decimal("0.00")
                     allocated_totals.append(line_total)
 
-                for index, ((bidhaa, quantity, _gross_line), line_total) in enumerate(
+                for index, ((bidhaa, quantity, _gross_line, unit_price), line_total) in enumerate(
                     zip(prepared_items, allocated_totals)
                 ):
                     # Save the line with zero adjustments first. The model's
@@ -2869,6 +3120,7 @@ def mauzo_view(request):
                         sale.ongezeko = Decimal("0.00")
                     sale.aina_ya_punguzo = aina_ya_punguzo
                     sale.aina_ya_ongezeko = aina_ya_ongezeko
+                    sale.bei_ya_kuuzia_stoo = unit_price
                     sale.jumla_pesa_iliyopokelewa = line_total
                     sale.save(
                         update_fields=[
@@ -2876,6 +3128,7 @@ def mauzo_view(request):
                             "punguzo",
                             "aina_ya_ongezeko",
                             "ongezeko",
+                            "bei_ya_kuuzia_stoo",
                             "jumla_pesa_iliyopokelewa",
                         ]
                     )
@@ -2897,6 +3150,12 @@ def mauzo_view(request):
                         Mteja.objects.filter(pk=mteja_obj.pk).update(
                             outstanding_balance=F("outstanding_balance") + invoice_due
                         )
+
+                if source_proforma:
+                    source_proforma.status = "CONVERTED"
+                    source_proforma.converted_invoice_number = invoice_number
+                    source_proforma.converted_at = timezone.now()
+                    source_proforma.save(update_fields=["status", "converted_invoice_number", "converted_at"])
 
                 sale_ids_text = ",".join(str(sale.id) for sale in created_sales)
                 activity_message = (
@@ -3018,6 +3277,39 @@ def mauzo_view(request):
         .order_by("-id")[:20]
     )
 
+    proforma_bootstrap = None
+    requested_proforma = (request.GET.get("proforma") or "").strip()
+    if requested_proforma.isdigit():
+        source = (
+            Proforma.objects.filter(pk=int(requested_proforma), duka=sale_duka, status="OPEN")
+            .prefetch_related("items")
+            .first()
+        )
+        if source and (not source.valid_until or source.valid_until >= timezone.localdate()):
+            bootstrap_items = []
+            for row in source.items.all():
+                if not row.bidhaa_id:
+                    continue
+                stock = current_quantity(row.bidhaa, sale_shop_location) if sale_shop_location else int(row.bidhaa.idadi_stoo or 0)
+                bootstrap_items.append({
+                    "id": str(row.bidhaa_id),
+                    "name": row.product_name,
+                    "price": str(row.unit_price),
+                    "qty": row.quantity,
+                    "maxStock": stock,
+                })
+            if bootstrap_items:
+                proforma_bootstrap = {
+                    "id": source.pk,
+                    "number": source.number,
+                    "items": bootstrap_items,
+                    "mteja_id": source.mteja_id,
+                    "discount": str(source.discount_input),
+                    "discount_type": source.discount_type,
+                    "markup": str(source.markup_input),
+                    "markup_type": source.markup_type,
+                }
+
     context = {
         "title": "Point of Sale (POS)",
         "bidhaa_zote": bidhaa_zote,
@@ -3025,6 +3317,7 @@ def mauzo_view(request):
         "wateja_wote": wateja_wote,
         "mauzo_ya_nyuma": mauzo_ya_nyuma,
         "kategoria_zote": categories_for_store(get_store_profile(request)),
+        "pos_proforma_bootstrap": proforma_bootstrap,
     }
 
     return render(
@@ -3038,12 +3331,447 @@ def mauzo_view(request):
 # 3. RISITI / RECEIPTS
 # =========================================================
 
+def _proforma_context(proforma, *, is_shared=False):
+    shop = proforma.duka
+    customer = proforma.mteja
+    customer_phone = (
+        getattr(customer, "whatsapp_no", None)
+        or getattr(customer, "namba_ya_simu", "")
+        or ""
+    )
+    phone_digits = re.sub(r"\D", "", customer_phone)
+    if phone_digits.startswith("0") and len(phone_digits) >= 10:
+        phone_digits = "255" + phone_digits[1:]
+    elif phone_digits.startswith("7") and len(phone_digits) >= 9:
+        phone_digits = "255" + phone_digits
+    share_token = signing.dumps(
+        {"proforma_id": proforma.pk, "duka_id": proforma.duka_id},
+        salt="tradecore.proforma.share.v1",
+    )
+    share_url = _tradecore_app_url(reverse("shared_proforma", args=[share_token]))
+    pdf_url = (
+        reverse("shared_proforma_pdf", args=[share_token])
+        if is_shared
+        else reverse("proforma_pdf", args=[proforma.pk])
+    )
+    lines = list(proforma.items.all())
+    for line in lines:
+        line.display_total = (line.unit_price * line.quantity).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+    store_name = (shop.jina_la_duka or "TradeCore").strip()
+    message = "\n".join([
+        store_name,
+        f"PROFORMA: {proforma.number}",
+        f"Mteja: {customer.majina_kamili if customer else 'Mteja wa Kawaida'}",
+        f"Jumla: {proforma.currency} {proforma.total:,.0f}",
+        f"Inatumika hadi: {proforma.valid_until:%d %b %Y}" if proforma.valid_until else "",
+        f"Tazama proforma: {share_url}",
+    ]).strip()
+    return {
+        "title": f"Proforma {proforma.number}",
+        "proforma": proforma,
+        "lines": lines,
+        "pdf_url": pdf_url,
+        "store_name": store_name,
+        "store_address": shop.anwani_au_mahali or "",
+        "store_phone": shop.simu or "",
+        "store_email": shop.email or "",
+        "store_tin": shop.tin or "",
+        "store_tagline": shop.tagline or "",
+        "customer": customer,
+        "share_url": share_url,
+        "share_phone": phone_digits,
+        "share_message": message,
+        "is_shared": is_shared,
+        "can_convert": not is_shared and proforma.status == "OPEN" and (not proforma.valid_until or proforma.valid_until >= timezone.localdate()),
+    }
+
+
+@login_required(login_url="login")
+def proforma_detail(request, proforma_id):
+    denied = require_roles(request, "admin", "cashier")
+    if denied:
+        return denied
+    duka = get_store_profile(request)
+    proforma = get_object_or_404(
+        Proforma.objects.select_related("duka", "mteja", "created_by").prefetch_related("items"),
+        pk=proforma_id,
+        duka=duka,
+    )
+    return render(request, "proforma.html", _proforma_context(proforma))
+
+
+def shared_proforma(request, token):
+    try:
+        payload = signing.loads(token, salt="tradecore.proforma.share.v1", max_age=30 * 24 * 60 * 60)
+    except (BadSignature, SignatureExpired):
+        return HttpResponse(_("Kiungo cha proforma si sahihi au muda wake umeisha."), status=404)
+    proforma = Proforma.all_objects.select_related("duka", "mteja").prefetch_related("items").filter(
+        pk=payload.get("proforma_id"), duka_id=payload.get("duka_id")
+    ).first()
+    if not proforma:
+        return HttpResponse(_("Proforma haipatikani."), status=404)
+    return render(request, "proforma.html", _proforma_context(proforma, is_shared=True))
+
+
+
+@login_required(login_url="login")
+def proforma_pdf(request, proforma_id):
+    denied = require_roles(request, "admin", "cashier")
+    if denied:
+        return denied
+    duka = get_store_profile(request)
+    proforma = get_object_or_404(
+        Proforma.objects.select_related("duka", "mteja").prefetch_related("items"),
+        pk=proforma_id,
+        duka=duka,
+    )
+    return _proforma_pdf_response(
+        request,
+        proforma,
+        print_size=request.GET.get("size"),
+    )
+
+
+def shared_proforma_pdf(request, token):
+    try:
+        payload = signing.loads(token, salt="tradecore.proforma.share.v1", max_age=30 * 24 * 60 * 60)
+    except (BadSignature, SignatureExpired):
+        return HttpResponse(_("Kiungo cha proforma si sahihi au muda wake umeisha."), status=404)
+    proforma = Proforma.all_objects.select_related("duka", "mteja").prefetch_related("items").filter(
+        pk=payload.get("proforma_id"), duka_id=payload.get("duka_id")
+    ).first()
+    if not proforma:
+        return HttpResponse(_("Proforma haipatikani."), status=404)
+    return _proforma_pdf_response(
+        request,
+        proforma,
+        print_size=request.GET.get("size"),
+    )
+
+
+def _proforma_pdf_response(request, proforma, *, print_size=None):
+    from reportlab.lib.colors import HexColor, white
+    from reportlab.lib.pagesizes import A0, A1, A2, A3, A4
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+    from reportlab.pdfgen import canvas
+    from reportlab.lib.units import mm
+
+    size_key = (print_size or "a4").strip().lower()
+    page_sizes = {"a4": A4, "a3": A3, "a2": A2, "a1": A1, "a0": A0}
+    if size_key not in page_sizes:
+        size_key = "a4"
+
+    page_width, page_height = page_sizes[size_key]
+    scale = page_width / A4[0]
+    margin = 14 * mm * scale
+    content_width = page_width - 2 * margin
+    right_x = page_width - margin
+    body_font = 9 * scale
+    small_font = 7.5 * scale
+    label_font = 7 * scale
+    line_leading = 5 * mm * scale
+    proforma_lines = list(proforma.items.all())
+    shop = proforma.duka
+    customer = proforma.mteja
+    issued = timezone.localtime(proforma.created_at).strftime("%d %b %Y")
+    valid_until = proforma.valid_until.strftime("%d %b %Y") if proforma.valid_until else ""
+
+    response = HttpResponse(content_type="application/pdf")
+    disposition = "inline" if request.GET.get("inline", "1") == "1" else "attachment"
+    response["Content-Disposition"] = (
+        f'{disposition}; filename="{proforma.number}_{size_key.upper()}.pdf"'
+    )
+    pdf = canvas.Canvas(response, pagesize=(page_width, page_height), pageCompression=1)
+
+    purple = HexColor("#4c1d95")
+    ink = HexColor("#1f2937")
+    muted = HexColor("#64748b")
+    pale = HexColor("#f8fafc")
+    rule = HexColor("#e2e8f0")
+    light_purple = HexColor("#f5f0ff")
+    y = page_height - margin
+
+    def pdf_text(value):
+        return str(value or "").encode("cp1252", "replace").decode("cp1252").strip()
+
+    def wrap_text(value, font, font_size, max_width):
+        words = pdf_text(value).split()
+        if not words:
+            return [""]
+        wrapped = []
+        current = ""
+        for word in words:
+            pieces = []
+            piece = ""
+            for char in word:
+                if piece and stringWidth(piece + char, font, font_size) > max_width:
+                    pieces.append(piece)
+                    piece = char
+                else:
+                    piece += char
+            if piece:
+                pieces.append(piece)
+            for part in pieces:
+                candidate = (current + " " + part).strip()
+                if current and stringWidth(candidate, font, font_size) > max_width:
+                    wrapped.append(current)
+                    current = part
+                else:
+                    current = candidate
+        if current:
+            wrapped.append(current)
+        return wrapped or [""]
+
+    def draw_lines(value, x, baseline, max_width, *, font="Helvetica", font_size=body_font, color=ink, align="left", leading=line_leading):
+        pdf.setFont(font, font_size)
+        pdf.setFillColor(color)
+        lines = wrap_text(value, font, font_size, max_width)
+        for index, text in enumerate(lines):
+            current_y = baseline - index * leading
+            if align == "right":
+                pdf.drawRightString(x, current_y, text)
+            elif align == "center":
+                pdf.drawCentredString(x, current_y, text)
+            else:
+                pdf.drawString(x, current_y, text)
+        return len(lines)
+
+    def draw_rule(y_pos):
+        pdf.setStrokeColor(rule)
+        pdf.setLineWidth(0.7 * scale)
+        pdf.line(margin, y_pos, right_x, y_pos)
+
+    def draw_document_header(continued=False):
+        nonlocal y
+        if continued:
+            draw_lines(
+                f"PROFORMA / QUOTATION  ·  CONTINUED  ·  {proforma.number}",
+                margin,
+                y - 4 * mm * scale,
+                content_width,
+                font="Helvetica-Bold",
+                font_size=10 * scale,
+                color=purple,
+                leading=5 * mm * scale,
+            )
+            y -= 14 * mm * scale
+            draw_rule(y)
+            y -= 6 * mm * scale
+            return
+
+        left_width = content_width * 0.59
+        right_width = content_width - left_width
+        draw_lines("TRADECORE", margin, y, left_width, font="Helvetica-Bold", font_size=8 * scale, color=purple, leading=4 * mm * scale)
+        store_name = (shop.jina_la_duka or "TradeCore").strip()
+        store_name_y = y - 6 * mm * scale
+        draw_lines(store_name, margin, store_name_y, left_width, font="Helvetica-Bold", font_size=15 * scale, color=ink, leading=6.5 * mm * scale)
+        store_cursor = store_name_y - 7 * mm * scale
+        store_details = [
+            shop.tagline or "",
+            shop.anwani_au_mahali or "",
+            f"Phone: {shop.simu}" if shop.simu else "",
+            f"Email: {shop.email}" if shop.email else "",
+            f"TIN: {shop.tin}" if shop.tin else "",
+        ]
+        for detail in (item for item in store_details if item):
+            detail_count = draw_lines(detail, margin, store_cursor, left_width, font="Helvetica", font_size=small_font, color=muted, leading=4.2 * mm * scale)
+            store_cursor -= detail_count * 4.2 * mm * scale
+
+        title_y = y - 2 * mm * scale
+        draw_lines("PROFORMA / QUOTATION", right_x, title_y, right_width, font="Helvetica-Bold", font_size=12 * scale, color=purple, align="right", leading=6 * mm * scale)
+        draw_lines(proforma.number, right_x, title_y - 9 * mm * scale, right_width, font="Helvetica-Bold", font_size=11 * scale, color=ink, align="right", leading=5.5 * mm * scale)
+        block_bottom = min(store_cursor, title_y - 17 * mm * scale)
+        y = block_bottom - 6 * mm * scale
+        draw_rule(y)
+        y -= 7 * mm * scale
+
+    def draw_customer_panel():
+        nonlocal y
+        gap = 10 * mm * scale
+        padding = 5 * mm * scale
+        col_width = (content_width - gap - 2 * padding) / 2
+        left_x = margin + padding
+        right_col_x = left_x + col_width + gap
+        label_y = y - padding - 3 * mm * scale
+        value_y = label_y - 7 * mm * scale
+        customer_name = customer.majina_kamili if customer else "Walk-in customer"
+        name_count = len(wrap_text(customer_name, "Helvetica-Bold", 10 * scale, col_width))
+        left_bottom = value_y - max(1, name_count) * 5 * mm * scale
+        if customer and customer.namba_ya_simu:
+            phone_count = len(wrap_text(customer.namba_ya_simu, "Helvetica", small_font, col_width))
+            left_bottom -= phone_count * 4.5 * mm * scale
+        issued_count = len(wrap_text(f"Issued: {issued}", "Helvetica-Bold", 9 * scale, col_width))
+        valid_count = len(wrap_text(f"Valid until: {valid_until}", "Helvetica", small_font, col_width)) if valid_until else 0
+        right_bottom = value_y - max(1, issued_count) * 5 * mm * scale
+        if valid_count:
+            right_bottom -= valid_count * 4.5 * mm * scale
+        panel_bottom = min(left_bottom, right_bottom) - padding
+        panel_height = y - panel_bottom
+
+        pdf.setFillColor(pale)
+        pdf.roundRect(margin, panel_bottom, content_width, panel_height, 3 * mm * scale, fill=1, stroke=0)
+        draw_lines("PREPARED FOR", left_x, label_y, col_width, font="Helvetica-Bold", font_size=label_font, color=muted, leading=4 * mm * scale)
+        draw_lines(customer_name, left_x, value_y, col_width, font="Helvetica-Bold", font_size=10 * scale, color=ink, leading=5 * mm * scale)
+        if customer and customer.namba_ya_simu:
+            phone_y = value_y - name_count * 5 * mm * scale - 1 * mm * scale
+            draw_lines(customer.namba_ya_simu, left_x, phone_y, col_width, font="Helvetica", font_size=small_font, color=muted, leading=4.5 * mm * scale)
+        draw_lines("ISSUED / VALID UNTIL", right_col_x, label_y, col_width, font="Helvetica-Bold", font_size=label_font, color=muted, leading=4 * mm * scale)
+        draw_lines(f"Issued: {issued}", right_col_x, value_y, col_width, font="Helvetica-Bold", font_size=9 * scale, color=ink, leading=5 * mm * scale)
+        if valid_until:
+            draw_lines(f"Valid until: {valid_until}", right_col_x, value_y - issued_count * 5 * mm * scale - 1 * mm * scale, col_width, font="Helvetica", font_size=small_font, color=muted, leading=4.5 * mm * scale)
+        y = panel_bottom - 8 * mm * scale
+
+    unit_width = content_width * 0.22
+    qty_width = content_width * 0.12
+    total_width = content_width * 0.22
+    description_width = content_width - unit_width - qty_width - total_width
+
+    def draw_table_header():
+        nonlocal y
+        header_height = 11 * mm * scale
+        pdf.setFillColor(purple)
+        pdf.roundRect(margin, y - header_height + 1.5 * mm * scale, content_width, header_height, 2 * mm * scale, fill=1, stroke=0)
+        baseline = y - 6.5 * mm * scale
+        draw_lines("ITEM DESCRIPTION", margin + 4 * mm * scale, baseline, description_width - 6 * mm * scale, font="Helvetica-Bold", font_size=7.5 * scale, color=white, leading=4 * mm * scale)
+        draw_lines("UNIT PRICE", margin + description_width + unit_width - 3 * mm * scale, baseline, unit_width, font="Helvetica-Bold", font_size=7.5 * scale, color=white, align="right", leading=4 * mm * scale)
+        draw_lines("QUANTITY", margin + description_width + unit_width + qty_width / 2, baseline, qty_width, font="Helvetica-Bold", font_size=7.5 * scale, color=white, align="center", leading=4 * mm * scale)
+        draw_lines("TOTAL", right_x - 3 * mm * scale, baseline, total_width, font="Helvetica-Bold", font_size=7.5 * scale, color=white, align="right", leading=4 * mm * scale)
+        y -= header_height + 1 * mm * scale
+
+    def draw_document_footer():
+        footer_x = margin
+        center_x = footer_x + content_width / 2
+        footer_y = 5 * mm * scale
+        footer_height = 17 * mm * scale
+        pdf.saveState()
+        pdf.setFillColor(HexColor("#fcfbff"))
+        pdf.roundRect(footer_x, footer_y, content_width, footer_height, 3 * mm * scale, fill=1, stroke=0)
+        pdf.setFillColor(HexColor("#978ba3"))
+        pdf.setFont("Helvetica", 6.5 * scale)
+        pdf.drawCentredString(center_x, footer_y + 11.5 * mm * scale, "Powered by Meron Tech")
+        pdf.setFillColor(HexColor("#aaa4b0"))
+        pdf.setFont("Helvetica", 5.8 * scale)
+        pdf.drawCentredString(center_x, footer_y + 7 * mm * scale, "© 2026 Meron Tech. All rights reserved.")
+        pdf.setFillColor(HexColor("#b7b1bd"))
+        pdf.setFont("Helvetica", 5.3 * scale)
+        pdf.drawCentredString(center_x, footer_y + 2.8 * mm * scale, f"TRADECORE  ·  PROFORMA / QUOTATION  ·  {proforma.number}")
+        pdf.restoreState()
+
+    def start_new_page(*, include_table=True):
+        nonlocal y
+        draw_document_footer()
+        pdf.showPage()
+        y = page_height - margin
+        draw_document_header(continued=True)
+        if include_table:
+            draw_table_header()
+
+    draw_document_header()
+    draw_customer_panel()
+    draw_table_header()
+
+    for row in proforma_lines:
+        name_lines = wrap_text(row.product_name, "Helvetica-Bold", body_font, description_width - 6 * mm * scale)
+        qty_text = f"{row.quantity:,}"
+        unit_text = f"{proforma.currency} {row.unit_price:,.2f}"
+        total_value = row.unit_price * row.quantity
+        total_text = f"{proforma.currency} {total_value:,.2f}"
+        qty_lines = wrap_text(qty_text, "Helvetica", body_font, qty_width - 2 * mm * scale)
+        unit_lines = wrap_text(unit_text, "Helvetica", body_font, unit_width - 3 * mm * scale)
+        total_lines = wrap_text(total_text, "Helvetica-Bold", body_font, total_width - 3 * mm * scale)
+        line_count = max(len(name_lines), len(qty_lines), len(unit_lines), len(total_lines), 1)
+        row_height = max(10 * mm * scale, line_count * line_leading + 5 * mm * scale)
+        if y - row_height < margin + 48 * mm * scale:
+            start_new_page(include_table=True)
+        baseline = y - 3.5 * mm * scale
+        draw_lines(row.product_name, margin + 4 * mm * scale, baseline, description_width - 6 * mm * scale, font="Helvetica-Bold", font_size=body_font, color=ink)
+        draw_lines(unit_text, margin + description_width + unit_width - 3 * mm * scale, baseline, unit_width - 3 * mm * scale, font="Helvetica", font_size=body_font, color=ink, align="right")
+        draw_lines(qty_text, margin + description_width + unit_width + qty_width / 2, baseline, qty_width - 2 * mm * scale, font="Helvetica", font_size=body_font, color=ink, align="center")
+        draw_lines(total_text, right_x - 3 * mm * scale, baseline, total_width - 3 * mm * scale, font="Helvetica-Bold", font_size=body_font, color=ink, align="right")
+        y -= row_height
+        draw_rule(y)
+        y -= 1.5 * mm * scale
+
+    summary_rows = 2 + bool(proforma.discount_amount) + bool(proforma.markup_amount)
+    summary_height = (summary_rows * 10 + 13) * mm * scale
+    footer_safe_top = margin + 24 * mm * scale
+    closing_height = 22 * mm * scale
+    if y - summary_height - closing_height < footer_safe_top:
+        start_new_page(include_table=False)
+    y -= 4 * mm * scale
+    summary_width = min(132 * mm * scale, content_width * 0.57)
+    summary_left = right_x - summary_width
+
+    def draw_total(label, value, *, strong=False, color=ink, prefix=""):
+        nonlocal y
+        row_height = (12 if strong else 9) * mm * scale
+        baseline = y - (7 if strong else 5.5) * mm * scale
+        amount = f"{prefix}{proforma.currency} {value:,.2f}"
+        if strong:
+            pdf.setFillColor(light_purple)
+            pdf.roundRect(summary_left, y - row_height + 1 * mm * scale, summary_width, row_height, 2 * mm * scale, fill=1, stroke=0)
+        draw_lines(label, summary_left + 4 * mm * scale, baseline, summary_width * 0.48, font="Helvetica-Bold" if strong else "Helvetica", font_size=(11 if strong else 8.5) * scale, color=purple if strong else muted, leading=5 * mm * scale)
+        draw_lines(amount, right_x - 4 * mm * scale, baseline, summary_width * 0.47, font="Helvetica-Bold" if strong else "Helvetica", font_size=(11 if strong else 8.5) * scale, color=purple if strong else ink, align="right", leading=5 * mm * scale)
+        y -= row_height
+
+    draw_total("Subtotal", proforma.subtotal)
+    if proforma.discount_amount:
+        draw_total("Discount", proforma.discount_amount, prefix="− ")
+    if proforma.markup_amount:
+        draw_total("Markup", proforma.markup_amount, prefix="+ ")
+    draw_total("TOTAL", proforma.total, strong=True)
+
+    y -= 7 * mm * scale
+    draw_rule(y)
+    y -= 8 * mm * scale
+    draw_lines("Thank you for your enquiry.", margin, y, content_width, font="Helvetica", font_size=small_font, color=muted, leading=4.5 * mm * scale)
+
+    draw_document_footer()
+    pdf.save()
+    return response
+
+
+def _receipt_template_context(sale, data, *, show_settings=False, is_shared=False):
+    return {
+        "title": f"Invoice {data['invoice']}",
+        "sale": sale,
+        "lines": data["lines"],
+        "receipt_lines": data["receipt_lines"],
+        "invoice": data["invoice"],
+        "receipt_total": data["receipt_total"],
+        "subtotal_total": data["subtotal_total"],
+        "discount_input": data["discount_input"],
+        "discount_type": data["discount_type"],
+        "discount_amount": data["discount_amount"],
+        "markup_input": data["markup_input"],
+        "markup_type": data["markup_type"],
+        "markup_amount": data["markup_amount"],
+        "customer_phone": data["customer_phone"],
+        "customer_location": data["customer_location"],
+        "whatsapp_message": data["whatsapp_message"],
+        "share_url": data["share_url"],
+        "shop": data["duka"],
+        "store_name": data["store_name"],
+        "store_phone": data["store_phone"],
+        "store_address": data["store_address"],
+        "store_email": data["store_email"],
+        "store_tin": data["store_tin"],
+        "store_tagline": data["store_tagline"],
+        "receipt_footer": data["receipt_footer"],
+        "currency": data["currency"],
+        "qr_data_uri": data["qr_data_uri"],
+        "show_receipt_settings": show_settings,
+        "is_shared_document": is_shared,
+    }
+
 def _receipt_snapshot(request, sale):
     """Build one authoritative receipt dataset from the stored sale lines."""
     invoice = sale.namba_ya_invoice or f"INV-{sale.id:06d}"
     lines = list(
         Mauzo.objects.select_related("bidhaa")
-        .filter(namba_ya_invoice=invoice)
+        .filter(duka_id=sale.duka_id, namba_ya_invoice=invoice)
         .order_by("id")
     ) or [sale]
 
@@ -3120,7 +3848,7 @@ def _receipt_snapshot(request, sale):
             for line in lines
         ]
 
-    duka = get_store_profile(request, create=True)
+    duka = getattr(sale, "duka", None) or get_store_profile(request, create=True)
     customer = sale.mteja
     customer_name = (
         customer.majina_kamili
@@ -3214,7 +3942,10 @@ def _receipt_snapshot(request, sale):
     ])
     whatsapp_message = "\n".join(whatsapp_lines)
 
-    receipt_url = _tradecore_app_url(reverse("receipt", args=[sale.id]))
+    share_url = _signed_receipt_share_url(sale)
+    whatsapp_lines.extend([f"Tazama invoice/risiti: {share_url}"])
+    whatsapp_message = "\n".join(whatsapp_lines)
+    receipt_url = share_url
     qr_payload = "\n".join([
         "TradeCore",
         store_name,
@@ -3257,6 +3988,7 @@ def _receipt_snapshot(request, sale):
         "currency": currency,
         "phone_digits": phone_digits,
         "whatsapp_message": whatsapp_message,
+        "share_url": share_url,
         "qr_data_uri": qr_data_uri,
         "receipt_url": receipt_url,
     }
@@ -3326,40 +4058,31 @@ def receipt_view(request, sale_id):
     if request.GET.get("download") == "pdf":
         return receipt_pdf(request, sale_id)
 
-    return render(
-        request,
-        "receipt.html",
-        {
-            "title": f"Receipt {data['invoice']}",
-            "sale": sale,
-            "lines": data["lines"],
-            "receipt_lines": data["receipt_lines"],
-            "invoice": data["invoice"],
-            "receipt_total": data["receipt_total"],
-            "subtotal_total": data["subtotal_total"],
-            "discount_input": data["discount_input"],
-            "discount_type": data["discount_type"],
-            "discount_amount": data["discount_amount"],
-            "markup_input": data["markup_input"],
-            "markup_type": data["markup_type"],
-            "markup_amount": data["markup_amount"],
-            "customer_phone": data["customer_phone"],
-            "customer_location": data["customer_location"],
-            "whatsapp_message": data["whatsapp_message"],
-            "shop": data["duka"],
-            "store_name": data["store_name"],
-            "store_phone": data["store_phone"],
-            "store_address": data["store_address"],
-            "store_email": data["store_email"],
-            "store_tin": data["store_tin"],
-            "store_tagline": data["store_tagline"],
-            "receipt_footer": data["receipt_footer"],
-            "currency": data["currency"],
-            "qr_data_uri": data["qr_data_uri"],
-            "show_receipt_settings": request.GET.get("settings") == "1",
-        },
-    )
+    return render(request, "receipt.html", _receipt_template_context(
+        sale, data, show_settings=request.GET.get("settings") == "1"
+    ))
 
+
+
+def shared_receipt(request, token):
+    """Public, time-limited receipt link used for customer document sharing."""
+    try:
+        payload = signing.loads(token, salt="tradecore.receipt.share.v1", max_age=30 * 24 * 60 * 60)
+    except (BadSignature, SignatureExpired):
+        return HttpResponse(_("Kiungo cha invoice si sahihi au muda wake umeisha."), status=404)
+    sale = Mauzo.all_objects.select_related("mteja", "muuzaji", "bidhaa", "duka").filter(
+        pk=payload.get("sale_id"), duka_id=payload.get("duka_id")
+    ).first()
+    if not sale:
+        return HttpResponse(_("Invoice haipatikani."), status=404)
+    data = _receipt_snapshot(request, sale)
+    if request.GET.get("download") == "pdf":
+        return _receipt_pdf_response(
+            request, sale, data,
+            print_size=request.GET.get("size"),
+            custom_width=request.GET.get("width"),
+        )
+    return render(request, "receipt.html", _receipt_template_context(sale, data, is_shared=True))
 
 @login_required(login_url="login")
 def receipt_pdf(request, sale_id):
@@ -3373,6 +4096,17 @@ def receipt_pdf(request, sale_id):
     )
     data = _receipt_snapshot(request, sale)
 
+    return _receipt_pdf_response(
+        request,
+        sale,
+        data,
+        print_size=request.GET.get("size"),
+        custom_width=request.GET.get("width"),
+    )
+
+
+def _receipt_pdf_response(request, sale, data, *, print_size=None, custom_width=None):
+
     from reportlab.lib.colors import HexColor, black, white
     from reportlab.lib.pagesizes import A4
     from reportlab.pdfbase.pdfmetrics import stringWidth
@@ -3380,58 +4114,109 @@ def receipt_pdf(request, sale_id):
     from reportlab.lib.units import mm
     from reportlab.lib.utils import ImageReader
 
-    # Thermal-receipt PDF: real PDF bytes generated from the actual sale/database.
-    page_width = 80 * mm
-    estimated_height = 152 * mm
+    # Use a continuous page whose width matches the selected roll. Width is
+    # clamped so arbitrary query values cannot create pathological PDFs.
+    size_key = (print_size or "80mm").strip().lower()
+    if size_key == "58mm":
+        width_mm = 58.0
+    elif size_key == "custom":
+        try:
+            width_mm = min(112.0, max(48.0, float(custom_width)))
+        except (TypeError, ValueError):
+            width_mm = 80.0
+    elif size_key == "a4":
+        width_mm = 210.0
+    else:
+        size_key = "80mm"
+        width_mm = 80.0
+    is_a4 = size_key == "a4"
+    page_width = width_mm * mm
+    margin = (10.0 if is_a4 else min(4.5, max(2.3, width_mm * 0.055))) * mm
+    center_x = page_width / 2
+    right_x = page_width - margin
+    content_width = right_x - margin
+    amount_column_width = (35.0 if is_a4 else max(14.0, min(30.0, content_width / mm * 0.30))) * mm
+    quantity_column_width = (14.0 if is_a4 else max(6.0, min(10.0, content_width / mm * 0.14))) * mm
+    qty_x = right_x - amount_column_width - quantity_column_width / 2
+    item_name_width = max(12 * mm, content_width - amount_column_width - quantity_column_width - 3 * mm)
+    body_font = 8.4 if is_a4 else (7.0 if width_mm <= 60 else 7.6)
+    small_font = 7.2 if is_a4 else (6.3 if width_mm <= 60 else 6.8)
+    qr_size = (34.0 if is_a4 else min(28.0, max(18.0, width_mm * 0.30))) * mm
+    estimated_height = (245 if is_a4 else 95) * mm + qr_size
     for row in data["receipt_lines"]:
-        line = row["line"]
-        name = str(line.bidhaa.jina_la_bidhaa or "")
-        wrapped = max(1, (len(name) + 24) // 25)
-        estimated_height += (wrapped * 4.5 + 5.5) * mm
-    estimated_height += 63 * mm  # totals + thank-you + QR + footer
-    page_height = max(170 * mm, min(400 * mm, estimated_height))
+        text = str(row["line"].bidhaa.jina_la_bidhaa or "")
+        estimated_height += (max(1, (len(text) + (18 if width_mm <= 60 else 27)) // (19 if width_mm <= 60 else 28)) * 4.2 + 8) * mm
+    # Reserve room below the QR for both company identity lines. The previous
+    # estimate was tight for wrapped item names and clipped these lines in
+    # downloaded thermal PDFs even though the on-screen receipt showed them.
+    page_height = max((297 if is_a4 else 150) * mm, estimated_height + 22 * mm)
 
     response = HttpResponse(content_type="application/pdf")
-    response["Content-Disposition"] = (
-        f'attachment; filename="{data["invoice"]}.pdf"'
-    )
+    disposition = "inline" if request.GET.get("inline") == "1" else "attachment"
+    response["Content-Disposition"] = f'{disposition}; filename="{data["invoice"]}_{size_key}.pdf"'
 
     c = canvas.Canvas(
         response,
         pagesize=(page_width, page_height),
         pageCompression=1,
     )
-    margin = 5.5 * mm
-    center_x = page_width / 2
-    right_x = page_width - margin
-    y = page_height - 7.5 * mm
+    y = page_height - 7 * mm
 
     purple = HexColor("#4c1d95")
     gray = HexColor("#6b7280")
     light = HexColor("#e5e7eb")
 
+    def wrap_text(value, font, size, max_width):
+        words = str(value or "").encode("cp1252", "replace").decode("cp1252").split()
+        if not words:
+            return [""]
+        result, current = [], ""
+        for word in words:
+            pieces, piece = [], ""
+            for char in word:
+                if piece and stringWidth(piece + char, font, size) > max_width:
+                    pieces.append(piece)
+                    piece = char
+                else:
+                    piece += char
+            if piece:
+                pieces.append(piece)
+            for part in pieces:
+                candidate = f"{current} {part}".strip()
+                if current and stringWidth(candidate, font, size) > max_width:
+                    result.append(current)
+                    current = part
+                else:
+                    current = candidate
+        if current:
+            result.append(current)
+        return result or [""]
+
     def draw_center(text, font="Helvetica", size=8, color=black, gap=3.5 * mm):
         nonlocal y
         c.setFont(font, size)
         c.setFillColor(color)
-        c.drawCentredString(center_x, y, str(text)[:120])
-        y -= gap
+        for line in wrap_text(text, font, size, content_width):
+            c.drawCentredString(center_x, y, line)
+            y -= gap
         c.setFillColor(black)
 
     def draw_right(text, font="Helvetica", size=8, color=black, gap=4 * mm):
         nonlocal y
         c.setFont(font, size)
         c.setFillColor(color)
-        c.drawRightString(right_x, y, str(text)[:120])
-        y -= gap
+        for line in wrap_text(text, font, size, content_width):
+            c.drawRightString(right_x, y, line)
+            y -= gap
         c.setFillColor(black)
 
     def draw_left(text, font="Helvetica", size=8, color=black, gap=4 * mm):
         nonlocal y
         c.setFont(font, size)
         c.setFillColor(color)
-        c.drawString(margin, y, str(text)[:120])
-        y -= gap
+        for line in wrap_text(text, font, size, content_width):
+            c.drawString(margin, y, line)
+            y -= gap
         c.setFillColor(black)
 
     # Optional logo from the configured Duka profile.
@@ -3453,19 +4238,20 @@ def receipt_pdf(request, sale_id):
         except Exception:
             pass
 
-    draw_center("TRADECORE", "Helvetica-Bold", 9.5, purple, 4 * mm)
-    draw_center(data["store_name"], "Helvetica-Bold", 13, black, 4.5 * mm)
+    header_font = 13 if is_a4 else (9 if width_mm <= 60 else 11)
+    draw_center("TRADECORE", "Helvetica-Bold", header_font, purple, 4 * mm)
+    draw_center(data["store_name"], "Helvetica-Bold", header_font, black, 4.5 * mm)
     if data["store_tagline"]:
-        draw_center(data["store_tagline"], "Helvetica", 7.2, gray, 3.5 * mm)
+        draw_center(data["store_tagline"], "Helvetica", small_font, gray, 3.5 * mm)
     if data["store_address"]:
-        draw_center(data["store_address"], "Helvetica", 7.2, gray, 3.5 * mm)
+        draw_center(data["store_address"], "Helvetica", small_font, gray, 3.5 * mm)
     if data["store_phone"]:
-        draw_center(f"Simu: {data['store_phone']}", "Helvetica", 7.2, gray, 3.5 * mm)
+        draw_center(f"Simu: {data['store_phone']}", "Helvetica", small_font, gray, 3.5 * mm)
     if data["store_email"]:
-        draw_center(data["store_email"], "Helvetica", 7.2, gray, 3.5 * mm)
+        draw_center(data["store_email"], "Helvetica", small_font, gray, 3.5 * mm)
     if data["store_tin"]:
         # TIN is intentionally below phone + email, matching the screen receipt.
-        draw_center(f"TIN No: {data['store_tin']}", "Helvetica-Bold", 7.2, black, 5 * mm)
+        draw_center(f"TIN No: {data['store_tin']}", "Helvetica-Bold", small_font, black, 5 * mm)
 
     c.setStrokeColor(light)
     c.line(margin, y, right_x, y)
@@ -3473,21 +4259,12 @@ def receipt_pdf(request, sale_id):
 
     # Normal-weight tracked title so the letters spread across the thermal receipt.
     title = "RISITI YA MAUZO"
-    c.setFont("Helvetica", 12.2)
+    c.setFont("Helvetica-Bold", header_font)
     c.setFillColor(purple)
-    spacing = 1.1 * mm
-    widths = [c.stringWidth(ch, "Helvetica", 12.2) for ch in title]
-    total_width = sum(widths) + spacing * (len(title) - 1)
-    cursor_x = center_x - (total_width / 2)
-    for ch, char_width in zip(title, widths):
-        c.drawString(cursor_x, y, ch)
-        cursor_x += char_width + spacing
-    y -= 5 * mm
+    draw_center(title, "Helvetica-Bold", header_font, purple, 4 * mm)
     c.setFillColor(black)
-    c.setFont("Helvetica-Bold", 8)
-    c.setFillColor(black)
-    c.drawRightString(right_x, y, f"Invoice No: {data['invoice']}")
-    y -= 5 * mm
+    draw_right(f"Invoice No: {data['invoice']}", "Helvetica-Bold", 7.2 if width_mm <= 60 else 8, black, 4 * mm)
+    y -= 1 * mm
 
     draw_left(f"Mteja: {data['customer_name']}", "Helvetica-Bold", 8, black, 4 * mm)
     if data["customer_phone"]:
@@ -3514,8 +4291,7 @@ def receipt_pdf(request, sale_id):
     y -= 4.5 * mm
 
     # Smart columns: product / qty / total.
-    qty_x = page_width - 28 * mm
-    c.setFont("Helvetica-Bold", 7.5)
+    c.setFont("Helvetica-Bold", 7.2 if not is_a4 else 8.5)
     c.setFillColor(gray)
     c.drawString(margin, y, "Bidhaa")
     c.drawCentredString(qty_x, y, "Qty")
@@ -3523,42 +4299,32 @@ def receipt_pdf(request, sale_id):
     y -= 4.5 * mm
     c.setFillColor(black)
 
-    def wrap_chars(value, width=24):
-        words = str(value or "").split()
-        lines = []
-        current = ""
-        for word in words:
-            candidate = f"{current} {word}".strip()
-            if current and len(candidate) > width:
-                lines.append(current)
-                current = word
-            else:
-                current = candidate
-        if current:
-            lines.append(current)
-        return lines or [""]
-
-    c.setFont("Helvetica", 7.5)
+    c.setFont("Helvetica", body_font)
     for row in data["receipt_lines"]:
         line = row["line"]
-        name_lines = wrap_chars(line.bidhaa.jina_la_bidhaa, 24)
+        name_lines = wrap_text(line.bidhaa.jina_la_bidhaa, "Helvetica-Bold", body_font, item_name_width)
         amount = row["total"]
-        for idx, name_line in enumerate(name_lines):
-            c.drawString(margin, y, name_line[:35])
-            if idx == 0:
-                c.drawCentredString(qty_x, y, str(line.idadi))
-                c.drawRightString(right_x, y, f"{amount:,.0f}")
+        amount_lines = wrap_text(f"{amount:,.0f}", "Helvetica-Bold", small_font, amount_column_width)
+        quantity_lines = wrap_text(f"{line.idadi:,}", "Helvetica", small_font, quantity_column_width)
+        visible_rows = max(len(name_lines), len(amount_lines), len(quantity_lines), 1)
+        for idx in range(visible_rows):
+            c.setFont("Helvetica-Bold", body_font)
+            if idx < len(name_lines):
+                c.drawString(margin, y, name_lines[idx])
+            if idx < len(quantity_lines):
+                c.setFont("Helvetica", small_font)
+                c.drawCentredString(qty_x, y, quantity_lines[idx])
+            if idx < len(amount_lines):
+                c.setFont("Helvetica-Bold", small_font)
+                c.drawRightString(right_x, y, amount_lines[idx])
             y -= 4 * mm
-        c.setFont("Helvetica", 6.6)
+        c.setFont("Helvetica", small_font)
         unit = line.bei_ya_kuuzia_stoo or Decimal("0.00")
         c.setFillColor(gray)
-        c.drawString(
-            margin,
-            y,
-            f"{data['currency']} {unit:,.0f} / unit",
-        )
+        for unit_line in wrap_text(f"Bei: {data['currency']} {unit:,.0f} / unit", "Helvetica", small_font, item_name_width):
+            c.drawString(margin, y, unit_line)
+            y -= 3.5 * mm
         c.setFillColor(black)
-        c.setFont("Helvetica", 7.5)
         y -= 4.3 * mm
 
     c.setStrokeColor(light)
@@ -3605,7 +4371,7 @@ def receipt_pdf(request, sale_id):
     draw_right(
         f"JUMLA KUU: {data['currency']} {data['receipt_total']:,.0f}",
         "Helvetica-Bold",
-        11,
+        9.2 if width_mm <= 60 else (10.2 if not is_a4 else 13),
         purple,
         5.5 * mm,
     )
@@ -3620,7 +4386,6 @@ def receipt_pdf(request, sale_id):
     qr_buf = BytesIO()
     qrcode.make(data["receipt_url"]).save(qr_buf, format="PNG")
     qr_buf.seek(0)
-    qr_size = 30 * mm
     c.drawImage(
         ImageReader(qr_buf),
         center_x - (qr_size / 2),
@@ -3666,16 +4431,64 @@ def wateja_view(request):
             )
         )
 
-    # CUSTOMER PROFILE HISTORY SURGERY:
-    # Build the complete purchase/receipt history from the existing Mauzo
-    # relationship. No new model or receipt system is introduced.
+    # Build invoice history and opening-balance history from the same tenant.
     customer_history = {}
-
     customer_rows = list(wateja)
-    customer_ids = [
-        customer.id
-        for customer in customer_rows
-    ]
+    customer_ids = [customer.id for customer in customer_rows]
+    opening_records = {
+        row.mteja_id: row
+        for row in CustomerOpeningBalance.objects.filter(mteja_id__in=customer_ids)
+    } if customer_ids else {}
+    opening_payment_rows = {}
+    if opening_records:
+        for payment in CustomerOpeningPayment.objects.filter(
+            opening_balance_id__in=[row.pk for row in opening_records.values()]
+        ).select_related("recorded_by", "voided_by").order_by("created_at", "pk"):
+            opening_payment_rows.setdefault(payment.opening_balance_id, []).append(payment)
+
+    for customer in customer_rows:
+        opening = opening_records.get(customer.pk)
+        customer_history[str(customer.pk)] = {
+            "customer": {
+                "id": customer.id,
+                "name": customer.majina_kamili or "",
+                "phone": customer.namba_ya_simu or "",
+                "whatsapp": customer.whatsapp_no or "",
+                "email": customer.email or "",
+                "type": customer.aina or "",
+                "location": customer.eneo or "",
+                "address": customer.anwani or "",
+                "registered": timezone.localtime(customer.tarehe_ya_kusajiliwa).strftime("%d %b %Y") if customer.tarehe_ya_kusajiliwa else "",
+                "marketing_opt_in": bool(customer.marketing_opt_in),
+                "balance": float(customer.outstanding_balance or 0),
+                "deposit": float(customer.pre_order_deposit or 0),
+            },
+            "invoices": {},
+            "opening_balance": None,
+        }
+
+    for opening in opening_records.values():
+        customer_data = customer_history[str(opening.mteja_id)]
+        payments = opening_payment_rows.get(opening.pk, [])
+        active_paid = sum((payment.amount for payment in payments if not payment.is_voided), Decimal("0.00"))
+        opening_data = {
+            "amount": float(opening.opening_amount),
+            "remaining": float(max(opening.opening_amount - active_paid, Decimal("0.00"))),
+            "payments": [],
+        }
+        for payment in payments:
+            local_dt = timezone.localtime(payment.created_at)
+            opening_data["payments"].append({
+                "id": payment.pk,
+                "amount": float(payment.amount),
+                "method": payment.get_payment_method_display(),
+                "method_code": payment.payment_method,
+                "date": local_dt.strftime("%d %b %Y %I:%M %p"),
+                "recorded_by": payment.recorded_by.get_full_name() or payment.recorded_by.username if payment.recorded_by else "",
+                "is_voided": payment.is_voided,
+                "void_reason": payment.void_reason,
+            })
+        customer_data["opening_balance"] = opening_data
 
     if customer_ids:
         history_sales = (
@@ -3699,38 +4512,7 @@ def wateja_view(request):
             invoice = sale.namba_ya_invoice or ""
             invoice_key = invoice or f"__sale_{sale.id}"
 
-            bucket = customer_history.setdefault(
-                customer_id,
-                {
-                    "customer": {
-                        "id": customer.id,
-                        "name": customer.majina_kamili or "",
-                        "phone": customer.namba_ya_simu or "",
-                        "whatsapp": customer.whatsapp_no or "",
-                        "email": customer.email or "",
-                        "type": customer.aina or "",
-                        "location": customer.eneo or "",
-                        "address": customer.anwani or "",
-                        "registered": (
-                            timezone.localtime(
-                                customer.tarehe_ya_kusajiliwa
-                            ).strftime("%d %b %Y")
-                            if customer.tarehe_ya_kusajiliwa
-                            else ""
-                        ),
-                        "marketing_opt_in": bool(
-                            customer.marketing_opt_in
-                        ),
-                        "balance": float(
-                            customer.outstanding_balance or 0
-                        ),
-                        "deposit": float(
-                            customer.pre_order_deposit or 0
-                        ),
-                    },
-                    "invoices": {},
-                },
-            )
+            bucket = customer_history[customer_id]
 
             invoices = bucket["invoices"]
 
@@ -3787,31 +4569,49 @@ def wateja_view(request):
                 }
             )
 
-    # Enrich invoice summaries from the additive payment ledger. Old invoices
-    # without payment rows remain treated as paid for backwards compatibility.
+    # Enrich each invoice with its payment rows. Old invoices without payment
+    # rows stay explicitly unallocated instead of being falsely shown as paid.
     invoice_refs = [
         (customer_id, invoice_key, invoice_data["invoice"], customer_data["customer"]["id"])
         for customer_id, customer_data in customer_history.items()
         for invoice_key, invoice_data in customer_data["invoices"].items()
         if invoice_data["invoice"]
     ]
-    payment_totals = {}
+    payment_rows = {}
     if invoice_refs:
         invoice_numbers = {row[2] for row in invoice_refs}
-        for row in SalePayment.objects.filter(invoice_number__in=invoice_numbers).values("mteja_id", "invoice_number").annotate(total=Sum("amount")):
-            payment_totals[(str(row["mteja_id"]), row["invoice_number"])] = row["total"] or Decimal("0.00")
+        for payment in SalePayment.objects.filter(
+            mteja_id__in=customer_ids, invoice_number__in=invoice_numbers
+        ).select_related("recorded_by", "voided_by").order_by("created_at", "pk"):
+            payment_rows.setdefault((str(payment.mteja_id), payment.invoice_number), []).append(payment)
     for customer_id, invoice_key, invoice_number, customer_id_int in invoice_refs:
         invoice_data = customer_history[customer_id]["invoices"][invoice_key]
-        paid = payment_totals.get((customer_id, invoice_number))
-        if paid is None:
-            paid = Decimal(str(invoice_data["total"] or 0))
+        rows = payment_rows.get((customer_id, invoice_number), [])
+        active_rows = [row for row in rows if not row.is_voided]
+        paid = sum((row.amount for row in active_rows), Decimal("0.00"))
         total = Decimal(str(invoice_data["total"] or 0))
-        due = max(total - paid, Decimal("0.00"))
-        invoice_data["amount_paid"] = float(paid)
-        invoice_data["remaining_balance"] = float(due)
-        invoice_data["payment_status"] = (
-            "Paid" if due <= 0 else "Credit" if paid <= 0 else "Partial"
-        )
+        invoice_data["payments"] = [{
+            "id": row.pk,
+            "amount": float(row.amount),
+            "method": row.get_payment_method_display(),
+            "method_code": row.payment_method,
+            "kind": row.get_kind_display(),
+            "date": timezone.localtime(row.created_at).strftime("%d %b %Y %I:%M %p"),
+            "recorded_by": row.recorded_by.get_full_name() or row.recorded_by.username if row.recorded_by else "",
+            "is_voided": row.is_voided,
+            "void_reason": row.void_reason,
+        } for row in rows]
+        if rows:
+            due = max(total - paid, Decimal("0.00"))
+            invoice_data["amount_paid"] = float(paid)
+            invoice_data["remaining_balance"] = float(due)
+            invoice_data["payment_status"] = "Paid" if due <= 0 else "Credit" if paid <= 0 else "Partial"
+            invoice_data["untracked_legacy"] = False
+        else:
+            invoice_data["amount_paid"] = None
+            invoice_data["remaining_balance"] = None
+            invoice_data["payment_status"] = "Legacy — account balance"
+            invoice_data["untracked_legacy"] = True
 
     # Convert invoice dictionaries to JSON-ready lists for the template.
     for customer_data in customer_history.values():
@@ -3855,6 +4655,7 @@ def wateja_view(request):
         "wateja": wateja,
         "query": query,
         "can_view_customer_metrics": can_view_customer_metrics,
+        "can_edit_customer_payments": bool(request.user.is_superuser or get_profile_role(request.user) == "admin"),
         "can_record_repayments": bool(
             request.user.is_superuser
             or get_profile_role(request.user) == "admin"
@@ -3936,7 +4737,7 @@ def record_invoice_payment(request, customer_id, invoice_number):
 
             invoice_total = sales.aggregate(total=Sum("jumla_pesa_iliyopokelewa"))["total"] or Decimal("0.00")
             paid = SalePayment.objects.filter(
-                duka=duka, mteja=customer, invoice_number=invoice_number
+                duka=duka, mteja=customer, invoice_number=invoice_number, is_voided=False
             ).aggregate(total=Sum("amount"))["total"]
             if paid is None:
                 # Legacy invoices have no invoice-level ledger; do not invent a debt.
@@ -3965,6 +4766,188 @@ def record_invoice_payment(request, customer_id, invoice_number):
         "remaining_balance": str(due - amount),
         "payment_status": "Paid" if due == amount else "Partial",
     })
+
+
+def _payment_permissions(request, *, allow_operator=False):
+    is_admin = request.user.is_superuser or get_profile_role(request.user) == "admin"
+    profile = getattr(request.user, "profile", None)
+    can_operate = bool(allow_operator and profile and profile.ruhusa_wateja and profile.ruhusa_mauzo)
+    return is_admin, bool(is_admin or can_operate)
+
+
+def _payment_input(request, *, allow_zero=False):
+    try:
+        amount = Decimal(str(request.POST.get("amount") or ("0" if allow_zero else ""))).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+    except (InvalidOperation, TypeError, ValueError):
+        raise ValueError(str(_("Weka kiasi sahihi cha malipo.")))
+    if not amount.is_finite() or amount < 0 or (amount == 0 and not allow_zero):
+        raise ValueError(str(_("Kiasi cha malipo si sahihi.")))
+    method = (request.POST.get("payment_method") or "CASH").strip().upper()
+    if amount > 0 and method not in {"CASH", "MPESA", "TIGOPESA", "AIRTELMONEY", "BANK"}:
+        raise ValueError(str(_("Njia ya malipo si sahihi.")))
+    return amount, method
+
+
+def _payment_correction_reason(request):
+    reason = (request.POST.get("reason") or "").strip()
+    if len(reason) < 4:
+        raise ValueError(str(_("Eleza sababu ya marekebisho kwa angalau herufi 4.")))
+    return reason[:255]
+
+
+@login_required(login_url="login")
+@require_POST
+def record_opening_balance_payment(request, customer_id):
+    """Record repayments against pre-ledger customer debt without inventing an invoice."""
+    _is_admin, allowed = _payment_permissions(request, allow_operator=True)
+    if not allowed:
+        return JsonResponse({"ok": False, "message": _("Huna ruhusa ya kurekodi marejesho.")}, status=403)
+    duka = get_store_profile(request)
+    if duka is None:
+        return JsonResponse({"ok": False, "message": _("Biashara ya mtumiaji haijapatikana.")}, status=403)
+    key = (request.POST.get("idempotency_key") or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9:_-]{12,100}", key):
+        return JsonResponse({"ok": False, "message": _("Kitambulisho cha muamala si sahihi.")}, status=400)
+    try:
+        amount, method = _payment_input(request)
+        with transaction.atomic():
+            customer = get_object_or_404(Mteja.objects.select_for_update(), pk=customer_id, duka=duka)
+            duplicate = CustomerOpeningPayment.objects.filter(idempotency_key=key, duka=duka).first()
+            if duplicate:
+                if duplicate.mteja_id != customer.pk:
+                    return JsonResponse({"ok": False, "message": _("Kitambulisho hiki tayari kimetumika.")}, status=409)
+                return JsonResponse({"ok": True, "duplicate": True})
+            opening = get_object_or_404(
+                CustomerOpeningBalance.objects.select_for_update(), duka=duka, mteja=customer
+            )
+            paid = opening.payments.filter(is_voided=False).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+            due = max(opening.opening_amount - paid, Decimal("0.00"))
+            if amount > due:
+                return JsonResponse({"ok": False, "message": _("Kiasi kinazidi salio la deni la awali.")}, status=400)
+            CustomerOpeningPayment.objects.create(
+                opening_balance=opening, duka=duka, mteja=customer, amount=amount,
+                payment_method=method, recorded_by=request.user, idempotency_key=key,
+            )
+            opening.remaining_amount = due - amount
+            opening.save(update_fields=["remaining_amount"])
+            customer.outstanding_balance = max(Decimal(str(customer.outstanding_balance or 0)) - amount, Decimal("0.00"))
+            customer.save(update_fields=["outstanding_balance"])
+    except ValueError as exc:
+        return JsonResponse({"ok": False, "message": str(exc)}, status=400)
+    except IntegrityError:
+        duplicate = CustomerOpeningPayment.objects.filter(idempotency_key=key, duka=duka).first()
+        if duplicate and duplicate.mteja_id == int(customer_id):
+            return JsonResponse({"ok": True, "duplicate": True})
+        return JsonResponse({"ok": False, "message": _("Kitambulisho hiki tayari kimetumika.")}, status=409)
+    return JsonResponse({"ok": True, "remaining_balance": str(opening.remaining_amount)})
+
+
+@login_required(login_url="login")
+@require_POST
+def edit_invoice_payment(request, customer_id, invoice_number, payment_id):
+    """Correct invoice payments by voiding the old entry and keeping an audit trail."""
+    is_admin, _allowed = _payment_permissions(request)
+    if not is_admin:
+        return JsonResponse({"ok": False, "message": _("Msimamizi pekee ndiye anayeruhusiwa kurekebisha malipo.")}, status=403)
+    duka = get_store_profile(request)
+    if duka is None:
+        return JsonResponse({"ok": False, "message": _("Biashara ya mtumiaji haijapatikana.")}, status=403)
+    try:
+        amount, method = _payment_input(request, allow_zero=True)
+        reason = _payment_correction_reason(request)
+        with transaction.atomic():
+            customer = get_object_or_404(Mteja.objects.select_for_update(), pk=customer_id, duka=duka)
+            old = get_object_or_404(
+                SalePayment.objects.select_for_update(), pk=payment_id, duka=duka,
+                mteja=customer, invoice_number=invoice_number,
+            )
+            if old.is_voided:
+                return JsonResponse({"ok": False, "message": _("Malipo haya yamesharekebishwa tayari. Refresh ukurasa uone hali mpya.")}, status=409)
+            sales = Mauzo.objects.filter(duka=duka, mteja=customer, namba_ya_invoice=invoice_number)
+            if not sales.exists():
+                return JsonResponse({"ok": False, "message": _("Invoice haipo kwa mteja huyu.")}, status=404)
+            invoice_total = sales.aggregate(total=Sum("jumla_pesa_iliyopokelewa"))["total"] or Decimal("0.00")
+            other_paid = SalePayment.objects.filter(
+                duka=duka, mteja=customer, invoice_number=invoice_number, is_voided=False
+            ).exclude(pk=old.pk).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+            maximum = max(invoice_total - other_paid, Decimal("0.00"))
+            if amount > maximum:
+                return JsonResponse({"ok": False, "message": _("Kiasi kipya kinazidi jumla inayoweza kulipwa kwenye invoice.")}, status=400)
+            old.is_voided = True
+            old.voided_at = timezone.now()
+            old.voided_by = request.user
+            old.void_reason = reason
+            old.save(update_fields=["is_voided", "voided_at", "voided_by", "void_reason"])
+            if amount > 0:
+                SalePayment.objects.create(
+                    duka=duka, mteja=customer, invoice_number=invoice_number, amount=amount,
+                    payment_method=method, kind=old.kind, recorded_by=request.user,
+                    correction_of=old, idempotency_key=f"correct:{old.pk}:{uuid.uuid4().hex}",
+                )
+            customer.outstanding_balance = max(
+                Decimal(str(customer.outstanding_balance or 0)) + old.amount - amount,
+                Decimal("0.00"),
+            )
+            customer.save(update_fields=["outstanding_balance"])
+            new_paid = other_paid + amount
+            remaining = max(invoice_total - new_paid, Decimal("0.00"))
+    except ValueError as exc:
+        return JsonResponse({"ok": False, "message": str(exc)}, status=400)
+    return JsonResponse({
+        "ok": True, "amount_paid": str(new_paid), "remaining_balance": str(remaining),
+        "payment_status": "Paid" if remaining <= 0 else "Partial" if new_paid > 0 else "Credit",
+    })
+
+
+@login_required(login_url="login")
+@require_POST
+def edit_opening_payment(request, customer_id, payment_id):
+    """Correct an opening-balance repayment while preserving the original row."""
+    is_admin, _allowed = _payment_permissions(request)
+    if not is_admin:
+        return JsonResponse({"ok": False, "message": _("Msimamizi pekee ndiye anayeruhusiwa kurekebisha malipo.")}, status=403)
+    duka = get_store_profile(request)
+    if duka is None:
+        return JsonResponse({"ok": False, "message": _("Biashara ya mtumiaji haijapatikana.")}, status=403)
+    try:
+        amount, method = _payment_input(request, allow_zero=True)
+        reason = _payment_correction_reason(request)
+        with transaction.atomic():
+            customer = get_object_or_404(Mteja.objects.select_for_update(), pk=customer_id, duka=duka)
+            old = get_object_or_404(
+                CustomerOpeningPayment.objects.select_for_update().select_related("opening_balance"),
+                pk=payment_id, duka=duka, mteja=customer,
+            )
+            opening = CustomerOpeningBalance.objects.select_for_update().get(pk=old.opening_balance_id, duka=duka)
+            if old.is_voided:
+                return JsonResponse({"ok": False, "message": _("Malipo haya yamesharekebishwa tayari. Refresh ukurasa uone hali mpya.")}, status=409)
+            other_paid = opening.payments.filter(is_voided=False).exclude(pk=old.pk).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+            maximum = max(opening.opening_amount - other_paid, Decimal("0.00"))
+            if amount > maximum:
+                return JsonResponse({"ok": False, "message": _("Kiasi kipya kinazidi deni la awali.")}, status=400)
+            old.is_voided = True
+            old.voided_at = timezone.now()
+            old.voided_by = request.user
+            old.void_reason = reason
+            old.save(update_fields=["is_voided", "voided_at", "voided_by", "void_reason"])
+            if amount > 0:
+                CustomerOpeningPayment.objects.create(
+                    opening_balance=opening, duka=duka, mteja=customer, amount=amount,
+                    payment_method=method, recorded_by=request.user, correction_of=old,
+                    idempotency_key=f"correct-opening:{old.pk}:{uuid.uuid4().hex}",
+                )
+            opening.remaining_amount = max(opening.opening_amount - other_paid - amount, Decimal("0.00"))
+            opening.save(update_fields=["remaining_amount"])
+            customer.outstanding_balance = max(
+                Decimal(str(customer.outstanding_balance or 0)) + old.amount - amount,
+                Decimal("0.00"),
+            )
+            customer.save(update_fields=["outstanding_balance"])
+    except ValueError as exc:
+        return JsonResponse({"ok": False, "message": str(exc)}, status=400)
+    return JsonResponse({"ok": True, "remaining_balance": str(opening.remaining_amount)})
 
 
 @login_required(login_url="login")
@@ -8770,6 +9753,78 @@ def user_preferences_api(request):
 
 @login_required(login_url="login")
 @require_POST
+def business_profile_settings_api(request):
+    """Update the active business profile from the owner-only Settings popup."""
+    if not user_can(request, "admin"):
+        return JsonResponse({"ok": False, "message": _("Ni mmiliki au admin wa biashara pekee anayeruhusiwa kuhariri taarifa hizi.")}, status=403)
+
+    duka = get_store_profile(request)
+    if not duka:
+        return JsonResponse({"ok": False, "message": _("Biashara haijapatikana.")}, status=404)
+
+    jina_la_duka = (request.POST.get("jina_la_duka") or "").strip()
+    business_type = (request.POST.get("business_type") or "").strip().upper()
+    anwani = (request.POST.get("anwani_au_mahali") or "").strip()
+    simu = (request.POST.get("simu") or "").strip()
+    email = (request.POST.get("email") or "").strip().lower()
+    tin = (request.POST.get("tin") or "").strip()
+    tagline = (request.POST.get("tagline") or "").strip()
+    terminal_name = (request.POST.get("terminal_name") or "").strip()
+    receipt_footer = (request.POST.get("receipt_footer") or "").strip()
+
+    if not jina_la_duka or len(jina_la_duka) > 150:
+        return JsonResponse({"ok": False, "message": _("Jina la biashara linahitajika na lisizidi herufi 150.")}, status=400)
+    if business_type not in dict(BUSINESS_TYPE_CHOICES):
+        return JsonResponse({"ok": False, "message": _("Chagua aina sahihi ya biashara.")}, status=400)
+    if len(anwani) > 150 or len(simu) > 30 or len(email) > 254 or len(tin) > 50 or len(tagline) > 200 or len(terminal_name) > 50 or len(receipt_footer) > 255:
+        return JsonResponse({"ok": False, "message": _("Baadhi ya taarifa zimezidi urefu unaoruhusiwa.")}, status=400)
+    if len(re.sub(r"\D+", "", simu)) < 7:
+        return JsonResponse({"ok": False, "message": _("Weka namba sahihi ya simu ya biashara.")}, status=400)
+    if email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        return JsonResponse({"ok": False, "message": _("Email ya biashara si sahihi.")}, status=400)
+
+    logo = request.FILES.get("logo")
+    if logo:
+        if logo.size > 5 * 1024 * 1024:
+            return JsonResponse({"ok": False, "message": _("Logo isiwe kubwa kuliko 5 MB.")}, status=400)
+        if (logo.content_type or "").lower() not in {"image/png", "image/jpeg", "image/webp"}:
+            return JsonResponse({"ok": False, "message": _("Logo itumie PNG, JPG au WEBP.")}, status=400)
+        try:
+            image = Image.open(logo)
+            if image.format not in {"PNG", "JPEG", "WEBP"}:
+                raise ValueError("Unsupported image format")
+            image.verify()
+            logo.seek(0)
+        except Exception:
+            return JsonResponse({"ok": False, "message": _("Faili ya logo haionekani kuwa picha sahihi.")}, status=400)
+
+    previous_business_type = duka.business_type
+    duka.jina_la_duka = jina_la_duka
+    duka.business_type = business_type
+    duka.anwani_au_mahali = anwani or None
+    duka.simu = simu
+    duka.email = email or None
+    duka.tin = tin or None
+    duka.tagline = tagline or None
+    duka.terminal_name = terminal_name or None
+    duka.receipt_footer = receipt_footer
+    update_fields = [
+        "jina_la_duka", "business_type", "anwani_au_mahali", "simu", "email",
+        "tin", "tagline", "terminal_name", "receipt_footer",
+    ]
+    if logo:
+        duka.logo = logo
+        update_fields.append("logo")
+    duka.save(update_fields=update_fields)
+
+    if previous_business_type != business_type:
+        ensure_business_categories(business_type)
+
+    return JsonResponse({"ok": True, "business_name": jina_la_duka})
+
+
+@login_required(login_url="login")
+@require_POST
 def lock_screensaver_api(request):
     """Select a built-in wallpaper or store/remove a validated user image."""
     profile = Profile.objects.get_or_create(user=request.user)[0]
@@ -8787,6 +9842,20 @@ def lock_screensaver_api(request):
     fallback_preset = preferences.get("lock_screensaver_fallback")
     if fallback_preset not in system_presets:
         fallback_preset = "aurora"
+
+    if action == "set_timeout":
+        raw_minutes = payload.get("minutes") if isinstance(payload, dict) else None
+        try:
+            minutes = int(raw_minutes)
+        except (TypeError, ValueError):
+            minutes = 0
+        if minutes not in {5, 10, 15, 30, 60}:
+            return JsonResponse({"ok": False, "message": _("Chagua muda wa kufunga kati ya dakika 5, 10, 15, 30 au 60.")}, status=400)
+        preferences = dict(preferences)
+        preferences["lock_timeout_minutes"] = minutes
+        profile.ui_preferences = preferences
+        profile.save(update_fields=["ui_preferences"])
+        return JsonResponse({"ok": True, "minutes": minutes})
 
     if action == "select":
         preset = payload.get("preset") if isinstance(payload, dict) else ""
@@ -8897,7 +9966,7 @@ def notifications_feed_api(request):
     )
     records = list(
         Notification.objects.filter(Q(recipient=request.user) & Q(is_read=False) & tenant_filter)
-        .select_related("purchase_request")
+        .select_related("purchase_request", "purchase_request__requested_by", "purchase_request__reviewed_by")
         .order_by("-created_at")[:50]
     )
     severity_by_type = {
@@ -8909,11 +9978,48 @@ def notifications_feed_api(request):
     }
     alerts = []
     for row in records:
+        title = row.title
+        message = row.message
+        if row.notification_type == "SALE" and row.title == "Mauzo Mapya":
+            actor = (row.message or "").split(" ", 1)[0]
+            title = _("New sale")
+            message = _("%(user)s completed a new sale.") % {"user": actor}
+        elif row.notification_type == "PURCHASE_REQUEST" and row.purchase_request_id:
+            purchase_request = row.purchase_request
+            number = purchase_request.display_number
+            if row.title == "Purchase Request Mpya":
+                actor = getattr(purchase_request.requested_by, "username", "")
+                title = _("New purchase request")
+                message = _("%(user)s submitted purchase request %(number)s.") % {
+                    "user": actor,
+                    "number": number,
+                }
+            elif row.title == "Smart Reorder Request Mpya":
+                actor = getattr(purchase_request.requested_by, "username", "")
+                title = _("New smart reorder request")
+                message = _("%(user)s created smart reorder request %(number)s.") % {
+                    "user": actor,
+                    "number": number,
+                }
+            elif row.title == "Purchase Request Imeidhinishwa":
+                actor = getattr(purchase_request.reviewed_by, "username", "")
+                title = _("Purchase request approved")
+                message = _("Purchase request %(number)s was approved by %(user)s.") % {
+                    "user": actor,
+                    "number": number,
+                }
+            elif row.title == "Purchase Request Imekataliwa":
+                actor = getattr(purchase_request.reviewed_by, "username", "")
+                title = _("Purchase request rejected")
+                message = _("Purchase request %(number)s was rejected by %(user)s.") % {
+                    "user": actor,
+                    "number": number,
+                }
         alerts.append({
             "kind": "notification",
             "severity": severity_by_type.get(row.notification_type, "info"),
-            "title": row.title,
-            "message": row.message,
+            "title": title,
+            "message": message,
             "created_at": timezone.localtime(row.created_at).isoformat(),
             "is_read": row.is_read,
             "notification_id": row.pk,
@@ -8947,8 +10053,11 @@ def notifications_feed_api(request):
             alerts.append({
                 "kind": "order",
                 "severity": "order",
-                "title": f"New Order Request · {order.display_number}",
-                "message": f"{requester} ameleta order yenye {item_count} item{'s' if item_count != 1 else ''} inayosubiri kupitiwa.",
+                "title": _("New order request · %(number)s") % {"number": order.display_number},
+                "message": _("%(requester)s submitted a purchase request. Items awaiting review: %(count)s.") % {
+                    "requester": requester,
+                    "count": item_count,
+                },
                 "created_at": timezone.localtime(order.created_at).isoformat(),
                 "is_read": False,
                 "is_live": True,
@@ -8965,25 +10074,39 @@ def notifications_feed_api(request):
     )
     if duka is not None and can_view_stock_alerts:
         if getattr(duka, "inventory_location_mode", False):
-            low_stock = (
-                Bidhaa.objects.filter(duka=duka)
-                .annotate(total_on_hand=Coalesce(
-                    Sum(
-                        "location_stocks__quantity",
-                        filter=Q(location_stocks__location__code__in=["store", "duka"]),
-                    ),
-                    Value(0),
-                ))
-                .filter(total_on_hand__lte=5)
-                .order_by("total_on_hand", "jina_la_bidhaa")[:30]
-            )
-            for product in low_stock:
-                quantity = int(product.total_on_hand or 0)
+            store_shop_totals = {
+                row["bidhaa_id"]: int(row["total"] or 0)
+                for row in ProductStock.objects.filter(
+                    bidhaa__duka=duka,
+                    location__duka=duka,
+                    location__code__in=["store", "duka"],
+                ).values("bidhaa_id").annotate(total=Sum("quantity"))
+            }
+            transit_totals = {
+                row["bidhaa_id"]: int(row["total"] or 0)
+                for row in StockTransferItem.objects.filter(
+                    transfer__duka=duka,
+                    transfer__completed_at__isnull=True,
+                ).values("bidhaa_id").annotate(total=Sum("quantity"))
+            }
+            products = Bidhaa.objects.filter(duka=duka).only("id", "jina_la_bidhaa").order_by("jina_la_bidhaa")
+            for product in products.iterator():
+                quantity = store_shop_totals.get(product.pk, 0) + transit_totals.get(product.pk, 0)
+                if quantity > 5:
+                    continue
                 alerts.append({
                     "kind": "stock",
                     "severity": "danger" if quantity == 0 else "warning",
-                    "title": (f"Stock Imeisha · {product.jina_la_bidhaa}" if quantity == 0 else f"Stock Inakaribia Kuisha · {product.jina_la_bidhaa}"),
-                    "message": ("Bidhaa hii imefika stock 0. Inahitaji replenishment." if quantity == 0 else f"Zimebaki {quantity} pcs stoo. Kiwango cha low stock ni 5 au chini."),
+                    "title": (
+                        _("Out of stock · %(product)s") % {"product": product.jina_la_bidhaa}
+                        if quantity == 0
+                        else _("Low stock · %(product)s") % {"product": product.jina_la_bidhaa}
+                    ),
+                    "message": (
+                        _("%(product)s is out of stock and needs replenishment.") % {"product": product.jina_la_bidhaa}
+                        if quantity == 0
+                        else _("%(count)s units remain. The low-stock threshold is 5 or fewer.") % {"count": quantity}
+                    ),
                     "created_at": timezone.localtime(timezone.now()).isoformat(),
                     "is_read": False,
                     "is_live": True,
@@ -8993,14 +10116,26 @@ def notifications_feed_api(request):
                     "action_url": reverse("stoo_bidhaa"),
                 })
         else:
-            low_stock = Bidhaa.objects.filter(duka=duka, idadi_stoo__lte=5).order_by("idadi_stoo", "jina_la_bidhaa")[:30]
-            for product in low_stock:
+            products = (
+                Bidhaa.objects.filter(duka=duka, idadi_stoo__lte=5)
+                .only("id", "jina_la_bidhaa", "idadi_stoo")
+                .order_by("idadi_stoo", "jina_la_bidhaa")
+            )
+            for product in products.iterator():
                 quantity = int(product.idadi_stoo or 0)
                 alerts.append({
                     "kind": "stock",
                     "severity": "danger" if quantity == 0 else "warning",
-                    "title": (f"Stock Imeisha · {product.jina_la_bidhaa}" if quantity == 0 else f"Stock Inakaribia Kuisha · {product.jina_la_bidhaa}"),
-                    "message": ("Bidhaa hii imefika stock 0. Inahitaji replenishment." if quantity == 0 else f"Zimebaki {quantity} pcs stoo. Kiwango cha low stock ni 5 au chini."),
+                    "title": (
+                        _("Out of stock · %(product)s") % {"product": product.jina_la_bidhaa}
+                        if quantity == 0
+                        else _("Low stock · %(product)s") % {"product": product.jina_la_bidhaa}
+                    ),
+                    "message": (
+                        _("%(product)s is out of stock and needs replenishment.") % {"product": product.jina_la_bidhaa}
+                        if quantity == 0
+                        else _("%(count)s units remain. The low-stock threshold is 5 or fewer.") % {"count": quantity}
+                    ),
                     "created_at": timezone.localtime(timezone.now()).isoformat(),
                     "is_read": False,
                     "is_live": True,
@@ -9012,7 +10147,7 @@ def notifications_feed_api(request):
 
     preferences = profile.ui_preferences if profile and isinstance(profile.ui_preferences, dict) else {}
     dismissed_live_alerts = set(str(value) for value in preferences.get("dismissed_live_alerts", []) if value)
-    alerts = [item for item in alerts if not item.get("alert_key") or item.get("alert_key") not in dismissed_live_alerts]
+    alerts = [item for item in alerts if item.get("kind") == "stock" or not item.get("alert_key") or item.get("alert_key") not in dismissed_live_alerts]
     alerts.sort(key=lambda item: item.get("created_at") or "", reverse=True)
     unread_count = Notification.objects.filter(
         Q(recipient=request.user) & Q(is_read=False) & tenant_filter
@@ -9020,7 +10155,7 @@ def notifications_feed_api(request):
     live_count = sum(1 for item in alerts if item.get("kind") in {"order", "stock"})
     return JsonResponse({
         "ok": True,
-        "alerts": alerts[:100],
+        "alerts": alerts[:500],
         "unread_count": unread_count,
         "live_count": live_count,
         "alert_count": unread_count + live_count,

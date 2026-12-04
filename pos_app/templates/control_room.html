@@ -1,6 +1,6 @@
-{% load static %}
+{% load static i18n %}
 <!doctype html>
-<html lang="sw">
+<html lang="{{ LANGUAGE_CODE|default:'sw' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -323,41 +323,41 @@
       <div class="brand">
         <div class="logo">TC</div>
         <div>
-          <div class="eyebrow">Private Owner Area</div>
-          <div class="name">TradeCore Control Room</div>
+          <div class="eyebrow">{% trans "Private owner area" %}</div>
+          <div class="name">{% trans "TradeCore control room" %}</div>
         </div>
       </div>
-      <button class="refresh" type="button" data-control-room-action="refresh">↻ Refresh Data</button>
+      <button class="refresh" type="button" data-control-room-action="refresh">{% trans "↻ Refresh data" %}</button>
     </div>
 
     <!-- HERO -->
     <section class="hero">
-      <div class="eyebrow">Platform Command Center</div>
-      <h1>Habari za TradeCore, kwa muhtasari.</h1>
-      <p>Dashibodi hii ni ya mmiliki wa mfumo kuona akaunti, biashara, malipo na watumiaji walio hewani bila kulazimika kuingia kwenye Django Admin.</p>
+      <div class="eyebrow">{% trans "Platform command center" %}</div>
+      <h1>{% trans "TradeCore overview." %}</h1>
+      <p>{% trans "This dashboard lets the system owner view accounts, businesses, payments, and active users without opening Django Admin." %}</p>
     </section>
 
     <!-- KPIS -->
     <section class="kpis">
       <div class="card kpi">
-        <div class="label">Total Accounts</div>
+        <div class="label">{% trans "Total accounts" %}</div>
         <div class="value">{{ total_users }}</div>
-        <div class="sub">Businesses: {{ total_businesses }}</div>
+        <div class="sub">{% trans "Businesses:" %} {{ total_businesses }}</div>
       </div>
       <div class="card kpi">
-        <div class="label">Premium Active</div>
+        <div class="label">{% trans "Premium active" %}</div>
         <div class="value">{{ active_premium }}</div>
-        <div class="sub">Trial active: {{ active_trial }}</div>
+        <div class="sub">{% trans "Active trials:" %} {{ active_trial }}</div>
       </div>
       <div class="card kpi revenue">
-        <div class="label">Total Revenue</div>
+        <div class="label">{% trans "Total revenue" %}</div>
         <div class="value">TZS {{ revenue_total }}</div>
-        <div class="sub">Leo: TZS {{ revenue_today }}</div>
+        <div class="sub">{% trans "Today: TZS" %} {{ revenue_today }}</div>
       </div>
       <div class="card kpi">
-        <div class="label">Live Now</div>
+        <div class="label">{% trans "Live now" %}</div>
         <div class="value success">{{ online_users }}</div>
-        <div class="sub">Heartbeat ndani ya dakika 5</div>
+        <div class="sub">{% trans "Active in the last 5 minutes" %}</div>
       </div>
     </section>
 
@@ -369,12 +369,12 @@
         <!-- Recent Signups -->
         <div class="card">
           <div class="section-head">
-            <h2>Recent Signups</h2>
+            <h2>{% trans "Recent signups" %}</h2>
             <span class="pill">{{ registrations_30d }} / 30d</span>
           </div>
           <form class="search" method="get">
-            <input name="q" value="{{ query }}" placeholder="Tafuta biashara, username au email…">
-            <button type="submit">Tafuta</button>
+            <input name="q" value="{{ query }}" placeholder="{% trans 'Search businesses, usernames, or email…' %}">
+            <button type="submit">{% trans "Search" %}</button>
           </form>
           <div class="rows">
             {% for business in recent_businesses %}
@@ -393,11 +393,11 @@
               </div>
               <div class="right">
                 <div class="secondary">{{ business.joined_local|date:"d M Y" }}</div>
-                <div class="link-text">Tazama Zaidi ›</div>
+                <div class="link-text">{% trans "View more ›" %}</div>
               </div>
             </div>
             {% empty %}
-            <div class="secondary" style="padding: 10px 0;">Hakuna business iliyopatikana.</div>
+            <div class="secondary" style="padding: 10px 0;">{% trans "No businesses found." %}</div>
             {% endfor %}
           </div>
         </div>
@@ -405,8 +405,8 @@
         <!-- Recent Payments -->
         <div class="card">
           <div class="section-head">
-            <h2>Recent Payments</h2>
-            <span class="pill">{{ pending_payments }} pending</span>
+            <h2>{% trans "Recent payments" %}</h2>
+            <span class="pill">{{ pending_payments }} {% trans "pending" %}</span>
           </div>
           <div class="rows">
             {% for payment in recent_payments %}
@@ -421,7 +421,7 @@
               </div>
             </div>
             {% empty %}
-            <div class="secondary" style="padding: 10px 0;">Hakuna payment bado.</div>
+            <div class="secondary" style="padding: 10px 0;">{% trans "No payments yet." %}</div>
             {% endfor %}
           </div>
         </div>
@@ -432,35 +432,35 @@
         <!-- System Pulse -->
         <div class="card">
           <div class="section-head">
-            <h2>System Pulse</h2>
-            <span class="pill">{{ registrations_today }} today</span>
+            <h2>{% trans "System pulse" %}</h2>
+            <span class="pill">{{ registrations_today }} {% trans "today" %}</span>
           </div>
           <div class="mini-grid">
-            <div class="mini"><div class="n">{{ registrations_7d }}</div><div class="t">Signups / 7d</div></div>
-            <div class="mini"><div class="n">{{ registrations_30d }}</div><div class="t">Signups / 30d</div></div>
-            <div class="mini"><div class="n">{{ expired_trial }}</div><div class="t">Expired Trial</div></div>
-            <div class="mini"><div class="n">{{ expired_premium }}</div><div class="t">Expired Premium</div></div>
+            <div class="mini"><div class="n">{{ registrations_7d }}</div><div class="t">{% trans "Signups / 7d" %}</div></div>
+            <div class="mini"><div class="n">{{ registrations_30d }}</div><div class="t">{% trans "Signups / 30d" %}</div></div>
+            <div class="mini"><div class="n">{{ expired_trial }}</div><div class="t">{% trans "Expired trials" %}</div></div>
+            <div class="mini"><div class="n">{{ expired_premium }}</div><div class="t">{% trans "Expired Premium" %}</div></div>
           </div>
         </div>
 
         <!-- Subscriptions -->
         <div class="card">
           <div class="section-head">
-            <h2>Subscriptions</h2>
+            <h2>{% trans "Subscriptions" %}</h2>
           </div>
           <div class="mini-grid">
-            <div class="mini"><div class="n success">{{ active_premium }}</div><div class="t">Premium Active</div></div>
-            <div class="mini"><div class="n">{{ active_trial }}</div><div class="t">Trial Active</div></div>
-            <div class="mini"><div class="n">{{ pending_payments }}</div><div class="t">Pending Payments</div></div>
-            <div class="mini"><div class="n danger">{{ failed_payments }}</div><div class="t">Failed / Canceled</div></div>
+            <div class="mini"><div class="n success">{{ active_premium }}</div><div class="t">{% trans "Premium active" %}</div></div>
+            <div class="mini"><div class="n">{{ active_trial }}</div><div class="t">{% trans "Active trials" %}</div></div>
+            <div class="mini"><div class="n">{{ pending_payments }}</div><div class="t">{% trans "Pending payments" %}</div></div>
+            <div class="mini"><div class="n danger">{{ failed_payments }}</div><div class="t">{% trans "Failed / canceled" %}</div></div>
           </div>
         </div>
 
         <!-- Live Users -->
         <div class="card">
           <div class="section-head">
-            <h2>Live Users</h2>
-            <span class="pill">{{ online_users }} online</span>
+            <h2>{% trans "Live users" %}</h2>
+            <span class="pill">{{ online_users }} {% trans "online" %}</span>
           </div>
           <div class="rows">
             {% for profile in live_users %}
@@ -470,12 +470,12 @@
                 <div class="secondary">@{{ profile.user.username }}</div>
               </div>
               <div class="right">
-                <div class="status-badge live">Live</div>
+                <div class="status-badge live">{% trans "Live" %}</div>
                 <div class="secondary">{{ profile.live_since|date:"H:i:s" }}</div>
               </div>
             </div>
             {% empty %}
-            <div class="secondary" style="padding: 10px 0;">Hakuna user aliye online sasa.</div>
+            <div class="secondary" style="padding: 10px 0;">{% trans "No users are online right now." %}</div>
             {% endfor %}
           </div>
         </div>
@@ -485,7 +485,7 @@
 
     <!-- FOOTER -->
     <div class="foot">
-      Last refresh: {{ last_refresh|date:"d M Y · H:i:s" }} · TradeCore Owner-Only Dashboard
+      {% trans "Last refreshed:" %} {{ last_refresh|date:"d M Y · H:i:s" }} · {% trans "TradeCore owner dashboard" %}
     </div>
   </main>
 
@@ -498,23 +498,23 @@
 
       <div class="modal-header">
         <div>
-          <span class="modal-badge">TradeCore Client</span>
-          <h3 id="modalJinaDuka" class="modal-title">Jina la Duka</h3>
-          <p id="modalJinaMmiliki" class="modal-subtitle">Mmiliki</p>
+          <span class="modal-badge">{% trans "TradeCore client" %}</span>
+          <h3 id="modalJinaDuka" class="modal-title">{% trans "Business name" %}</h3>
+          <p id="modalJinaMmiliki" class="modal-subtitle">{% trans "Owner" %}</p>
         </div>
-        <button type="button" data-control-room-close class="modal-close" aria-label="Close">&times;</button>
+        <button type="button" data-control-room-close class="modal-close" aria-label="{% trans 'Close' %}">&times;</button>
       </div>
 
       <div>
-        <div class="modal-detail"><span class="lbl">Simu</span><span id="modalSimu" class="val highlight">-</span></div>
-        <div class="modal-detail"><span class="lbl">Email</span><span id="modalEmail" class="val">-</span></div>
-        <div class="modal-detail"><span class="lbl">Eneo / Anwani</span><span id="modalEneo" class="val">-</span></div>
-        <div class="modal-detail"><span class="lbl">Aina ya Biashara</span><span id="modalAina" class="val amber">-</span></div>
-        <div class="modal-detail"><span class="lbl">TIN No.</span><span id="modalTin" class="val">-</span></div>
-        <div class="modal-detail"><span class="lbl">Tarehe Aliyojiunga</span><span id="modalTarehe" class="val">-</span></div>
+        <div class="modal-detail"><span class="lbl">{% trans "Phone" %}</span><span id="modalSimu" class="val highlight">-</span></div>
+        <div class="modal-detail"><span class="lbl">{% trans "Email" %}</span><span id="modalEmail" class="val">-</span></div>
+        <div class="modal-detail"><span class="lbl">{% trans "Location / address" %}</span><span id="modalEneo" class="val">-</span></div>
+        <div class="modal-detail"><span class="lbl">{% trans "Business type" %}</span><span id="modalAina" class="val amber">-</span></div>
+        <div class="modal-detail"><span class="lbl">{% trans "TIN number" %}</span><span id="modalTin" class="val">-</span></div>
+        <div class="modal-detail"><span class="lbl">{% trans "Registration date" %}</span><span id="modalTarehe" class="val">-</span></div>
       </div>
 
-      <a id="modalPigaSimu" href="#" class="btn-call">📞 Piga Simu Sasa</a>
+      <a id="modalPigaSimu" href="#" class="btn-call">{% trans "📞 Call now" %}</a>
     </div>
   </div>
 

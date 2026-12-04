@@ -4,13 +4,13 @@ from django.views.decorators.http import require_GET
 
 
 # TradeCore application release. Keep in sync with templates and the PWA updater.
-APP_VERSION = "1.3.6"
+APP_VERSION = "1.3.9"
 
 # Static asset cache + safe client-side background-sync queue.
 # No Django business data is cached here. Sales data lives in the PWA's
 # IndexedDB queue and is posted back to the existing /mauzo/ endpoint.
-SERVICE_WORKER_JS = r'''const APP_VERSION = "1.3.6";
-const CACHE_NAME = "tradecore-static-v1.3.6";
+SERVICE_WORKER_JS = r'''const APP_VERSION = "1.3.9";
+const CACHE_NAME = "tradecore-static-v1.3.9";
 const CACHE_PREFIX = "tradecore-static-";
 // Required app shell assets. Never cache authenticated HTML or business data.
 const CORE_ASSETS = [
@@ -44,7 +44,12 @@ const SYNC_TAG = "tradecore-sale-sync";
 async function notifyClients(type, details = {}) {
   const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
   for (const client of clients) {
-    client.postMessage({ type, version: APP_VERSION, ...details });
+    // The currently installed v1.3.7 updater only accepts messages carrying
+    // its own version. Send one compatibility event so it can finish the
+    // upgrade screen; the new updater accepts the current v1.3.9 event.
+    for (const version of new Set([APP_VERSION, "1.3.8", "1.3.7"])) {
+      client.postMessage({ type, version, ...details });
+    }
   }
 }
 

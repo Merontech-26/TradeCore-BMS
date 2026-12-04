@@ -1216,7 +1216,8 @@ body:has(#posContainer) #paymentDock {
     {% for bidhaa in bidhaa_zilizokwisha %}
         <div data-category="{{ bidhaa.kategoria.jina|default:'' }}"
              data-id="{{ bidhaa.id }}" data-name="{{ bidhaa.jina_la_bidhaa }}" data-price="{{ bidhaa.bei_ya_kuuzia }}" data-stock="{{ bidhaa.pos_stock|default:0 }}" data-barcode="{{ bidhaa.barcode|default:'' }}"
-             class="product-card sold-out-product bg-gray-50 opacity-60 rounded-xl p-2.5 border border-gray-200 cursor-not-allowed flex flex-col justify-between relative pointer-events-none grayscale">
+             role="button" tabindex="0" onclick="addFromCard(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();addFromCard(this)}"
+             class="product-card sold-out-product bg-gray-50 opacity-60 hover:opacity-100 rounded-xl p-2.5 border border-gray-200 cursor-pointer flex flex-col justify-between relative grayscale transition-all">
             <div class="absolute top-1 right-1 bg-rose-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded-md z-10">{% trans "IMEKWISHA" %}</div>
             <div class="relative">
                 <div class="pos-product-media h-14 bg-gray-100 rounded-lg mb-1.5 overflow-hidden flex items-center justify-center">
@@ -1343,6 +1344,9 @@ body:has(#posContainer) #paymentDock {
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2z"></path></svg>
         {% trans "Fanya Malipo" %}
     </button>
+    <button type="button" id="btnSaveProforma" onclick="saveCurrentProforma()" disabled
+            class="mt-2 w-full rounded-xl border border-purple-200 bg-white py-2.5 text-xs font-bold text-purple-800 transition-all hover:border-purple-300 hover:bg-purple-50 disabled:cursor-not-allowed disabled:opacity-50"
+            title="{% trans 'Hifadhi Proforma / Quote' %}">{% trans "Hifadhi Proforma / Quote" %}</button>
 </div>
 
         </div>
@@ -1404,6 +1408,7 @@ body:has(#posContainer) #paymentDock {
             {% csrf_token %}
             <input type="hidden" name="cart_data" id="cartDataInput">
             <input type="hidden" name="client_transaction_id" id="clientTransactionIdInput">
+            <input type="hidden" name="proforma_id" id="sourceProformaId" value="">
 
 <input type="hidden" name="mteja_id" id="mtejaIdInput">
 
@@ -1470,7 +1475,7 @@ body:has(#posContainer) #paymentDock {
                             <input type="radio" name="njia_ya_malipo" value="BANK" class="peer sr-only">
                             <div class="rounded-xl border-2 border-gray-100 bg-white py-4 text-center peer-checked:border-emerald-500 peer-checked:bg-emerald-50 hover:border-gray-200 transition-all shadow-sm tradecore-payment-method-card">
                                 <span class="block text-2xl mb-1"><svg class="mx-auto mb-1 h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#tc-icon-landmark"></use></svg></span>
-                                <span class="block text-[10px] font-black text-gray-700 uppercase">Benki</span>
+                                <span class="block text-[10px] font-black text-gray-700 uppercase">{% trans "Bank" %}</span>
                             </div>
                         </label>
                     </div>
@@ -1561,6 +1566,12 @@ body:has(#posContainer) #paymentDock {
             <button type="button" onclick="fungaPunguzoModal()" class="text-gray-400 hover:text-rose-500 font-bold text-2xl transition-all">&times;</button>
         </div>
 
+        <div id="currentAdjustmentHistory" class="mb-4 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" aria-live="polite">
+            <p class="text-[10px] font-black uppercase tracking-wider text-slate-500">{% trans "Marekebisho yaliyowekwa sasa" %}</p>
+            <p id="currentAdjustmentHistoryValue" class="mt-1 text-sm font-extrabold text-slate-800"></p>
+            <p id="currentAdjustmentHistoryHint" class="mt-1 text-[11px] leading-relaxed text-slate-500"></p>
+        </div>
+
         <div class="space-y-4">
             <div class="flex gap-2 w-full">
                 
@@ -1587,6 +1598,9 @@ body:has(#posContainer) #paymentDock {
 
             <button type="button" onclick="applyDiscount()" id="btnThibitishaMarekebisho" class="w-full bg-amber-500 hover:bg-amber-400 text-gray-900 font-black py-3.5 rounded-xl shadow-lg transition-all hover:scale-[1.02] mt-4">
                 {% trans "Thibitisha" %}
+            </button>
+            <button type="button" id="btnOndoaMarekebisho" onclick="ondoaMarekebisho()" class="hidden w-full rounded-xl border border-rose-200 bg-rose-50 py-3 text-sm font-black text-rose-700 transition hover:bg-rose-100">
+                {% trans "Ondoa marekebisho" %}
             </button>
         </div>
     </div>
@@ -1619,7 +1633,7 @@ const POS_I18N = {
     heldSaleRestored: '{% trans "Mauzo ya Hold yamerudishwa." %}',
     barcodeMissing: '{% trans "Barcode haikupatikana au bidhaa imeisha stoo!" %}',
     aiFailed: '{% trans "AI image haijaweza kutengenezwa." %}',
-    checkoutMissing: '{% trans "Checkout form haijapatikana." %}',
+    checkoutMissing: '{% trans "Checkout form is unavailable." %}',
     queueFailed: '{% trans "Mauzo hayakuwekwa kwenye queue. Jaribu tena." %}',
     offlineQueued: '{% trans "Device iko offline; sale imewekwa kwenye queue." %}',
     serverError: '{% trans "Server imerudisha hitilafu ya muamala." %}',
@@ -2370,6 +2384,48 @@ function funguaMarekebishoModal(aina) {
             ? currentDiscountType
             : currentMarkupType;
 
+    const currentValue =
+        aina === 'PUNGUZO'
+            ? currentDiscount
+            : currentMarkup;
+
+    const subtotal =
+        cart.reduce(
+            (sum, item) => sum + ((parseFloat(item.price) || 0) * (parseInt(item.qty) || 0)),
+            0
+        );
+    const currentDiscountAmount =
+        currentDiscountType === 'PERCENT'
+            ? subtotal * (parseFloat(currentDiscount) || 0) / 100
+            : (parseFloat(currentDiscount) || 0);
+    const adjustmentBase =
+        aina === 'PUNGUZO'
+            ? subtotal
+            : Math.max(0, subtotal - Math.min(subtotal, currentDiscountAmount));
+    const currentAppliedAmount =
+        currentType === 'PERCENT'
+            ? adjustmentBase * (parseFloat(currentValue) || 0) / 100
+            : (parseFloat(currentValue) || 0);
+    const historyValue = document.getElementById('currentAdjustmentHistoryValue');
+    const historyHint = document.getElementById('currentAdjustmentHistoryHint');
+    const removeButton = document.getElementById('btnOndoaMarekebisho');
+
+    if (historyValue) {
+        historyValue.textContent = currentValue > 0
+            ? (currentType === 'PERCENT' ? currentValue + '%' : 'TZS ' + formatMoney(currentValue))
+                + ' · thamani ya sasa TZS ' + formatMoney(currentAppliedAmount)
+            : 'Hakuna marekebisho yaliyowekwa bado.';
+    }
+    if (historyHint) {
+        historyHint.textContent = currentValue > 0
+            ? 'Badili kiasi hapa; thamani mpya itachukua nafasi ya hii kabla ya kuuza.'
+            : 'Andika kiasi cha marekebisho unachotaka kutumia kwenye kikapu hiki.';
+    }
+    if (removeButton) {
+        removeButton.classList.toggle('hidden', !(currentValue > 0));
+        removeButton.textContent = aina === 'PUNGUZO' ? 'Ondoa punguzo' : 'Ondoa ongezeko';
+    }
+
     const typeEl =
         document.getElementById('discountType');
 
@@ -2384,7 +2440,7 @@ function funguaMarekebishoModal(aina) {
         });
 
     if (input) {
-        input.value = '';
+        input.value = currentValue > 0 ? String(currentValue) : '';
         input.focus();
     }
 
@@ -2902,6 +2958,7 @@ function renderCart() {
         document.getElementById(
             'btnMalipo'
         );
+    const btnSaveProforma = document.getElementById('btnSaveProforma');
 
     const badge =
         document.getElementById(
@@ -2944,6 +3001,7 @@ function renderCart() {
         if (btnMalipo) {
             btnMalipo.disabled = true;
         }
+        if (btnSaveProforma) btnSaveProforma.disabled = true;
 
     }
 
@@ -2965,6 +3023,7 @@ function renderCart() {
         if (btnMalipo) {
             btnMalipo.disabled = false;
         }
+        if (btnSaveProforma) btnSaveProforma.disabled = false;
 
 
         cartList.innerHTML = '';
@@ -2979,7 +3038,7 @@ function renderCart() {
 
             const html = `
 
-                <div class="flex justify-between items-start bg-white p-3 rounded-xl border border-gray-100 shadow-sm relative group">
+                <div class="flex justify-between items-start bg-white p-3 rounded-xl border border-gray-100 shadow-sm relative group cart-item-row">
 
                     <button
                         type="button"
@@ -3004,7 +3063,7 @@ function renderCart() {
                     </button>
 
 
-                    <div class="flex-1 pr-2">
+                    <div class="flex-1 pr-2 cart-item-info">
 
                         <h4 class="text-sm font-bold text-gray-800 leading-tight">
                             ${item.name}
@@ -3017,24 +3076,24 @@ function renderCart() {
                     </div>
 
 
-                    <div class="flex flex-col items-end gap-2">
+                    <div class="flex flex-col items-end gap-2 cart-item-numbers">
 
-                        <span class="text-sm font-black text-gray-900">
+                        <span class="text-sm font-black text-gray-900 cart-item-total">
                             ${formatMoney(itemTotal)}
                         </span>
 
 
-                        <div class="flex items-center bg-gray-100 rounded-lg p-0.5">
+                        <div class="flex items-center bg-gray-100 rounded-lg p-0.5 cart-item-quantity">
 
                             <button
                                 type="button"
                                 onclick="updateQty('${item.id}', -1)"
-                                class="w-6 h-6 rounded-md hover:bg-white text-gray-600 flex items-center justify-center font-bold transition-colors">
+                                class="w-6 h-6 rounded-md hover:bg-white text-gray-600 flex items-center justify-center font-bold transition-colors cart-item-qty-button">
                                 -
                             </button>
 
 
-                            <span class="w-6 text-center text-xs font-bold text-gray-800">
+                            <span class="w-6 text-center text-xs font-bold text-gray-800 cart-item-qty-value">
                                 ${item.qty}
                             </span>
 
@@ -3042,7 +3101,7 @@ function renderCart() {
                             <button
                                 type="button"
                                 onclick="updateQty('${item.id}', 1)"
-                                class="w-6 h-6 rounded-md hover:bg-white text-gray-600 flex items-center justify-center font-bold transition-colors">
+                                class="w-6 h-6 rounded-md hover:bg-white text-gray-600 flex items-center justify-center font-bold transition-colors cart-item-qty-button">
                                 +
                             </button>
 
@@ -3224,6 +3283,30 @@ function fungaSajiliModal() {
         false,
         'ring-purple-900/20'
     );
+}
+
+
+function ondoaMarekebisho() {
+    const isDiscount = currentAction === 'PUNGUZO';
+    if (isDiscount) {
+        currentDiscount = 0;
+        currentDiscountType = 'TZS';
+        const valueInput = document.getElementById('punguzoInput');
+        const typeInput = document.getElementById('ainaPunguzoInput');
+        if (valueInput) valueInput.value = '0';
+        if (typeInput) typeInput.value = 'TZS';
+    } else {
+        currentMarkup = 0;
+        currentMarkupType = 'TZS';
+        const valueInput = document.getElementById('ongezekoInput');
+        const typeInput = document.getElementById('ainaOngezekoInput');
+        if (valueInput) valueInput.value = '0';
+        if (typeInput) typeInput.value = 'TZS';
+    }
+    calculateTotal();
+    writePosDraft();
+    fungaPunguzoModal();
+    showToast(isDiscount ? 'Punguzo limeondolewa kwenye kikapu.' : 'Ongezeko limeondolewa kwenye kikapu.');
 }
 
 
@@ -4058,9 +4141,33 @@ document.addEventListener(
 
         // SURGERY: Rejesha mzigo uliokuwepo (Restore) KABLA ya ku-update mteja.
         // Hii inazuia mfumo ku-overwrite cart yako na kikapu kitupu.
-        const restored = restorePosDraft();
-        
-        // Kama hakuna mzigo uliorudishwa, ndiyo uweke mteja default na cart tupu
+        let restored = false;
+        const proformaData = document.getElementById('posProformaBootstrapData');
+        let proformaBootstrap = null;
+        try { proformaBootstrap = proformaData ? JSON.parse(proformaData.textContent || 'null') : null; } catch (_) {}
+        if (proformaBootstrap && Array.isArray(proformaBootstrap.items)) {
+            cart = proformaBootstrap.items.map(item => ({
+                id: String(item.id), name: item.name, price: Number(item.price),
+                qty: Number(item.qty), maxStock: Number(item.maxStock)
+            }));
+            currentDiscount = Number(proformaBootstrap.discount || 0);
+            currentDiscountType = proformaBootstrap.discount_type || 'TZS';
+            currentMarkup = Number(proformaBootstrap.markup || 0);
+            currentMarkupType = proformaBootstrap.markup_type || 'TZS';
+            const customerSelect = document.getElementById('mtejaSelect');
+            if (customerSelect && proformaBootstrap.mteja_id) customerSelect.value = String(proformaBootstrap.mteja_id);
+            const sourceInput = document.getElementById('sourceProformaId');
+            if (sourceInput) sourceInput.value = String(proformaBootstrap.id || '');
+            updateMtejaDisplay();
+            updateAdjustmentBadges();
+            renderCart();
+            calculateTotal();
+            writePosDraft();
+            showToast(`Proforma ${proformaBootstrap.number || ''} imewekwa tayari kwa invoice.`);
+            restored = true;
+        } else {
+            restored = restorePosDraft();
+        }
         if (!restored) {
             updateMtejaDisplay();
             renderCart();
@@ -4279,68 +4386,117 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 
 
-<style>
-/* =========================================================
-   SURGERY: KADI ZA KIKAPU (CART) KUWA MSTARI MMOJA NA FONTI SAHIHI
-   ========================================================= */
+<style id="tradecore-cart-numeric-alignment-v1">
+/* Keep cart quantities and item totals in steady, easy-to-scan columns. */
+body:has(#posContainer) #cartList > .cart-item-row {
+    border: 1px solid rgba(148, 163, 184, .2) !important;
+    border-radius: 16px !important;
+    background: linear-gradient(180deg, #fff 0%, #fcfdff 100%) !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .055), 0 1px 2px rgba(15, 23, 42, .035) !important;
+    transition: box-shadow .18s ease, border-color .18s ease !important;
+}
+@media (hover: hover) {
+    body:has(#posContainer) #cartList > .cart-item-row:hover {
+        border-color: rgba(100, 116, 139, .28) !important;
+        box-shadow: 0 5px 14px rgba(15, 23, 42, .085), 0 2px 4px rgba(15, 23, 42, .045) !important;
+    }
+}
 @media (min-width: 1024px) {
-    /* 1. Mpangilio wa kadi yenyewe na kimo chake */
-    body:has(#posContainer) #cartList > div {
-        align-items: center !important; 
-        padding: 8px 10px !important;
-        min-height: 42px !important; 
-    }
-
-    /* 2. Kubadili Column kuwa Row (Mstari Mmoja) */
-    body:has(#posContainer) #cartList > div > div.flex-col {
-        flex-direction: row !important;
+    body:has(#posContainer) #cartList > .cart-item-row {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) 88px minmax(82px, auto) !important;
         align-items: center !important;
-        gap: 8px !important; 
+        column-gap: 8px !important;
+        min-height: 48px !important;
+        padding: 8px 10px !important;
     }
 
-    /* 3. Vitufe vikae katikati, Bei iende mwisho kulia */
-    body:has(#posContainer) #cartList > div > div.flex-col > div {
-        order: 1 !important; 
-    }
-    
-    body:has(#posContainer) #cartList > div > div.flex-col > span {
-        order: 2 !important; 
-        min-width: 70px !important; 
-        text-align: right !important;
-        font-size: 13.5px !important;
-        font-weight: 900 !important;
-    }
-
-    /* 4. Fonti za Jina na Maelezo ziwe za kusomeka */
-    body:has(#posContainer) #cartList > div > div.flex-1 {
-        padding-right: 5px !important;
+    body:has(#posContainer) #cartList .cart-item-info {
+        grid-column: 1;
+        min-width: 0;
+        padding-right: 0 !important;
         display: flex;
         flex-direction: column;
         justify-content: center;
     }
-    
-    body:has(#posContainer) #cartList h4 {
+
+    body:has(#posContainer) #cartList .cart-item-info h4 {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
         font-size: 12px !important;
         line-height: 1.2 !important;
     }
-    
-    body:has(#posContainer) #cartList .text-\[11px\] {
-        font-size: 10px !important; 
-        color: #6b7280 !important; 
+
+    body:has(#posContainer) #cartList .cart-item-info .text-\[11px\] {
         margin-top: 2px !important;
+        color: #6b7280 !important;
+        font-size: 10px !important;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
     }
 
-    /* 5. Vitufe vya Kuongeza na Kupunguza vilingane na vidole */
-    body:has(#posContainer) #cartList .w-6,
-    body:has(#posContainer) #cartList .h-6 {
-        width: 24px !important;
-        height: 24px !important;
-        font-size: 13px !important;
+    /* Let total and quantity become separate items in the cart row grid. */
+    body:has(#posContainer) #cartList .cart-item-numbers {
+        display: contents !important;
     }
-    
-    body:has(#posContainer) #cartList > div > div.flex-col > div > span {
-        font-size: 12px !important;
+
+    body:has(#posContainer) #cartList .cart-item-quantity {
+        grid-column: 2;
+        justify-self: center;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 2px;
+        width: 88px;
+        height: 32px;
+        padding: 3px;
+        border-radius: 10px;
+        background: #f1f2f4;
+        box-sizing: border-box;
+    }
+
+    body:has(#posContainer) #cartList .cart-item-qty-button {
+        display: inline-flex !important;
+        flex: 0 0 24px;
+        align-items: center !important;
+        justify-content: center !important;
         width: 24px !important;
+        min-width: 24px !important;
+        height: 26px !important;
+        padding: 0 !important;
+        border-radius: 7px;
+        font-size: 13px !important;
+        font-weight: 800 !important;
+        line-height: 1 !important;
+        box-sizing: border-box !important;
+    }
+
+    body:has(#posContainer) #cartList .cart-item-qty-value {
+        display: inline-flex;
+        flex: 0 0 26px;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
+        color: #1f2937;
+        text-align: center;
+        font-size: 12px;
+        font-weight: 800;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+    }
+
+    body:has(#posContainer) #cartList .cart-item-total {
+        grid-column: 3;
+        min-width: 82px;
+        color: #111827;
+        text-align: right;
+        white-space: nowrap;
+        font-size: 13px;
+        font-weight: 900;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
     }
 }
 </style>
@@ -4573,6 +4729,32 @@ function closeStockWarning() {
 document.addEventListener('keydown', event => {
     if (event.key === 'Escape') closeStockWarning();
 });
+
+window.saveCurrentProforma = async function() {
+    if (!cart.length) { showToast(POS_I18N.addProductFirst); return; }
+    const button = document.getElementById('btnSaveProforma');
+    const formData = new FormData();
+    formData.append('csrfmiddlewaretoken', document.querySelector('#checkoutForm input[name="csrfmiddlewaretoken"]')?.value || '');
+    formData.append('cart_data', JSON.stringify(cart));
+    formData.append('mteja_id', document.getElementById('mtejaSelect')?.value || '');
+    formData.append('discount', String(currentDiscount || 0));
+    formData.append('discount_type', currentDiscountType);
+    formData.append('markup', String(currentMarkup || 0));
+    formData.append('markup_type', currentMarkupType);
+    if (button) { button.disabled = true; button.textContent = '{% trans "Inahifadhi proforma..." %}'; }
+    try {
+        const response = await fetch('{% url "create_proforma" %}', {
+            method: 'POST', body: formData, credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok) throw new Error(data.message || 'Proforma haikuweza kuhifadhiwa.');
+        window.location.assign(data.url);
+    } catch (error) {
+        showToast(error.message || 'Proforma haikuweza kuhifadhiwa.');
+        if (button) { button.disabled = false; button.textContent = '{% trans "Hifadhi Proforma / Quote" %}'; }
+    }
+};
 
 window.kamilishaMalipoNaSMS = async function() {
     if (posSaleBeingSubmitted) return;
@@ -4836,7 +5018,7 @@ window.kamilishaMalipoNaSMS = async function() {
     <div class="px-5 py-2.5 bg-[#f7f7f9] text-gray-600 text-[10px] font-bold text-center shrink-0 border-b border-black/5">{% trans "Skani barcode moja = kipande kimoja · Manual = kubali quantity yote" %}</div>
     <div class="receive-progress-wrap">
       <div class="receive-progress-track"><div id="receiveProgressFill" class="receive-progress-fill"></div></div>
-      <div class="receive-progress-text"><span id="receiveProgressText">0 / 0 {% trans "vipande" %}</span><span id="receiveProgressProducts">0 / 0 bidhaa</span></div>
+      <div class="receive-progress-text"><span id="receiveProgressText">0 / 0 {% trans "pieces" %}</span><span id="receiveProgressProducts">0 / 0 {% trans "products" %}</span></div>
     </div>
     <div class="p-6 overflow-y-auto bg-gray-50 flex-1 custom-scrollbar" id="receiveModalItems"></div>
     <div id="rejectTransferReasonWrap" class="hidden px-6 py-4 bg-rose-50 border-t border-rose-100">

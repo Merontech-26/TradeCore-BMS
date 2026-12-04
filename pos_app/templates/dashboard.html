@@ -770,13 +770,13 @@ body:has(#tradecoreDashboardPage) #adminSalesChartWrap {
     <!-- Kushoto: Salamu -->
     <div class="overflow-hidden min-w-[200px] text-center md:text-left relative z-20">
         <h1 class="text-sm font-light text-gray-700 salamu-animated">
-            <span id="salamuYaMudaDash">Habari</span>, <span class="font-black text-purple-900">{{ user.get_full_name|default:user.username|title }}</span> 
+            <span id="salamuYaMudaDash">{% translate "Hello" %}</span>, <span class="font-black text-purple-900">{{ user.get_full_name|default:user.username|title }}</span> 
         </h1>
     </div>
 
     <!-- Katikati: Jina la Duka linalotembea (TUMELIKUZA HAPA) -->
     <div class="flex-1 overflow-hidden w-full max-w-[350px] border-l border-r border-gray-200 px-4 relative z-20">
-        <div id="animatedStoreNameDisplay" class="jina-la-duka-tembea text-sm md:text-base font-black tracking-widest text-amber-500 uppercase" aria-label="Jina la duka">
+        <div id="animatedStoreNameDisplay" class="jina-la-duka-tembea text-sm md:text-base font-black tracking-widest text-amber-500 uppercase" aria-label="{% translate 'Store name' %}">
             <span class="tc-store-name-copy">{{ request.user.duka.jina_la_duka|default:""|escape }}</span>
             <span class="tc-store-name-copy" aria-hidden="true">{{ request.user.duka.jina_la_duka|default:""|escape }}</span>
         </div>
@@ -829,19 +829,19 @@ body:has(#tradecoreDashboardPage) #adminSalesChartWrap {
                         {{ request.user.username|first|upper }}
                     {% endif %}
                 </div>
-                <span class="absolute bottom-0 right-0 w-4 h-4 bg-emerald-500 border-2 border-white rounded-full" aria-label="Online"></span>
+                <span class="absolute bottom-0 right-0 w-4 h-4 bg-emerald-500 border-2 border-white rounded-full" aria-label="{% translate 'Online' %}"></span>
             </div>
             <div>
                 <h1 class="text-[22px] font-black text-gray-800 leading-tight">{% translate 'Store Inventory' %}</h1>
                 <p class="text-[10px] font-black text-emerald-600 uppercase flex items-center gap-1 mt-0.5 tracking-wider">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true"></span> Storekeeper
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true"></span> {% trans "Storekeeper" %}
                 </p>
             </div>
         </div>
 
         <div class="flex items-center gap-3 w-full md:w-auto">
             <button type="button" onclick="funguaSmartReorderModal()" class="flex-1 md:flex-none bg-[#4c1d95] text-amber-400 font-bold px-5 py-2.5 rounded-2xl text-xs shadow-md hover:bg-purple-900 transition-all flex items-center justify-center gap-2">
-                    <svg class="inline h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#tc-icon-brain-circuit"></use></svg> Smart Reorder
+                    <svg class="inline h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#tc-icon-brain-circuit"></use></svg> {% trans "Smart Reorder" %}
                     {% if reorder_request_count %}<span class="inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-amber-400 text-purple-950 px-1">{{ reorder_request_count }}</span>{% endif %}
                 </button>
             <div class="hidden md:flex bg-white p-2.5 rounded-2xl border border-gray-100 shadow-sm items-center gap-3">
@@ -897,7 +897,7 @@ body:has(#tradecoreDashboardPage) #adminSalesChartWrap {
                         {{ request.user.username|first|upper }}
                     {% endif %}
                 </div>
-                <span class="absolute bottom-0 right-0 w-4 h-4 bg-emerald-500 border-2 border-white rounded-full" aria-label="Online"></span>
+                <span class="absolute bottom-0 right-0 w-4 h-4 bg-emerald-500 border-2 border-white rounded-full" aria-label="{% translate 'Online' %}"></span>
             </div>
             <div>
                 <h1 class="text-2xl font-black text-gray-800 tracking-tight">
@@ -1092,8 +1092,8 @@ body:has(#tradecoreDashboardPage) #adminSalesChartWrap {
                 </div>
             </div>
             <div id="adminSalesChartWrap" class="flex-1 relative w-full h-full min-h-0">
-                <div id="adminSalesChartLoading" class="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-slate-400 pointer-events-none">Inapakia Sales Trend...</div>
-                <div id="adminSalesChartError" class="hidden absolute inset-0 flex items-center justify-center text-center text-[10px] font-bold text-rose-500 pointer-events-none px-4">Chati haijapakia. Hakikisha internet ipo kisha refresh.</div>
+                <div id="adminSalesChartLoading" class="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-slate-400 pointer-events-none">{% trans "Loading sales trend…" %}</div>
+                <div id="adminSalesChartError" class="hidden absolute inset-0 flex items-center justify-center text-center text-[10px] font-bold text-rose-500 pointer-events-none px-4">{% trans "The chart could not load. Check your internet connection, then refresh." %}</div>
                 <canvas id="adminSalesChart" aria-hidden="true"></canvas>
                 
 </div>
@@ -1211,16 +1211,16 @@ body:has(#tradecoreDashboardPage) #adminSalesChartWrap {
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
                     </div>
                     <div class="min-w-0 flex-1">
-                        <h4 id="floatingReorderAlertTitle" class="text-sm font-black text-gray-900">Purchase Request</h4>
-                        <p class="text-xs text-gray-500 mt-1 leading-relaxed">Kuna <strong>{{ reorder_alert_request_count|intcomma }}</strong> purchase request{{ reorder_alert_request_count|pluralize }} inayohitaji kuangaliwa.</p>
+                        <h4 id="floatingReorderAlertTitle" class="text-sm font-black text-gray-900">{% trans "Purchase request" %}</h4>
+                        <p class="text-xs text-gray-500 mt-1 leading-relaxed">{% trans "Purchase requests needing review:" %} <strong>{{ reorder_alert_request_count|intcomma }}</strong></p>
                         <div class="flex flex-wrap gap-2 mt-4">
-                            <button type="button" onclick="funguaReorderModal(); fungaFloatingAlert();" class="text-[10px] font-black bg-amber-500 text-white px-3.5 py-2 rounded-xl hover:bg-amber-600">Review</button>
-                            <button type="button" onclick="somaFloatingOrderAlert()" class="text-[10px] font-black bg-emerald-50 text-emerald-800 px-3.5 py-2 rounded-xl hover:bg-emerald-100">Soma</button>
-                            <button type="button" onclick="clearFloatingOrderAlert()" class="text-[10px] font-black bg-slate-100 text-slate-700 px-3.5 py-2 rounded-xl hover:bg-slate-200">Clear</button>
-                            <button type="button" data-notification-mute-toggle onclick="window.toggleTradeCoreNotificationMute?.()" class="text-[10px] font-black bg-rose-50 text-rose-700 px-3.5 py-2 rounded-xl hover:bg-rose-100">Mute</button>
+                            <button type="button" onclick="funguaReorderModal(); fungaFloatingAlert();" class="text-[10px] font-black bg-amber-500 text-white px-3.5 py-2 rounded-xl hover:bg-amber-600">{% trans "Review" %}</button>
+                            <button type="button" onclick="somaFloatingOrderAlert()" class="text-[10px] font-black bg-emerald-50 text-emerald-800 px-3.5 py-2 rounded-xl hover:bg-emerald-100">{% trans "Mark read" %}</button>
+                            <button type="button" onclick="clearFloatingOrderAlert()" class="text-[10px] font-black bg-slate-100 text-slate-700 px-3.5 py-2 rounded-xl hover:bg-slate-200">{% trans "Clear" %}</button>
+                            <button type="button" data-notification-mute-toggle onclick="window.toggleTradeCoreNotificationMute?.()" class="text-[10px] font-black bg-rose-50 text-rose-700 px-3.5 py-2 rounded-xl hover:bg-rose-100">{% trans "Mute" %}</button>
                         </div>
                     </div>
-                    <button type="button" onclick="fungaFloatingAlert()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-rose-600 shrink-0" aria-label="Funga">&times;</button>
+                    <button type="button" onclick="fungaFloatingAlert()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-rose-600 shrink-0" aria-label="{% trans 'Close' %}">&times;</button>
                 </div>
             </section>
         </div>
@@ -1324,7 +1324,7 @@ body:has(#tradecoreDashboardPage) #adminSalesChartWrap {
 
         var hasSales = values.some(function (value) { return value > 0; });
         if (!count || !hasSales) {
-            node('text', { x: left + plotWidth / 2, y: top + plotHeight / 2, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': fontSize + 1, 'font-weight': 700, 'font-family': 'system-ui,sans-serif' }, 'Hakuna mauzo yaliyorekodiwa bado.');
+            node('text', { x: left + plotWidth / 2, y: top + plotHeight / 2, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': fontSize + 1, 'font-weight': 700, 'font-family': 'system-ui,sans-serif' }, '{% translate "No sales have been recorded yet." %}');
         } else {
             var slot = plotWidth / (count + 1);
             var barWidth = Math.max(3, Math.min(20, slot * 0.5));
@@ -1485,7 +1485,7 @@ body:has(#tradecoreDashboardPage) #adminSalesChartWrap {
                 <div class="flex items-start justify-between gap-4 p-4 bg-gray-50 rounded-2xl border border-gray-100 hover:bg-white hover:shadow-sm transition-all">
                     <div class="flex items-start gap-3 min-w-0">
                         {% if 'Mauzo' in log.aina or 'Sale' in log.aina %}<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 mt-1.5 shrink-0"></span>{% elif 'Stoo' in log.aina or 'GRN' in log.aina %}<span class="w-2.5 h-2.5 rounded-full bg-amber-500 mt-1.5 shrink-0"></span>{% elif 'Matumizi' in log.aina or 'Expense' in log.aina %}<span class="w-2.5 h-2.5 rounded-full bg-blue-500 mt-1.5 shrink-0"></span>{% else %}<span class="w-2.5 h-2.5 rounded-full bg-purple-500 mt-1.5 shrink-0"></span>{% endif %}
-                        <div class="min-w-0"><p class="text-xs font-black text-gray-800 break-words">{{ log.kitendo }}</p><div class="flex flex-wrap items-center gap-2 mt-1.5 text-[9px]"><span class="px-2 py-0.5 rounded-full bg-white border border-gray-200 text-gray-600 font-bold">{{ log.aina|title }}</span><span class="text-gray-500 font-bold">{% translate 'Aliyefanya:' %} {% if log.mhusika %}{{ log.mhusika.get_full_name|default:log.mhusika.username }}{% else %}{% translate 'System' %}{% endif %}</span></div><p class="text-[9px] text-gray-400 mt-1">{{ log.muda|date:"d M Y, H:i:s" }} · {{ log.muda|timesince }} ago</p></div>
+                        <div class="min-w-0"><p class="text-xs font-black text-gray-800 break-words">{{ log.kitendo }}</p><div class="flex flex-wrap items-center gap-2 mt-1.5 text-[9px]"><span class="px-2 py-0.5 rounded-full bg-white border border-gray-200 text-gray-600 font-bold">{{ log.aina|title }}</span><span class="text-gray-500 font-bold">{% translate 'Aliyefanya:' %} {% if log.mhusika %}{{ log.mhusika.get_full_name|default:log.mhusika.username }}{% else %}{% translate 'System' %}{% endif %}</span></div><p class="text-[9px] text-gray-400 mt-1">{{ log.muda|date:"d M Y, H:i:s" }} · {{ log.muda|timesince }} {% translate "ago" %}</p></div>
                     </div>
                 </div>
             {% empty %}<div class="py-10 text-center text-gray-400 text-sm font-bold">{% translate 'Hakuna activity iliyopatikana.' %}</div>{% endfor %}
@@ -1977,7 +1977,7 @@ const DASHBOARD_T = {
         const resultLabel = totalProfit > 0 ? DASHBOARD_T.totalProfit : totalProfit < 0 ? DASHBOARD_T.totalLoss : DASHBOARD_T.noProfitLoss;
         const resultClass = totalProfit > 0 ? 'text-emerald-700 bg-emerald-50 border-emerald-100' : totalProfit < 0 ? 'text-rose-700 bg-rose-50 border-rose-100' : 'text-gray-700 bg-gray-50 border-gray-100';
         summary.innerHTML = `
-            <div class="rounded-2xl border border-purple-100 bg-purple-50 px-4 py-3"><div class="text-[9px] uppercase font-black text-purple-600">Bidhaa</div><div class="text-xl font-black text-purple-900 mt-1">${rows.length}</div></div>
+            <div class="rounded-2xl border border-purple-100 bg-purple-50 px-4 py-3"><div class="text-[9px] uppercase font-black text-purple-600">{% translate "Products" %}</div><div class="text-xl font-black text-purple-900 mt-1">${rows.length}</div></div>
             <div class="rounded-2xl border border-gray-100 bg-gray-50 px-4 py-3"><div class="text-[9px] uppercase font-black text-gray-500">{% translate 'Units Sold' %}</div><div class="text-xl font-black text-gray-900 mt-1">${productProfitMoney(totalQty)}</div></div>
             <div class="rounded-2xl border px-4 py-3 ${resultClass}"><div class="text-[9px] uppercase font-black">${resultLabel}</div><div class="text-xl font-black mt-1">${DASHBOARD_CURRENCY} ${productProfitMoney(Math.abs(totalProfit))}</div><div class="text-[9px] mt-0.5 opacity-70">${profitCount} ${DASHBOARD_T.profit} · ${lossCount} ${DASHBOARD_T.loss}</div></div>`;
         body.innerHTML = rows.map(row=>{
@@ -2159,32 +2159,32 @@ const DASHBOARD_T = {
         const box=document.getElementById('dashboardSalesHistoryGroups');
         if(!box)return;
         const groups=groupDashboardSales();
-        if(!groups.length){box.innerHTML='<div class="py-14 text-center text-gray-400 font-bold">Hakuna sales history iliyopatikana.</div>';return;}
+        if(!groups.length){box.innerHTML='<div class="py-14 text-center text-gray-400 font-bold">'+DASHBOARD_T.noSalesHistory+'</div>';return;}
         box.innerHTML=groups.map((g,index)=>{
             const debtText=g.debt>0?`${DASHBOARD_CURRENCY} ${dashboardMoney(g.debt)}`:DASHBOARD_T.noDebt;
             const debtClass=g.debt>0?'text-rose-700 bg-rose-50 border-rose-100':'text-emerald-700 bg-emerald-50 border-emerald-100';
             const discountText=g.discount>0?`${DASHBOARD_CURRENCY} ${dashboardMoney(g.discount)}${g.discountType==='PERCENT'?'%':''}`:DASHBOARD_T.noValue;
             const markupText=g.markup>0?`${DASHBOARD_CURRENCY} ${dashboardMoney(g.markup)}${g.markupType==='PERCENT'?'%':''}`:DASHBOARD_T.noValue;
             const itemsHtml=g.items.map(item=>`<div class="grid grid-cols-[minmax(180px,1.8fr)_70px_120px_120px_130px] gap-3 items-center px-4 py-3 border-t border-gray-100"><div class="font-black text-gray-800">${escapeHtml(item.product)}</div><div class="text-xs font-black text-gray-600">${dashboardMoney(item.qty)}</div><div class="text-xs font-bold text-gray-600">${DASHBOARD_CURRENCY} ${dashboardMoney(item.buying)}</div><div class="text-xs font-bold text-purple-900">${DASHBOARD_CURRENCY} ${dashboardMoney(item.sold)}</div><div class="text-xs font-black text-gray-900 text-right">${DASHBOARD_CURRENCY} ${dashboardMoney(item.lineTotal)}</div></div>`).join('');
-            return `<details class="rounded-2xl border border-gray-100 bg-white shadow-sm" ${index===0?'open':''}><summary class="list-none cursor-pointer px-4 py-4"><div class="flex flex-wrap items-center justify-between gap-3"><div class="min-w-0"><div class="flex items-center gap-2"><span class="font-black text-gray-900">${escapeHtml(g.invoice || '—')}</span><span class="text-[9px] px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 font-black">{% translate 'RECORDED' %}</span></div><div class="text-xs text-gray-500 mt-1 truncate">${escapeHtml(g.customer)} · ${escapeHtml(g.staff)} · ${escapeHtml(g.date)}</div></div><div class="text-right"><div class="font-black text-purple-900">${DASHBOARD_CURRENCY} ${dashboardMoney(g.paid)}</div><div class="text-[10px] text-gray-400 mt-1">${escapeHtml(g.payment)}</div></div></div></summary><div class="px-4 pb-4"><div class="grid grid-cols-2 md:grid-cols-5 gap-2 mt-2 mb-3"><div class="p-3 rounded-xl bg-gray-50 border border-gray-100"><div class="text-[9px] uppercase font-black text-gray-400">{% translate "Customer" %}</div><div class="text-xs font-black mt-1">${escapeHtml(g.customer)}</div></div><div class="p-3 rounded-xl bg-gray-50 border border-gray-100"><div class="text-[9px] uppercase font-black text-gray-400">{% translate "Attendant" %}</div><div class="text-xs font-black mt-1">${escapeHtml(g.staff)}</div></div><div class="p-3 rounded-xl bg-amber-50 border border-amber-100"><div class="text-[9px] uppercase font-black text-amber-700">{% translate "Discount" %}</div><div class="text-xs font-black mt-1">${discountText}</div></div><div class="p-3 rounded-xl bg-blue-50 border border-blue-100"><div class="text-[9px] uppercase font-black text-blue-700">{% translate "Ongezeko" %}</div><div class="text-xs font-black mt-1">${markupText}</div></div><div class="p-3 rounded-xl border ${debtClass}"><div class="text-[9px] uppercase font-black">{% translate "Deni la mteja (current)" %}</div><div class="text-xs font-black mt-1">${debtText}</div></div></div><div class="rounded-2xl border border-gray-100 overflow-hidden"><div class="grid grid-cols-[minmax(180px,1.8fr)_70px_120px_120px_130px] gap-3 px-4 py-3 bg-gray-50 text-[9px] uppercase tracking-wider font-black text-gray-400"><div>Bidhaa</div><div>{% translate "Idadi" %}</div><div>{% translate "Buying" %}</div><div>{% translate "Bei Iliyotolewa" %}</div><div class="text-right">{% translate "Line Total" %}</div></div>${itemsHtml}</div><div class="mt-3 flex flex-wrap justify-between gap-3 text-xs"><span class="text-gray-500">{% translate "Jumla ya order:" %} <strong class="text-gray-900">${DASHBOARD_CURRENCY} ${dashboardMoney(g.paid)}</strong></span><span class="text-gray-500">{% translate "Payment:" %} <strong class="text-gray-900">${escapeHtml(g.payment)}</strong></span></div></div></details>`;
+            return `<details class="rounded-2xl border border-gray-100 bg-white shadow-sm" ${index===0?'open':''}><summary class="list-none cursor-pointer px-4 py-4"><div class="flex flex-wrap items-center justify-between gap-3"><div class="min-w-0"><div class="flex items-center gap-2"><span class="font-black text-gray-900">${escapeHtml(g.invoice || '—')}</span><span class="text-[9px] px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 font-black">{% translate 'RECORDED' %}</span></div><div class="text-xs text-gray-500 mt-1 truncate">${escapeHtml(g.customer)} · ${escapeHtml(g.staff)} · ${escapeHtml(g.date)}</div></div><div class="text-right"><div class="font-black text-purple-900">${DASHBOARD_CURRENCY} ${dashboardMoney(g.paid)}</div><div class="text-[10px] text-gray-400 mt-1">${escapeHtml(g.payment)}</div></div></div></summary><div class="px-4 pb-4"><div class="grid grid-cols-2 md:grid-cols-5 gap-2 mt-2 mb-3"><div class="p-3 rounded-xl bg-gray-50 border border-gray-100"><div class="text-[9px] uppercase font-black text-gray-400">{% translate "Customer" %}</div><div class="text-xs font-black mt-1">${escapeHtml(g.customer)}</div></div><div class="p-3 rounded-xl bg-gray-50 border border-gray-100"><div class="text-[9px] uppercase font-black text-gray-400">{% translate "Attendant" %}</div><div class="text-xs font-black mt-1">${escapeHtml(g.staff)}</div></div><div class="p-3 rounded-xl bg-amber-50 border border-amber-100"><div class="text-[9px] uppercase font-black text-amber-700">{% translate "Discount" %}</div><div class="text-xs font-black mt-1">${discountText}</div></div><div class="p-3 rounded-xl bg-blue-50 border border-blue-100"><div class="text-[9px] uppercase font-black text-blue-700">{% translate "Ongezeko" %}</div><div class="text-xs font-black mt-1">${markupText}</div></div><div class="p-3 rounded-xl border ${debtClass}"><div class="text-[9px] uppercase font-black">{% translate "Deni la mteja (current)" %}</div><div class="text-xs font-black mt-1">${debtText}</div></div></div><div class="rounded-2xl border border-gray-100 overflow-hidden"><div class="grid grid-cols-[minmax(180px,1.8fr)_70px_120px_120px_130px] gap-3 px-4 py-3 bg-gray-50 text-[9px] uppercase tracking-wider font-black text-gray-400"><div>{% translate "Bidhaa" %}</div><div>{% translate "Idadi" %}</div><div>{% translate "Buying" %}</div><div>{% translate "Bei Iliyotolewa" %}</div><div class="text-right">{% translate "Line Total" %}</div></div>${itemsHtml}</div><div class="mt-3 flex flex-wrap justify-between gap-3 text-xs"><span class="text-gray-500">{% translate "Jumla ya order:" %} <strong class="text-gray-900">${DASHBOARD_CURRENCY} ${dashboardMoney(g.paid)}</strong></span><span class="text-gray-500">{% translate "Payment:" %} <strong class="text-gray-900">${escapeHtml(g.payment)}</strong></span></div></div></details>`;
         }).join('');
     }
 
     function renderDashboardExpensesHistory(){
         const body=document.getElementById('dashboardExpensesHistoryBody'); if(!body)return;
         const rows = getDashboardExpenseHistoryRows();
-        if(!rows.length){body.innerHTML='<tr><td colspan="7" class="py-12 text-center text-gray-400 font-bold">{% translate 'Hakuna historia ya matumizi.' %}</td></tr>';return;}
+        if(!rows.length){body.innerHTML='<tr><td colspan="7" class="py-12 text-center text-gray-400 font-bold">'+DASHBOARD_T.noExpenseHistory+'</td></tr>';return;}
         body.innerHTML=rows.map(row=>`<tr class="border-b border-gray-50 hover:bg-gray-50/70"><td class="py-3"><span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-[9px] font-black">${escapeHtml(row.category)}</span></td><td class="py-3 text-xs font-bold text-gray-700">${escapeHtml(row.description)}</td><td class="py-3 text-xs text-gray-500">${escapeHtml(row.reference)}</td><td class="py-3 text-xs text-gray-600">${escapeHtml(row.staff)}</td><td class="py-3 text-[9px] font-black ${row.status==='PAID'?'text-emerald-700':'text-amber-700'}">${escapeHtml(row.status)}</td><td class="py-3 text-xs text-gray-500">${escapeHtml(row.date)}</td><td class="py-3 text-right font-black text-gray-900">${DASHBOARD_CURRENCY} ${dashboardMoney(row.amount)}</td></tr>`).join('');
     }
 
     function renderDashboardOrdersHistory(){
         const box=document.getElementById('dashboardOrdersHistoryGroups'); if(!box)return;
         const orders = getDashboardOrderHistoryRows();
-        if(!orders.length){box.innerHTML='<div class="py-14 text-center text-gray-400 font-bold">Hakuna order history iliyopatikana.</div>';return;}
+        if(!orders.length){box.innerHTML='<div class="py-14 text-center text-gray-400 font-bold">'+DASHBOARD_T.noOrderHistory+'</div>';return;}
         box.innerHTML=orders.map((order,index)=>{
             const statusClass=order.status==='APPROVED'?'text-emerald-700 bg-emerald-50 border-emerald-100':order.status==='REJECTED'?'text-rose-700 bg-rose-50 border-rose-100':'text-amber-700 bg-amber-50 border-amber-100';
             const itemHtml=order.items.length?order.items.map(item=>`<div class="grid grid-cols-[minmax(180px,1fr)_80px_130px_130px] gap-3 items-center px-4 py-3 border-t border-gray-100"><div class="font-black text-gray-800">${escapeHtml(item.name)}</div><div class="text-xs font-black text-gray-700">${dashboardMoney(item.qty)}</div><div class="text-xs font-bold text-gray-600">${DASHBOARD_CURRENCY} ${dashboardMoney(item.unitPrice)}</div><div class="text-xs font-black text-right text-gray-900">${DASHBOARD_CURRENCY} ${dashboardMoney(item.total)}</div></div>`).join(''):'<div class="p-5 text-center text-gray-400 text-xs font-bold">${DASHBOARD_T.noItemsInOrder}</div>';
-            return `<details class="rounded-2xl border border-gray-100 bg-white shadow-sm" ${index===0?'open':''}><summary class="list-none cursor-pointer px-4 py-4"><div class="flex flex-wrap items-center justify-between gap-3"><div><div class="flex items-center gap-2"><span class="font-black text-gray-900">${escapeHtml(order.number)}</span><span class="px-2 py-1 rounded-full border ${statusClass} text-[9px] font-black">${escapeHtml(order.status)}</span></div><div class="text-xs text-gray-500 mt-1">${escapeHtml(order.requester)} · ${escapeHtml(order.source)} · ${escapeHtml(order.date)}</div></div><div class="text-right font-black text-purple-900">${DASHBOARD_CURRENCY} ${dashboardMoney(order.total)}</div></div></summary><div class="px-4 pb-4"><div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2 mb-3"><div class="p-3 rounded-xl bg-gray-50 border border-gray-100"><div class="text-[9px] uppercase font-black text-gray-400">Requester</div><div class="text-xs font-black mt-1">${escapeHtml(order.requester)}</div></div><div class="p-3 rounded-xl bg-gray-50 border border-gray-100"><div class="text-[9px] uppercase font-black text-gray-400">Reviewer</div><div class="text-xs font-black mt-1">${escapeHtml(order.reviewer)}</div></div><div class="p-3 rounded-xl bg-gray-50 border border-gray-100"><div class="text-[9px] uppercase font-black text-gray-400">Reviewed</div><div class="text-xs font-black mt-1">${escapeHtml(order.reviewedAt)}</div></div><div class="p-3 rounded-xl bg-gray-50 border border-gray-100"><div class="text-[9px] uppercase font-black text-gray-400">Notes</div><div class="text-xs font-black mt-1">${escapeHtml(order.notes)}</div></div></div><div class="rounded-2xl border border-gray-100 overflow-hidden"><div class="grid grid-cols-[minmax(180px,1fr)_80px_130px_130px] gap-3 px-4 py-3 bg-gray-50 text-[9px] uppercase tracking-wider font-black text-gray-400"><div>Bidhaa</div><div>Qty</div><div>Unit Price</div><div class="text-right">Total</div></div>${itemHtml}</div></div></details>`;
+            return `<details class="rounded-2xl border border-gray-100 bg-white shadow-sm" ${index===0?'open':''}><summary class="list-none cursor-pointer px-4 py-4"><div class="flex flex-wrap items-center justify-between gap-3"><div><div class="flex items-center gap-2"><span class="font-black text-gray-900">${escapeHtml(order.number)}</span><span class="px-2 py-1 rounded-full border ${statusClass} text-[9px] font-black">${escapeHtml(order.status)}</span></div><div class="text-xs text-gray-500 mt-1">${escapeHtml(order.requester)} · ${escapeHtml(order.source)} · ${escapeHtml(order.date)}</div></div><div class="text-right font-black text-purple-900">${DASHBOARD_CURRENCY} ${dashboardMoney(order.total)}</div></div></summary><div class="px-4 pb-4"><div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2 mb-3"><div class="p-3 rounded-xl bg-gray-50 border border-gray-100"><div class="text-[9px] uppercase font-black text-gray-400">Requester</div><div class="text-xs font-black mt-1">${escapeHtml(order.requester)}</div></div><div class="p-3 rounded-xl bg-gray-50 border border-gray-100"><div class="text-[9px] uppercase font-black text-gray-400">Reviewer</div><div class="text-xs font-black mt-1">${escapeHtml(order.reviewer)}</div></div><div class="p-3 rounded-xl bg-gray-50 border border-gray-100"><div class="text-[9px] uppercase font-black text-gray-400">Reviewed</div><div class="text-xs font-black mt-1">${escapeHtml(order.reviewedAt)}</div></div><div class="p-3 rounded-xl bg-gray-50 border border-gray-100"><div class="text-[9px] uppercase font-black text-gray-400">Notes</div><div class="text-xs font-black mt-1">${escapeHtml(order.notes)}</div></div></div><div class="rounded-2xl border border-gray-100 overflow-hidden"><div class="grid grid-cols-[minmax(180px,1fr)_80px_130px_130px] gap-3 px-4 py-3 bg-gray-50 text-[9px] uppercase tracking-wider font-black text-gray-400"><div>{% translate "Bidhaa" %}</div><div>Qty</div><div>Unit Price</div><div class="text-right">Total</div></div>${itemHtml}</div></div></details>`;
         }).join('');
     }
 

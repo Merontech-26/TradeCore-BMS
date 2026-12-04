@@ -2594,7 +2594,7 @@ body:has(#ujumbeRechargeColumn) #ujumbeRechargeCard input::placeholder {
 
 
         <button type="button"
-                onclick="fungaReportSettings(); showToast('Daily Report settings zimehifadhiwa!')"
+                onclick="fungaReportSettings(); showToast('{% trans "Daily report settings saved!" %}')"
                 class="w-full mt-5 py-3.5
                        rounded-2xl
                        bg-amber-500 hover:bg-amber-400
@@ -2787,7 +2787,7 @@ const UJUMBE_I18N = {
     smsOpened: '{% trans "Programu ya SMS imefunguliwa." %}',
     saveDone: '{% trans "Ujumbe umehifadhiwa." %}',
     reportTest: '{% trans "Test report imetumwa..." %}',
-    reportSaved: '{% trans "Daily Report settings zimehifadhiwa!" %}',
+    reportSaved: '{% trans "Daily report settings saved!" %}',
     editPrefix: '{% trans "Hariri:" %}',
     minRecharge: '{% trans "Kiasi cha chini cha recharge ni TZS 1,000." %}',
     invoiceCreating: '{% trans "Invoice inaundwa..." %}',

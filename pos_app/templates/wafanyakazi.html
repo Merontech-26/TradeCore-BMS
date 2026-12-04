@@ -438,7 +438,7 @@ const WAFA_I18N = {
    <label class="text-xs font-bold">{% trans 'Last name' %}<input name="last_name" class="mt-1 w-full rounded-xl border p-3"></label>
    <label class="text-xs font-bold">{% trans 'Email' %}<input type="email" name="email" class="mt-1 w-full rounded-xl border p-3"></label>
    <label class="text-xs font-bold">{% trans 'Phone number' %}<input type="tel" name="phone_number" class="mt-1 w-full rounded-xl border p-3"></label>
-   <label class="text-xs font-bold">{% trans 'Role' %}<select name="jukumu" class="mt-1 w-full rounded-xl border p-3"><option value="cashier">Cashier</option><option value="stoo">Storekeeper</option><option value="admin">Admin</option></select></label>
+   <label class="text-xs font-bold">{% trans 'Role' %}<select name="jukumu" class="mt-1 w-full rounded-xl border p-3"><option value="cashier">{% trans "Cashier" %}</option><option value="stoo">{% trans "Storekeeper" %}</option><option value="admin">{% trans "Admin" %}</option></select></label>
    <label class="text-xs font-bold">{% trans 'Assigned branch / location' %}<select name="assigned_location" class="mt-1 w-full rounded-xl border p-3"><option value="">{% trans 'No assigned location' %}</option>{% for location in staff_locations %}<option value="{{ location.id }}">{{ location.jina }}</option>{% endfor %}</select></label>
    <label class="text-xs font-bold">{% trans 'Reset password (optional)' %}<input type="password" name="new_password" minlength="8" autocomplete="new-password" class="mt-1 w-full rounded-xl border p-3"></label>
   </div>
@@ -455,7 +455,7 @@ const WAFA_I18N = {
             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
         </div>
         <h3 class="text-xl font-bold text-gray-900 mb-2">{% trans 'Futa Mfanyakazi' %}</h3>
-        <p class="text-sm text-gray-500 mb-6">{% trans 'Je, una uhakika unataka kumfuta' %} <span id="futa-username" class="font-bold text-rose-600 uppercase"></span> kabisa kwenye mfumo?</p>
+        <p class="text-sm text-gray-500 mb-6">{% trans 'Are you sure you want to permanently remove' %} <span id="futa-username" class="font-bold text-rose-600 uppercase"></span> {% trans 'from the system?' %}</p>
         <div class="flex items-center gap-3 w-full">
             <button type="button" onclick="fungaFutaModal()" class="flex-1 px-4 py-3.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-bold transition-all">
                 {% trans 'Ghairi' %}

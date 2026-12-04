@@ -538,8 +538,7 @@
         </h1>
 
         <p class="text-sm text-gray-500 mt-1">
-            Fuatilia matumizi, bili pending,
-            maelezo ya matumizi na malipo.
+            {% trans "Track expenses, pending bills, expense details, and payments." %}
         </p>
 
     </div>
@@ -550,7 +549,7 @@
         <span id="matumiziInlineDate"
               class="matumizi-inline-date"
               style="display: none;"
-              aria-label="Tarehe ya sasa">
+              aria-label="{% trans 'Current date' %}">
         </span>
 
         <a href="{% url 'matumizi' %}?print=1{% if query %}&q={{ query|urlencode }}{% endif %}{% if status_filter %}&status={{ status_filter|urlencode }}{% endif %}"
@@ -1169,14 +1168,12 @@
                                 <p class="text-sm
                                           font-black
                                           text-gray-500">
-                                    Hakuna matumizi
-                                    yaliyopatikana.
+                                    {% trans "No expenses were found." %}
                                 </p>
 
                                 <p class="text-[10px]
                                           text-gray-400 mt-1">
-                                    Sajili matumizi mapya
-                                    ili yaonekane hapa.
+                                    {% trans "Record a new expense to see it here." %}
                                 </p>
 
                             </div>
@@ -1750,8 +1747,7 @@
                 <p class="text-[10px]
                           text-gray-400 mt-1">
 
-                    Rekodi itaingia kwenye
-                    database moja kwa moja.
+                    {% trans "This record will be saved to the database automatically." %}
 
                 </p>
 
@@ -1894,7 +1890,7 @@
 
                 <p id="smartCategoryHint"
                    class="text-[10px] text-purple-500 mt-1 min-h-[15px]">
-                    Andika matumizi; Smart Category itapendekeza category kutokana na maelezo na historia.
+                    {% trans "Describe the expense; Smart Category will suggest a category based on the details and history." %}
                 </p>
 
             </div>
@@ -1916,7 +1912,7 @@
                               text-sm font-bold text-gray-600">
 
                 <p class="text-[10px] text-gray-400 mt-1">
-                    Hii inatumia account iliyopo na inaendelea kuhifadhiwa kwenye <code>created_by</code>.
+                    {% trans "This uses your current account and is saved under" %} <code>created_by</code>.
                 </p>
             </div>
 
@@ -1928,7 +1924,7 @@
                               font-black text-gray-700
                               uppercase mb-1">
 
-                    Reference / Receipt No.
+                    {% trans "Reference / receipt number" %}
 
                 </label>
 
@@ -2877,7 +2873,7 @@ window.TRADECORE_MATUMIZI_I18N = {
         select.value = option.value;
 
         if (badge) {
-            badge.textContent = confidence === "low" ? "Smart · Others" : "Smart";
+            badge.textContent = confidence === "low" ? "{% trans 'Smart · Other' %}" : "{% trans 'Smart' %}";
         }
     }
 
@@ -2915,7 +2911,7 @@ window.TRADECORE_MATUMIZI_I18N = {
             expenseCategoryWasManuallyChosen = true;
             if (manualWrap) manualWrap.classList.remove("hidden");
             if (badge) {
-                badge.textContent = "Manual";
+                badge.textContent = "{% trans 'Manual' %}";
                 badge.className = "text-[9px] font-black uppercase tracking-wide text-amber-700 bg-amber-50 border border-amber-100 px-2 py-1 rounded-full";
             }
             document.getElementById("manualCategoryInput")?.focus();
@@ -2925,7 +2921,7 @@ window.TRADECORE_MATUMIZI_I18N = {
         expenseCategoryWasManuallyChosen = Boolean(select.value);
         if (manualWrap) manualWrap.classList.add("hidden");
         if (badge) {
-            badge.textContent = expenseCategoryWasManuallyChosen ? "Manual" : "Smart";
+            badge.textContent = expenseCategoryWasManuallyChosen ? "{% trans 'Manual' %}" : "{% trans 'Smart' %}";
             badge.className = expenseCategoryWasManuallyChosen
                 ? "text-[9px] font-black uppercase tracking-wide text-gray-700 bg-gray-100 border border-gray-200 px-2 py-1 rounded-full"
                 : "text-[9px] font-black uppercase tracking-wide text-purple-700 bg-purple-50 border border-purple-100 px-2 py-1 rounded-full";
@@ -2964,7 +2960,7 @@ window.TRADECORE_MATUMIZI_I18N = {
 
         document.getElementById("manualCategoryWrap")?.classList.add("hidden");
         if (badge) {
-            badge.textContent = "Manual";
+            badge.textContent = "{% trans 'Manual' %}";
             badge.className = "text-[9px] font-black uppercase tracking-wide text-gray-700 bg-gray-100 border border-gray-200 px-2 py-1 rounded-full";
         }
         if (hint) hint.textContent = `${MATUMIZI_I18N.manualPrefix}${name}`;
@@ -3032,7 +3028,7 @@ window.TRADECORE_MATUMIZI_I18N = {
 
         if (message) {
             message.textContent = amountText
-                ? `Thibitisha malipo ya TZS ${amountText}. Rekodi hii itabadilika kutoka Pending kuwa Paid.`
+                ? `{% trans "Confirm payment of TZS" %} ${amountText}. {% trans "This record will change from Pending to Paid." %}`
                 : MATUMIZI_I18N.paymentConfirm;
         }
 

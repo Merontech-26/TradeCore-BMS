@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% load humanize i18n %}
+{% block content %}
+<style>
+  .proforma-page{max-width:980px;margin:0 auto;padding:20px 14px 40px;color:#1f2937}
+  .proforma-card{background:#fff;border:1px solid #e5e7eb;border-radius:24px;box-shadow:0 18px 55px rgba(15,23,42,.08);overflow:hidden}
+  .proforma-top{padding:28px 32px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;gap:24px;align-items:flex-start}
+  .proforma-brand{color:#4c1d95;font-size:12px;font-weight:900;letter-spacing:.18em}
+  .proforma-top h1{margin:8px 0 0;font-size:28px;line-height:1.1;font-weight:900;color:#111827}
+  .proforma-top p{margin:7px 0 0;font-size:12px;color:#64748b;line-height:1.5}
+  .proforma-number{padding:12px 15px;border:1px solid #ddd6fe;border-radius:16px;background:#faf5ff;text-align:right;white-space:nowrap}
+  .proforma-number span{display:block;font-size:9px;font-weight:900;letter-spacing:.12em;color:#7c3aed;text-transform:uppercase}
+  .proforma-number strong{display:block;margin-top:5px;font-size:14px;color:#3b0764}
+  .proforma-meta{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:20px 32px;background:#fafafa}
+  .proforma-meta span{display:block;font-size:9px;font-weight:800;color:#94a3b8;letter-spacing:.1em;text-transform:uppercase}
+  .proforma-meta strong{display:block;margin-top:5px;font-size:13px;color:#1f2937;overflow-wrap:anywhere}
+  .proforma-table-wrap{padding:20px 32px;overflow-x:auto}
+  .proforma-table{width:100%;border-collapse:collapse;min-width:520px}
+  .proforma-table th{padding:11px 10px;text-align:left;background:#f8fafc;color:#64748b;font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+  .proforma-table th:nth-child(2),.proforma-table td:nth-child(2){text-align:right;white-space:nowrap}
+  .proforma-table th:nth-child(3),.proforma-table td:nth-child(3){text-align:center;white-space:nowrap}
+  .proforma-table th:last-child,.proforma-table td:last-child{text-align:right;white-space:nowrap}
+  .proforma-table td{padding:13px 10px;border-bottom:1px solid #f1f5f9;font-size:12px;vertical-align:top}
+  .proforma-table td:first-child{font-weight:750}
+  .proforma-totals{width:min(100%,380px);margin:0 32px 22px auto;padding:0 0 0 16px}
+  .proforma-total-row{display:flex;justify-content:space-between;gap:14px;padding:7px 0;font-size:12px;color:#64748b}
+  .proforma-total-row strong{color:#1f2937}
+  .proforma-grand{margin-top:5px;padding-top:13px;border-top:1px solid #e5e7eb;font-size:16px;font-weight:900;color:#4c1d95}
+  .proforma-footer{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:14px 24px;background:#fcfbff;border-top:1px solid #f1edf5;color:#aaa4b0;text-align:center;font-size:9px;font-weight:500}
+  .proforma-footer strong{color:#9588a3;font-weight:700;letter-spacing:.04em}
+  .proforma-actions{max-width:980px;margin:14px auto 0;display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+  .proforma-actions select,.proforma-actions input,.proforma-actions button,.proforma-actions a{min-height:42px;border-radius:12px;font-size:11px;font-weight:850}
+  .proforma-actions select,.proforma-actions input{border:1px solid #dbe2ea;background:#fff;padding:0 11px;color:#334155}
+  .proforma-actions input{width:76px}
+  .proforma-actions button,.proforma-actions a{border:0;padding:0 15px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
+  .proforma-print{background:#4c1d95;color:#fff}.proforma-whatsapp{background:#059669;color:#fff}.proforma-convert{background:#334155;color:#fff}
+  @media(max-width:640px){.proforma-top{padding:22px 18px;display:block}.proforma-number{display:inline-block;margin-top:15px;text-align:left}.proforma-meta{padding:16px 18px}.proforma-table-wrap{padding:16px 12px}.proforma-totals{margin-right:18px}.proforma-footer{padding:14px 18px;align-items:center;gap:5px}}
+  @media print{body{background:#fff!important}.proforma-page{max-width:none;padding:0}.proforma-card{border:0;border-radius:0;box-shadow:none}.proforma-actions,.no-print{display:none!important}}
+</style>
+
+<main class="proforma-page">
+  <article class="proforma-card" id="proformaDocument">
+    <header class="proforma-top">
+      <div>
+        <div class="proforma-brand">{{ store_name|upper }}</div>
+        <h1>{% trans "PROFORMA / QUOTATION" %}</h1>
+        <p>{{ store_address }}{% if store_phone %}<br>{{ store_phone }}{% endif %}{% if store_email %}<br>{{ store_email }}{% endif %}{% if store_tin %}<br>{% trans "TIN:" %} {{ store_tin }}{% endif %}</p>
+      </div>
+      <div class="proforma-number"><span>{% trans "Proforma number" %}</span><strong>{{ proforma.number }}</strong></div>
+    </header>
+
+    <section class="proforma-meta">
+      <div><span>{% trans "Prepared for" %}</span><strong>{% if customer %}{{ customer.majina_kamili }}{% else %}{% trans "Walk-in customer" %}{% endif %}{% if customer and customer.namba_ya_simu %}<br>{{ customer.namba_ya_simu }}{% endif %}</strong></div>
+      <div><span>{% trans "Issued / valid until" %}</span><strong>{{ proforma.created_at|date:"d M Y" }}{% if proforma.valid_until %} · {{ proforma.valid_until|date:"d M Y" }}{% endif %}</strong></div>
+    </section>
+
+    <div class="proforma-table-wrap">
+      <table class="proforma-table">
+        <thead><tr><th>{% trans "Item description" %}</th><th>{% trans "Unit price" %}</th><th>{% trans "Quantity" %}</th><th>{% trans "Total" %}</th></tr></thead>
+        <tbody>
+          {% for line in lines %}
+          <tr><td>{{ line.product_name }}</td><td>{{ proforma.currency }} {{ line.unit_price|intcomma }}</td><td>{{ line.quantity|intcomma }}</td><td>{{ proforma.currency }} {{ line.display_total|intcomma }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <section class="proforma-totals">
+      <div class="proforma-total-row"><span>{% trans "Subtotal" %}</span><strong>{{ proforma.currency }} {{ proforma.subtotal|intcomma }}</strong></div>
+      {% if proforma.discount_amount %}<div class="proforma-total-row"><span>{% trans "Discount" %}{% if proforma.discount_type == 'PERCENT' %} ({{ proforma.discount_input|floatformat:2 }}%){% endif %}</span><strong>− {{ proforma.currency }} {{ proforma.discount_amount|intcomma }}</strong></div>{% endif %}
+      {% if proforma.markup_amount %}<div class="proforma-total-row"><span>{% trans "Markup" %}{% if proforma.markup_type == 'PERCENT' %} ({{ proforma.markup_input|floatformat:2 }}%){% endif %}</span><strong>+ {{ proforma.currency }} {{ proforma.markup_amount|intcomma }}</strong></div>{% endif %}
+      <div class="proforma-total-row proforma-grand"><span>{% trans "TOTAL" %}</span><strong>{{ proforma.currency }} {{ proforma.total|intcomma }}</strong></div>
+    </section>
+
+    <footer class="proforma-footer">
+      <strong>{% trans "Powered by Meron Tech" %}</strong>
+      <span>{% trans "© 2026 Meron Tech. All rights reserved." %}</span>
+    </footer>
+
+  </article>
+
+  <nav class="proforma-actions no-print" aria-label="{% trans 'Proforma actions' %}">
+    <label for="proformaPrintSize">{% trans "Print size" %}</label>
+    <select id="proformaPrintSize"><option value="a4">A4 · ISO 216</option><option value="a3">A3 · ISO 216</option><option value="a2">A2 · ISO 216</option><option value="a1">A1 · ISO 216</option><option value="a0">A0 · ISO 216</option></select>
+    <button type="button" class="proforma-print" data-pdf-url="{{ pdf_url|escape }}" onclick="printProformaDocument()">{% trans "Print / Save PDF" %}</button>
+    <button type="button" class="proforma-whatsapp" data-phone="{{ share_phone|escape }}" onclick="shareProformaWhatsApp(this)">WhatsApp</button>
+    {% if can_convert %}<a class="proforma-convert" href="{% url 'mauzo' %}?proforma={{ proforma.pk }}">{% trans "Convert to invoice" %}</a>{% endif %}
+  </nav>
+</main>
+
+{{ share_message|json_script:"proformaWhatsAppMessageData" }}
+
+<script>
+(function(){
+  const selector=document.getElementById('proformaPrintSize');
+  const printButton=document.querySelector('.proforma-print[data-pdf-url]');
+  window.printProformaDocument=function(){
+    if(!printButton?.dataset.pdfUrl){alert('{% trans "The proforma PDF is unavailable. Refresh the page and try again." %}');return;}
+    const chosen=selector?.value||'a4';
+    const url=new URL(printButton.dataset.pdfUrl,window.location.href);
+    url.searchParams.set('size',chosen);
+    url.searchParams.set('inline','1');
+    const popup=window.open(url.href,'_blank');
+    if(popup)popup.opener=null;
+    else window.location.assign(url.href);
+  };
+  window.shareProformaWhatsApp=function(button){
+    let phone=(button.dataset.phone||'').replace(/\D/g,'');
+    if(!phone)phone=prompt('{% trans "Enter the customer WhatsApp number (for example 0712345678):" %}')||'';
+    phone=phone.replace(/\D/g,'');
+    if(phone.startsWith('0'))phone='255'+phone.slice(1);else if(phone.startsWith('7'))phone='255'+phone;
+    if(!phone){alert('{% trans "WhatsApp number was not entered." %}');return;}
+    let message='';try{message=JSON.parse(document.getElementById('proformaWhatsAppMessageData')?.textContent||'""');}catch(_){}
+    const url='https://wa.me/'+phone+'?text='+encodeURIComponent(message);
+    if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||innerWidth<=768)location.href=url;
+    else{const popup=window.open(url,'_blank');if(popup)popup.opener=null;else location.href=url;}
+  };
+})();
+</script>
+{% endblock %}
