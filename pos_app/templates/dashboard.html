@@ -1177,7 +1177,7 @@ body:has(#tradecoreDashboardPage) #adminSalesChartWrap {
                         {% for order in dashboard_order_history|slice:":6" %}
                             <tr class="dashboard-history-row transition-colors border-b border-gray-50">
                                 <td class="py-3.5 font-black text-gray-800">{{ order.display_number }}</td>
-                                <td class="py-3.5 text-xs text-gray-600">{{ order.requested_by.get_full_name|default:order.requested_by.username|default:"—" }}</td>
+                                <td class="py-3.5 text-xs text-gray-600">{% if order.requested_by %}{{ order.requested_by.get_full_name|default:order.requested_by.username }}{% else %}—{% endif %}</td>
                                 <td class="py-4"><span class="px-2.5 py-1 rounded-lg {% if order.status == 'APPROVED' %}bg-emerald-50 text-emerald-700{% elif order.status == 'REJECTED' %}bg-rose-50 text-rose-700{% else %}bg-amber-50 text-amber-700{% endif %} text-[10px] font-black">{{ order.status }}</span></td>
                                 <td class="py-3.5 text-xs text-gray-600">{{ order.created_at|date:"d M Y, H:i" }}</td>
                                 <td class="py-3.5 text-right font-black text-gray-800">{{ order.total_amount|floatformat:0|intcomma }}</td>
@@ -2073,8 +2073,8 @@ const DASHBOARD_T = {
             {% for order in dashboard_order_history %}
             {
                 number: "{{ order.display_number|escapejs }}",
-                requester: "{{ order.requested_by.get_full_name|default:order.requested_by.username|default:'—'|escapejs }}",
-                reviewer: "{{ order.reviewed_by.get_full_name|default:order.reviewed_by.username|default:'—'|escapejs }}",
+                requester: "{% if order.requested_by %}{{ order.requested_by.get_full_name|default:order.requested_by.username|escapejs }}{% else %}—{% endif %}",
+                reviewer: "{% if order.reviewed_by %}{{ order.reviewed_by.get_full_name|default:order.reviewed_by.username|escapejs }}{% else %}—{% endif %}",
                 source: "{{ order.source_department|default:'Stoo'|escapejs }}",
                 status: "{{ order.status|default:'PENDING'|escapejs }}",
                 date: "{{ order.created_at|date:'d M Y, H:i'|escapejs }}",
