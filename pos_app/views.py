@@ -14,10 +14,12 @@ import uuid
 import base64
 import requests
 from io import BytesIO
+from zipfile import BadZipFile
 from django.core.files.base import ContentFile
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from django.views.decorators.csrf import csrf_exempt
+from django.views.csrf import csrf_failure as django_csrf_failure
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from datetime import datetime, timedelta
 from reportlab.lib.units import mm
@@ -29,6 +31,7 @@ from xml.etree import ElementTree
 from django.db.models.deletion import ProtectedError
 from django.utils.html import escape
 from openpyxl import load_workbook
+from openpyxl.utils.exceptions import InvalidFileException
 import qrcode
 from django.conf import settings
 from django.core import signing
@@ -107,6 +110,21 @@ from .tenant import reset_current_duka, set_current_duka_id
 
 
 logger = logging.getLogger(__name__)
+
+
+class ProductImportValidationError(Exception):
+    """A safe, expected reason to stop a workbook import before saving rows."""
+
+
+def tradecore_csrf_failure(request, reason=""):
+    """Give inventory imports a clear recovery path when their CSRF token expires."""
+    if request.path_info.rstrip("/") == "/stoo/import":
+        messages.error(
+            request,
+            _("Uingizaji umezuiwa kwa sababu uthibitisho wa usalama haujalingana. Sasisha ukurasa wa stoo na uchague faili tena; ikijirudia, wasiliana na msimamizi."),
+        )
+        return redirect("stoo_bidhaa")
+    return django_csrf_failure(request, reason)
 
 
 def _tradecore_app_url(path, *, query=None):
@@ -2087,10 +2105,13 @@ def import_products(request):
         messages.error(request, _("Chagua Excel file kwanza."))
         return redirect("stoo_bidhaa")
 
+    import_committed = False
+    created = 0
+    wb = None
     try:
         duka = get_store_profile(request, create=True)
         if not duka:
-            raise ValueError("Biashara haijapatikana.")
+            raise ProductImportValidationError("store_unavailable")
         # Use worksheet contents rather than ZIP bytes: Excel may rewrite workbook
         # metadata when the same sheet is saved again without changing its products.
         upload.seek(0)
@@ -2098,11 +2119,37 @@ def import_products(request):
         ws = wb.active
         rows = list(ws.iter_rows(values_only=True))
         if not rows:
-            raise ValueError("Excel haina data.")
+            raise ProductImportValidationError("empty_workbook")
         file_sha256 = _product_workbook_sha256(rows)
         queue = []
-        created = 0
         duplicate_upload = False
+
+        headers = [str(v or "").strip().lower() for v in rows[0]]
+        aliases = {
+            "name": ["name", "product_name", "product name", "jina_la_bidhaa", "jina la bidhaa", "jina", "product", "bidhaa", "item", "item name"],
+            "barcode": ["barcode", "factory barcode", "barcode ya kiwandani", "ean", "code"],
+            "category": ["kategoria", "category", "aina"],
+            "buying": ["bei_ya_kununulia", "buying price", "cost", "bei ya kununua", "bei"],
+            "selling": ["bei_ya_kuuzia", "selling price", "price", "bei ya kuuza", "retail"],
+            "qty": ["idadi", "qty", "quantity", "stock", "pcs", "mzigo", "kiasi"],
+            "notes": ["maelekezo_maalum", "maelezo", "description", "notes"],
+        }
+        idx = {k: next((headers.index(n) for n in names if n in headers), None) for k, names in aliases.items()}
+
+        # Retain the existing first-column fallback for older spreadsheets.
+        if idx["name"] is None:
+            idx["name"] = 0
+        if idx["qty"] is None:
+            idx["qty"] = 1
+
+        incoming_products = []
+        for row in rows[1:]:
+            get = lambda key: row[idx[key]] if idx.get(key) is not None and idx[key] < len(row) else None
+            name = str(get("name") or "").strip()
+            if name:
+                incoming_products.append((name, str(get("barcode") or "").strip()))
+        if not incoming_products:
+            raise ProductImportValidationError("no_product_names")
 
         # Save the fingerprint and imported rows in one transaction. The unique
         # constraint also prevents two concurrent requests importing the same file.
@@ -2122,31 +2169,6 @@ def import_products(request):
                     raise
 
             if not duplicate_upload:
-                headers = [str(v or "").strip().lower() for v in rows[0]]
-                aliases = {
-                    "name": ["jina_la_bidhaa", "jina", "product", "product name", "bidhaa", "item", "description", "jina la bidhaa"],
-                    "barcode": ["barcode", "factory barcode", "barcode ya kiwandani", "ean", "code"],
-                    "category": ["kategoria", "category", "aina"],
-                    "buying": ["bei_ya_kununulia", "buying price", "cost", "bei ya kununua", "bei"],
-                    "selling": ["bei_ya_kuuzia", "selling price", "price", "bei ya kuuza", "retail"],
-                    "qty": ["idadi", "qty", "quantity", "stock", "pcs", "mzigo", "kiasi"],
-                    "notes": ["maelekezo_maalum", "maelezo", "description", "notes"],
-                }
-                idx = {k: next((headers.index(n) for n in names if n in headers), None) for k, names in aliases.items()}
-
-                # Backward-compatible fallback: Column A is product name and Column B is quantity.
-                if idx["name"] is None:
-                    idx["name"] = 0
-                if idx["qty"] is None:
-                    idx["qty"] = 1
-
-                incoming_products = []
-                for row in rows[1:]:
-                    get = lambda key: row[idx[key]] if idx.get(key) is not None and idx[key] < len(row) else None
-                    name = str(get("name") or "").strip()
-                    if name:
-                        incoming_products.append((name, str(get("barcode") or "").strip()))
-
                 # This also protects imports made before file fingerprints were introduced.
                 if incoming_products and all(
                     Bidhaa.objects.filter(duka=duka, barcode=barcode).exists()
@@ -2248,16 +2270,54 @@ def import_products(request):
                 import_receipt.products_created = created
                 import_receipt.save(update_fields=["products_created"])
 
+        import_committed = True
         wb.close()
 
         if duplicate_upload:
             messages.error(request, _("Faili hili au bidhaa zake tayari zipo kwenye biashara hii. Hakuna bidhaa zilizoongezwa tena."))
         else:
-            _save_import_queue(request, queue)
-            messages.success(request, _('Excel imeingizwa: bidhaa %(created)s zimesajiliwa.') % {'created': str(created)})
-    except Exception as exc:
+            try:
+                _save_import_queue(request, queue)
+            except Exception:
+                logger.exception("Products were imported but the completion queue could not be saved")
+                messages.warning(
+                    request,
+                    _("Bidhaa %(created)s zimesajiliwa, lakini hatua ya mwisho haikukamilika. Sasisha ukurasa wa stoo; usiingize faili hili tena.") % {"created": str(created)},
+                )
+            else:
+                messages.success(request, _('Excel imeingizwa: bidhaa %(created)s zimesajiliwa.') % {'created': str(created)})
+    except InvalidFileException:
+        logger.info("Product import rejected: unsupported or invalid workbook (%s)", upload.name)
+        messages.error(request, _("Faili la Excel halijasomeka. Tumia faili halali la XLSX au XLSM, na uhakikishe halijaharibika."))
+    except BadZipFile:
+        logger.info("Product import rejected: workbook archive is damaged (%s)", upload.name)
+        messages.error(request, _("Faili la Excel halijasomeka. Tumia faili halali la XLSX au XLSM, na uhakikishe halijaharibika."))
+    except ProductImportValidationError as exc:
+        if str(exc) == "no_product_names":
+            messages.error(request, _("Hakuna majina ya bidhaa yaliyopatikana. Hakikisha kuna safu ya Name au Product Name yenye bidhaa."))
+        elif str(exc) == "empty_workbook":
+            messages.error(request, _("Faili la Excel halina bidhaa za kuingiza."))
+        else:
+            logger.exception("Product import stopped before saving products")
+            messages.error(request, _("Uingizaji haujakamilika kwa sababu biashara haikupatikana. Sasisha ukurasa na ujaribu tena."))
+    except Exception:
         logger.exception("Product import failed")
-        messages.error(request, _('Import imeshindikana: %(exc)s') % {'exc': str(exc)})
+        if import_committed:
+            messages.warning(
+                request,
+                _("Bidhaa %(created)s tayari zimesajiliwa. Hatua ya mwisho ya uingizaji imekwama; sasisha stoo na usitume faili hili tena.") % {"created": str(created)},
+            )
+        else:
+            messages.error(
+                request,
+                _("Uingizaji umeshindikana kabla ya bidhaa kuhifadhiwa. Hakikisha faili ni XLSX/XLSM na safu zake zina majina yanayotambulika; ikiwa kosa litaendelea, tuma muda wa kosa kwa msimamizi."),
+            )
+    finally:
+        if wb is not None:
+            try:
+                wb.close()
+            except Exception:
+                logger.exception("Could not close the product import workbook")
     return redirect("stoo_bidhaa")
 
 

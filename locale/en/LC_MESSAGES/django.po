@@ -12812,3 +12812,27 @@ msgstr "This barcode is already registered to {product}."
 
 msgid "{count} products · {units} units"
 msgstr "{count} products · {units} units"
+
+msgid "Uingizaji umezuiwa kwa sababu uthibitisho wa usalama haujalingana. Sasisha ukurasa wa stoo na uchague faili tena; ikijirudia, wasiliana na msimamizi."
+msgstr "The import was blocked because its security check could not be verified. Refresh Stock and select the file again; contact an administrator if it repeats."
+
+msgid "Bidhaa %(created)s zimesajiliwa, lakini hatua ya mwisho haikukamilika. Sasisha ukurasa wa stoo; usiingize faili hili tena."
+msgstr "%(created)s products were saved, but the final import step did not finish. Refresh Stock; do not import this file again."
+
+msgid "Faili la Excel halijasomeka. Tumia faili halali la XLSX au XLSM, na uhakikishe halijaharibika."
+msgstr "The Excel file could not be read. Use a valid XLSX or XLSM file and make sure it is not damaged."
+
+msgid "Hakuna majina ya bidhaa yaliyopatikana. Hakikisha kuna safu ya Name au Product Name yenye bidhaa."
+msgstr "No product names were found. Make sure the Name or Product Name column contains products."
+
+msgid "Faili la Excel halina bidhaa za kuingiza."
+msgstr "The Excel file contains no products to import."
+
+msgid "Uingizaji haujakamilika kwa sababu biashara haikupatikana. Sasisha ukurasa na ujaribu tena."
+msgstr "The import could not finish because the business could not be found. Refresh the page and try again."
+
+msgid "Bidhaa %(created)s tayari zimesajiliwa. Hatua ya mwisho ya uingizaji imekwama; sasisha stoo na usitume faili hili tena."
+msgstr "%(created)s products have already been saved. The final import step could not finish; refresh Stock and do not submit this file again."
+
+msgid "Uingizaji umeshindikana kabla ya bidhaa kuhifadhiwa. Hakikisha faili ni XLSX/XLSM na safu zake zina majina yanayotambulika; ikiwa kosa litaendelea, tuma muda wa kosa kwa msimamizi."
+msgstr "The import stopped before products were saved. Check that the file is XLSX/XLSM and its columns have recognized names. If the error continues, send the time of the error to an administrator."

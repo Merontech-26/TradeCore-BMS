@@ -156,6 +156,7 @@ CSRF_TRUSTED_ORIGINS = _validate_origins(
         ],
     ),
 )
+CSRF_FAILURE_VIEW = "pos_app.views.tradecore_csrf_failure"
 
 
 # -----------------------------------------------------------------------------
