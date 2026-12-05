@@ -1119,7 +1119,7 @@ body:has(#posContainer) #paymentDock {
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 relative z-10 lg:min-h-0 lg:overflow-hidden" id="posContainer">
     
     <div class="lg:col-span-8 flex flex-col gap-2 lg:h-full lg:min-h-0" id="productsSection">
-        <div id="posToolbar" class="pos-toolbar flex items-center gap-2 overflow-x-auto custom-scrollbar">
+        <div id="posToolbar" class="pos-toolbar flex items-center gap-2 overflow-x-auto custom-scrollbar" tabindex="0" role="region" aria-label="POS actions">
             <div class="pos-tool-time bg-purple-50 text-purple-900 px-3 py-1.5 rounded-xl font-bold text-xs border border-purple-100 flex items-center gap-1.5 whitespace-nowrap shadow-sm">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                 <span id="liveTime">00:00:00</span>
@@ -1216,8 +1216,8 @@ body:has(#posContainer) #paymentDock {
     {% for bidhaa in bidhaa_zilizokwisha %}
         <div data-category="{{ bidhaa.kategoria.jina|default:'' }}"
              data-id="{{ bidhaa.id }}" data-name="{{ bidhaa.jina_la_bidhaa }}" data-price="{{ bidhaa.bei_ya_kuuzia }}" data-stock="{{ bidhaa.pos_stock|default:0 }}" data-barcode="{{ bidhaa.barcode|default:'' }}"
-             role="button" tabindex="0" onclick="addFromCard(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();addFromCard(this)}"
-             class="product-card sold-out-product bg-gray-50 opacity-60 hover:opacity-100 rounded-xl p-2.5 border border-gray-200 cursor-pointer flex flex-col justify-between relative grayscale transition-all">
+             aria-disabled="true"
+             class="product-card sold-out-product pointer-events-none bg-gray-50 opacity-60 rounded-xl p-2.5 border border-gray-200 cursor-not-allowed flex flex-col justify-between relative grayscale transition-all">
             <div class="absolute top-1 right-1 bg-rose-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded-md z-10">{% trans "IMEKWISHA" %}</div>
             <div class="relative">
                 <div class="pos-product-media h-14 bg-gray-100 rounded-lg mb-1.5 overflow-hidden flex items-center justify-center">
@@ -2751,6 +2751,10 @@ function calculateTotal() {
 // =========================================================
 
 function addFromCard(element) {
+
+    if (!element || element.classList?.contains('sold-out-product')) {
+        return false;
+    }
 
     const id =
         element.getAttribute('data-id');

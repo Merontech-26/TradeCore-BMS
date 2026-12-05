@@ -3691,3 +3691,33 @@ body:has(#tradecoreMobileHeader) *::-webkit-scrollbar {
     text-align: center !important;
   }
 }
+
+/* PWA POS action row: keep every action reachable on narrow screens. */
+@media (max-width: 767px) {
+    body:has(#posContainer) #posContainer,
+    body:has(#posContainer) #productsSection {
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+
+    body:has(#posContainer) #posToolbar {
+        display: flex !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        flex-wrap: nowrap !important;
+        justify-content: flex-start !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x;
+        scrollbar-width: thin;
+        scrollbar-color: #cbd5e1 transparent;
+        padding-bottom: 5px;
+    }
+
+    body:has(#posContainer) #posToolbar > * {
+        flex: 0 0 auto !important;
+    }
+}
