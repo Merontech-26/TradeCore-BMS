@@ -105,7 +105,7 @@
                         if (currentScreen) currentScreen.setAttribute('aria-hidden', 'true');
                     };
                     var finishAfterMinimum = function () {
-                        window.setTimeout(finish, Math.max(0, 1100 - (Date.now() - startedAt)));
+                        window.setTimeout(finish, Math.max(0, 2200 - (Date.now() - startedAt)));
                     };
 
                     if (screen) screen.setAttribute('aria-hidden', 'false');
@@ -3384,7 +3384,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
   if(unlockSplash){
    unlockSplash.hidden=false;unlockSplash.setAttribute('aria-hidden','false');unlockSplash.classList.add('is-active');
    overlay.classList.remove('is-closing');overlay.classList.add('is-active');overlay.setAttribute('aria-hidden','false');window.tradeCorePauseLockWallpaper?.();
-   unlockSplashTimer=window.setTimeout(()=>{hideUnlockSplash();if(locked){unlockSplashTimer=0;return}overlay.classList.remove('is-active');overlay.classList.add('is-closing');unlockSplashTimer=window.setTimeout(()=>{if(locked){overlay.classList.remove('is-closing');unlockSplashTimer=0;return}overlay.classList.remove('is-closing');overlay.setAttribute('aria-hidden','true');setPageLocked(false);lastActivity=Date.now();schedule();unlockSplashTimer=0},360)},1100);
+   unlockSplashTimer=window.setTimeout(()=>{hideUnlockSplash();if(locked){unlockSplashTimer=0;return}overlay.classList.remove('is-active');overlay.classList.add('is-closing');unlockSplashTimer=window.setTimeout(()=>{if(locked){overlay.classList.remove('is-closing');unlockSplashTimer=0;return}overlay.classList.remove('is-closing');overlay.setAttribute('aria-hidden','true');setPageLocked(false);lastActivity=Date.now();schedule();unlockSplashTimer=0},360)},2200);
    return;
   }
   overlay.classList.remove('is-active');overlay.classList.add('is-closing');setTimeout(()=>{if(locked)return;overlay.classList.remove('is-closing');overlay.setAttribute('aria-hidden','true');setPageLocked(false);window.tradeCorePauseLockWallpaper?.();lastActivity=Date.now();schedule()},360);

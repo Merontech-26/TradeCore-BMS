@@ -9498,6 +9498,28 @@ def register_view(request):
     if request.user.is_authenticated:
         return redirect_by_role(request.user)
 
+    def registration_context(step=1):
+        # Preserve only non-secret form values after a validation error.
+        # Passwords and uploaded files must be entered/selected again.
+        value_names = (
+            "full_name", "phone", "email", "username", "business_name",
+            "business_type", "location", "business_address", "business_phone",
+            "business_email", "tin", "tagline", "terminal_name",
+            "receipt_footer", "currency",
+        )
+        values = {
+            name: (request.POST.get(name) or "")
+            for name in value_names
+        } if request.method == "POST" else {}
+        values["agree"] = request.method == "POST" and request.POST.get("agree") == "on"
+        return {
+            "business_type_choices": BUSINESS_TYPE_CHOICES,
+            "registration_values": values,
+            "registration_step": step,
+            "registration_submitted": request.method == "POST",
+            "show_auth_launch": request.method != "POST",
+        }
+
     if request.method != "POST":
         # REGISTRATION UI SURGERY: discard stale flash messages left by
         # another page/session action (e.g. product delete/status notices).
@@ -9507,9 +9529,7 @@ def register_view(request):
         return render(
             request,
             "registration.html",
-            {
-                "business_type_choices": BUSINESS_TYPE_CHOICES,
-            },
+            registration_context(),
         )
 
     # ---------------------------------------------------------
@@ -9550,56 +9570,62 @@ def register_view(request):
     # SERVER-SIDE VALIDATION
     # ---------------------------------------------------------
     errors = []
+    registration_step = 3
+
+    def add_registration_error(message, step):
+        nonlocal registration_step
+        errors.append(message)
+        registration_step = min(registration_step, step)
 
     if not full_name:
-        errors.append("Jaza jina lako kamili.")
+        add_registration_error(_("Jaza jina lako kamili."), 1)
 
     # Personal phone is collected by the current UI. The current Profile
     # model has no dedicated phone column, so we validate it here but do not
     # silently write it into an unrelated field.
     phone_digits = re.sub(r"\D+", "", phone)
     if not phone or len(phone_digits) < 7:
-        errors.append("Weka namba sahihi ya simu.")
+        add_registration_error(_("Weka namba sahihi ya simu."), 1)
 
     if not email:
-        errors.append("Email ni lazima kwa login ya account.")
+        add_registration_error(_("Email ni lazima kwa login ya account."), 1)
     elif not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-        errors.append("Weka email sahihi.")
+        add_registration_error(_("Weka email sahihi."), 1)
 
     if not username:
-        errors.append("Weka username ya account.")
+        add_registration_error(_("Weka username ya account."), 1)
     elif not re.fullmatch(r"[a-z0-9_.-]{3,30}", username):
-        errors.append("Username itumie herufi ndogo, namba, underscore, dot au dash (3–30 characters).")
+        add_registration_error(_("Username itumie herufi ndogo, namba, underscore, dot au dash (3–30 characters)."), 1)
 
     if len(password) < 8:
-        errors.append("Nenosiri liwe angalau characters 8.")
+        add_registration_error(_("Nenosiri liwe angalau characters 8."), 1)
     if password != confirm_password:
-        errors.append("Nenosiri na confirmation hazilingani.")
+        add_registration_error(_("Nenosiri na confirmation hazilingani."), 1)
 
     if not business_name:
-        errors.append("Weka jina la biashara.")
+        add_registration_error(_("Weka jina la biashara."), 2)
     if business_type not in dict(BUSINESS_TYPE_CHOICES):
-        errors.append("Aina ya biashara haijatambuliwa.")
+        add_registration_error(_("Aina ya biashara haijatambuliwa."), 2)
     if not location:
-        errors.append("Weka location / eneo la biashara.")
+        add_registration_error(_("Weka location / eneo la biashara."), 2)
 
     business_phone_digits = re.sub(r"\D+", "", business_phone)
     if not business_phone or len(business_phone_digits) < 7:
-        errors.append("Weka namba sahihi ya simu ya biashara.")
+        add_registration_error(_("Weka namba sahihi ya simu ya biashara."), 2)
 
     if business_email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", business_email):
-        errors.append("Email ya biashara si sahihi.")
+        add_registration_error(_("Email ya biashara si sahihi."), 2)
 
     if not agreed:
-        errors.append("Kubali masharti ya demo kabla ya kutengeneza account.")
+        add_registration_error(_("Kubali masharti ya demo kabla ya kutengeneza account."), 3)
 
     if logo:
         # Small guard for the public registration endpoint.
         if getattr(logo, "size", 0) > 5 * 1024 * 1024:
-            errors.append("Logo isiwe kubwa kuliko 5MB.")
+            add_registration_error(_("Logo isiwe kubwa kuliko 5MB."), 3)
         content_type = (getattr(logo, "content_type", "") or "").lower()
         if content_type and content_type not in {"image/png", "image/jpeg", "image/webp"}:
-            errors.append("Logo itumie PNG, JPG au WEBP.")
+            add_registration_error(_("Logo itumie PNG, JPG au WEBP."), 3)
 
     if errors:
         for error in errors:
@@ -9607,9 +9633,7 @@ def register_view(request):
         return render(
             request,
             "registration.html",
-            {
-                "business_type_choices": BUSINESS_TYPE_CHOICES,
-            },
+            registration_context(registration_step),
         )
 
     # ---------------------------------------------------------
@@ -9620,7 +9644,7 @@ def register_view(request):
         return render(
             request,
             "registration.html",
-            {"business_type_choices": BUSINESS_TYPE_CHOICES},
+            registration_context(1),
         )
 
     if User.objects.filter(email__iexact=email).exists():
@@ -9628,7 +9652,7 @@ def register_view(request):
         return render(
             request,
             "registration.html",
-            {"business_type_choices": BUSINESS_TYPE_CHOICES},
+            registration_context(1),
         )
 
     if business_email and User.objects.filter(email__iexact=business_email).exists() and business_email != email:
@@ -9753,7 +9777,7 @@ def register_view(request):
         return render(
             request,
             "registration.html",
-            {"business_type_choices": BUSINESS_TYPE_CHOICES},
+            registration_context(3),
         )
 
 
@@ -9946,10 +9970,7 @@ def login_view(request):
             },
         )
 
-    return render(
-        request,
-        "login.html",
-    )
+    return render(request, "login.html", {"show_auth_launch": True})
 
 
 @login_required(login_url="login")

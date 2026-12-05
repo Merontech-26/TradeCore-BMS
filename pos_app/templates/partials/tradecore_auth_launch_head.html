@@ -1,0 +1,114 @@
+<style id="tradecore-auth-launch-styles">
+    #tradecoreAuthLaunchScreen {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        display: none;
+        place-items: center;
+        overflow: hidden;
+        padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+        box-sizing: border-box;
+        background: #fff;
+        color: #211b2b;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity .38s ease, visibility .38s ease;
+    }
+    html.tradecore-auth-launching #tradecoreAuthLaunchScreen {
+        display: grid;
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+    html.tradecore-auth-launch-exiting #tradecoreAuthLaunchScreen {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+    }
+    html.tradecore-auth-launching,
+    html.tradecore-auth-launching body { overflow: hidden !important; }
+    #tradecoreAuthLaunchScreen .tradecore-auth-launch-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        animation: tradecoreAuthRise .62s cubic-bezier(.22,1,.36,1) both;
+    }
+    #tradecoreAuthLaunchScreen .tradecore-auth-launch-icon {
+        display: block;
+        width: min(36vw, 144px);
+        height: min(36vw, 144px);
+        object-fit: contain;
+        border: 0;
+        border-radius: 26px;
+        background: #fff;
+        filter: drop-shadow(0 10px 20px rgba(45,24,68,.14));
+        animation: tradecoreAuthLogo 1.6s ease-in-out infinite;
+    }
+    #tradecoreAuthLaunchScreen .tradecore-auth-launch-wordmark {
+        margin-top: 15px;
+        color: #211b2b;
+        font: 750 25px/1.1 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+        letter-spacing: -.045em;
+    }
+    #tradecoreAuthLaunchScreen .tradecore-auth-launch-indicator {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 24px;
+    }
+    #tradecoreAuthLaunchScreen .tradecore-auth-launch-indicator span {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: rgba(91,33,182,.25);
+        animation: tradecoreAuthDot 1.05s ease-in-out infinite;
+    }
+    #tradecoreAuthLaunchScreen .tradecore-auth-launch-indicator span:nth-child(2) { animation-delay: .14s; }
+    #tradecoreAuthLaunchScreen .tradecore-auth-launch-indicator span:nth-child(3) { animation-delay: .28s; }
+    @keyframes tradecoreAuthRise { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes tradecoreAuthLogo { 0%,100% { transform: translateY(0) scale(.98); } 50% { transform: translateY(-7px) scale(1.025); } }
+    @keyframes tradecoreAuthDot { 0%,60%,100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
+    @media (prefers-reduced-motion: reduce) {
+        #tradecoreAuthLaunchScreen { transition: none; }
+        #tradecoreAuthLaunchScreen .tradecore-auth-launch-content,
+        #tradecoreAuthLaunchScreen .tradecore-auth-launch-icon,
+        #tradecoreAuthLaunchScreen .tradecore-auth-launch-indicator span { animation: none !important; }
+    }
+</style>
+<script id="tradecore-auth-launch-bootstrap">
+(function () {
+    var root = document.documentElement;
+    var startedAt = Date.now();
+    var finished = false;
+    root.classList.add('tradecore-auth-launching');
+    try {
+        sessionStorage.setItem('tradecore-launch-window-active', '1');
+        sessionStorage.removeItem('tradecore-launch-hidden-at');
+    } catch (storageError) {}
+
+    function finish() {
+        if (finished) return;
+        finished = true;
+        var screen = document.getElementById('tradecoreAuthLaunchScreen');
+        if (!screen) {
+            root.classList.remove('tradecore-auth-launching');
+            return;
+        }
+        root.classList.add('tradecore-auth-launch-exiting');
+        window.setTimeout(function () {
+            root.classList.remove('tradecore-auth-launching', 'tradecore-auth-launch-exiting');
+            screen.setAttribute('aria-hidden', 'true');
+        }, 400);
+    }
+
+    function finishAfterMinimum() {
+        window.setTimeout(finish, Math.max(0, 2200 - (Date.now() - startedAt)));
+    }
+
+    if (document.readyState === 'complete') finishAfterMinimum();
+    else window.addEventListener('load', finishAfterMinimum, { once: true });
+    window.setTimeout(finish, 10000);
+})();
+</script>

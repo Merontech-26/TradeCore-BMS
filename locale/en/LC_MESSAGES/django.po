@@ -8547,7 +8547,7 @@ msgstr "TradeCore 30-Day Demo"
 
 #: pos_app/templates/registration.html:1422
 msgid "Simamia"
-msgstr "Simamia"
+msgstr "Manage"
 
 #: pos_app/templates/registration.html:1422
 msgid "biashara yako."
@@ -12138,6 +12138,30 @@ msgstr "Use a PNG, JPG, or WEBP logo."
 #: pos_app/views.py:9799
 msgid "Faili ya logo haionekani kuwa picha sahihi."
 msgstr "The logo file does not appear to be a valid image."
+
+#: pos_app/views.py:9535
+msgid "Weka namba sahihi ya simu."
+msgstr "Enter a valid phone number."
+
+#: pos_app/views.py:9538
+msgid "Email ni lazima kwa login ya account."
+msgstr "An email address is required for your account."
+
+#: pos_app/views.py:9540
+msgid "Weka email sahihi."
+msgstr "Enter a valid email address."
+
+#: pos_app/views.py:9545
+msgid "Username itumie herufi ndogo, namba, underscore, dot au dash (3–30 characters)."
+msgstr "Use 3–30 lowercase letters, numbers, underscores, periods, or hyphens."
+
+#: pos_app/views.py:9554
+msgid "Aina ya biashara haijatambuliwa."
+msgstr "The selected business type is not recognized."
+
+#: pos_app/views.py:9573
+msgid "Logo isiwe kubwa kuliko 5MB."
+msgstr "The logo must be no larger than 5 MB."
 
 #: pos_app/views.py:9853
 msgid "Chagua muda wa kufunga kati ya dakika 5, 10, 15, 30 au 60."
