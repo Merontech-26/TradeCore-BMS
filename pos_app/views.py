@@ -470,6 +470,28 @@ def _is_valid_ean13(value):
     return check == digits[12]
 
 
+# The POS-5820 class of 58 mm thermal printers uses an 8-dot/mm print grid.
+# Three dots per narrow bar prevent the near-2-dot lines from being lost when
+# a print app resizes a 300-DPI bitmap to the printer's native resolution.
+THERMAL_DPI = 203.2
+THERMAL_DOTS_PER_MM = 8
+BARCODE_X_DIMENSION_MM = 3 / THERMAL_DOTS_PER_MM
+BARCODE_MIN_X_DIMENSION_MM = 0.264
+
+
+def _barcode_scale_is_readable(scale, barcode_value):
+    if _is_valid_ean13(barcode_value):
+        return BARCODE_X_DIMENSION_MM * scale >= BARCODE_MIN_X_DIMENSION_MM
+    return scale >= 0.5
+
+
+def _barcode_size_error():
+    return ValueError(
+        "Barcode imebanwa kwenye sticker hii. Tumia label pana au ndefu zaidi; "
+        "chapisha kwa 100% / Actual size bila Fit to page."
+    )
+
+
 def _barcode_svg(value, max_width_mm=46, height_mm=15):
     """Return a real, proportion-preserving SVG barcode."""
     value = str(value or '').strip()
@@ -483,7 +505,7 @@ def _barcode_svg(value, max_width_mm=46, height_mm=15):
             'EAN13',
             value=value,
             barHeight=target_h,
-            barWidth=0.31 * mm,
+            barWidth=BARCODE_X_DIMENSION_MM * mm,
             humanReadable=False,
         )
     else:
@@ -495,15 +517,15 @@ def _barcode_svg(value, max_width_mm=46, height_mm=15):
             'Code128',
             value=value,
             barHeight=target_h,
-            barWidth=0.33 * mm,
+            barWidth=BARCODE_X_DIMENSION_MM * mm,
             humanReadable=False,
         )
         width_mm = float(probe.width) / mm
         if width_mm > max_width_mm:
-            adaptive_bar_width = (0.33 * mm) * (45.5 / width_mm)
-            adaptive_bar_width = max(0.20 * mm, adaptive_bar_width)
+            adaptive_bar_width = (BARCODE_X_DIMENSION_MM * mm) * (45.5 / width_mm)
+            adaptive_bar_width = max(BARCODE_MIN_X_DIMENSION_MM * mm, adaptive_bar_width)
         else:
-            adaptive_bar_width = 0.33 * mm
+            adaptive_bar_width = BARCODE_X_DIMENSION_MM * mm
         drawing = createBarcodeDrawing(
             'Code128',
             value=value,
@@ -1769,8 +1791,8 @@ def _barcode_label_svg(barcode_svg, product_name, barcode_value, width_mm, heigh
     scaled_width = source_width * source_scale
     scaled_height = source_height * source_scale
     scale = min((width_px - 18) / scaled_width, (height_px - 42) / scaled_height, 1)
-    if scale < 0.5:
-        raise ValueError("Sticker ni ndogo mno kwa barcode hii kusomeka vizuri.")
+    if scale < 0.5 or not _barcode_scale_is_readable(scale, barcode_value):
+        raise _barcode_size_error()
     name = escape(str(product_name or ""))
     barcode = re.sub(r"^<\?xml[^>]*>\s*", "", barcode_svg, flags=re.I)
     return (
@@ -1787,9 +1809,9 @@ def _barcode_label_svg(barcode_svg, product_name, barcode_value, width_mm, heigh
 
 
 def _barcode_label_png(barcode_svg, product_name, barcode_value, width_mm, height_mm):
-    """Render one legible, machine-readable label at 300 DPI."""
-    dpi = 300
-    px_per_mm = dpi / 25.4
+    """Render one label on an 8-dot/mm thermal printer grid."""
+    dpi = THERMAL_DPI
+    px_per_mm = THERMAL_DOTS_PER_MM
     width_px = max(1, round(width_mm * px_per_mm))
     height_px = max(1, round(height_mm * px_per_mm))
     image = Image.new("RGB", (width_px, height_px), "white")
@@ -1864,18 +1886,20 @@ def _barcode_label_png(barcode_svg, product_name, barcode_value, width_mm, heigh
     bars_bottom = code_top - round(0.8 * px_per_mm)
     available_width = width_px - round(5 * px_per_mm)
     available_height = max(1, bars_bottom - bars_top)
-    # The SVG coordinates are ReportLab points. Convert points to 300-DPI pixels
-    # before fitting; treating points as pixels made the old PNG barcode tiny.
+    # ReportLab SVG coordinates are points. Convert them to the printer's native
+    # pixels per point before fitting so each module lands on the 8-dot/mm grid.
     pixels_per_point = dpi / 72
     scale = min(
         available_width / (source_width * pixels_per_point),
         available_height / (source_height * pixels_per_point),
         1,
     )
-    if scale < 0.5:
-        raise ValueError("Sticker ni ndogo mno kwa barcode hii kusomeka vizuri.")
+    if scale < 0.5 or not _barcode_scale_is_readable(scale, barcode_value):
+        raise _barcode_size_error()
     unit_scale = pixels_per_point * scale
-    x_offset = (width_px - source_width * unit_scale) / 2
+    # Snap the left origin to an integer printer dot. Centering at a half-dot
+    # makes Python's tie rounding alternate 2/4-dot bars for a true 3-dot module.
+    x_offset = round((width_px - source_width * unit_scale) / 2)
     y_offset = bars_top
     # Only draw visible barcode geometry. The SVG clipPath also has a large
     # rectangle that must never be treated as a black bar.
@@ -1896,10 +1920,12 @@ def _barcode_label_png(barcode_svg, product_name, barcode_value, width_mm, heigh
             continue
         if bar_width <= 0 or bar_height <= 0:
             continue
-        left = math.floor(x_offset + x * unit_scale)
-        top = math.floor(y_offset + (source_height - y - bar_height) * unit_scale)
-        right = max(left, math.ceil(x_offset + (x + bar_width) * unit_scale) - 1)
-        bottom = max(top, math.ceil(y_offset + (source_height - y) * unit_scale) - 1)
+        # Round both edges to the device's dot grid. The narrow EAN-13 module
+        # is exactly 3 printer dots at 203.2 DPI, with no antialiasing pass.
+        left = round(x_offset + x * unit_scale)
+        top = round(y_offset + (source_height - y - bar_height) * unit_scale)
+        right = max(left, round(x_offset + (x + bar_width) * unit_scale) - 1)
+        bottom = max(top, round(y_offset + (source_height - y) * unit_scale) - 1)
         draw.rectangle((left, top, right, bottom), fill="black")
 
     output = BytesIO()
@@ -1912,7 +1938,10 @@ def _barcode_label_jpg(barcode_svg, product_name, barcode_value, width_mm, heigh
     png_bytes = _barcode_label_png(barcode_svg, product_name, barcode_value, width_mm, height_mm)
     with Image.open(BytesIO(png_bytes)) as source:
         output = BytesIO()
-        source.convert("RGB").save(output, format="JPEG", quality=95, subsampling=0, dpi=(300, 300), optimize=True)
+        source.convert("RGB").save(
+            output, format="JPEG", quality=95, subsampling=0,
+            dpi=(THERMAL_DPI, THERMAL_DPI), optimize=True,
+        )
         return output.getvalue()
 
 @login_required(login_url="login")
@@ -1931,7 +1960,7 @@ def print_product_barcode(request, product_id):
         barcode_svg = _barcode_svg(
             barcode_value,
             max_width_mm=72,
-            height_mm=16,
+            height_mm=18.5,
         )
     except Exception:
         logger.exception(
@@ -1961,22 +1990,19 @@ def print_product_barcode(request, product_id):
             response["X-Content-Type-Options"] = "nosniff"
             return response
 
-        if export_format == "png":
+        if export_format in {"png", "jpg"}:
             try:
-                label = (
-                    _barcode_label_png(barcode_svg, bidhaa.jina_la_bidhaa, barcode_value, width, height)
-                    if export_format == "png"
-                    else _barcode_label_jpg(barcode_svg, bidhaa.jina_la_bidhaa, barcode_value, width, height)
-                )
+                is_png = export_format == "png"
+                renderer = _barcode_label_png if is_png else _barcode_label_jpg
+                label = renderer(barcode_svg, bidhaa.jina_la_bidhaa, barcode_value, width, height)
             except (ValueError, ElementTree.ParseError) as error:
                 return HttpResponse(str(error), status=400)
-            is_png = export_format == "png"
             extension = "png" if is_png else "jpg"
             response = HttpResponse(label, content_type="image/png" if is_png else "image/jpeg")
             response["Content-Disposition"] = 'attachment; filename="tradecore-label-%s.%s"' % (product_id, extension)
             response["Cache-Control"] = "private, no-store, max-age=0"
             response["X-Content-Type-Options"] = "nosniff"
-            response["X-Image-DPI"] = "300"
+            response["X-Image-DPI"] = str(THERMAL_DPI)
             return response
 
     # One physical sticker per PDF; copies are selected in the Print Label app.
@@ -1994,17 +2020,19 @@ def print_product_barcode(request, product_id):
             kind = "EAN13" if _is_valid_ean13(barcode_value) else "Code128"
             if kind == "Code128" and any(ord(c) < 32 or ord(c) > 127 for c in barcode_value):
                 raise ValueError("Unsupported barcode characters")
-            drawing = createBarcodeDrawing(kind, value=barcode_value, barHeight=12 * mm,
-                                           barWidth=(0.31 if kind == "EAN13" else 0.33) * mm,
+            drawing = createBarcodeDrawing(kind, value=barcode_value, barHeight=18.5 * mm,
+                                           barWidth=BARCODE_X_DIMENSION_MM * mm,
                                            humanReadable=False)
             scale = min(1.0, available / drawing.width, (height * mm - 11 * mm) / drawing.height)
-            if scale < 0.50:
-                return HttpResponse(_("Sticker ni ndogo mno kwa barcode hii kusomeka vizuri."), status=400)
+            if scale < 0.50 or not _barcode_scale_is_readable(scale, barcode_value):
+                return HttpResponse(str(_barcode_size_error()), status=400)
             pdf.saveState()
             pdf.translate((width * mm - drawing.width * scale) / 2, 2.5 * mm)
             pdf.scale(scale, scale)
             drawing.drawOn(pdf, 0, 0)
             pdf.restoreState()
+        except ValueError as error:
+            return HttpResponse(str(error), status=400)
         except Exception:
             logger.exception("PDF barcode drawing failed for product %s", product_id)
             return HttpResponse(_("Barcode PDF imeshindikana kutengenezwa."), status=400)
@@ -2062,9 +2090,9 @@ button{border:0;border-radius:12px;padding:10px 15px;font-weight:800;cursor:poin
 .paper{position:relative;background:#fff;box-shadow:0 18px 50px rgba(15,23,42,.22);overflow:hidden}
 .preview-label{position:absolute;left:7px;top:7px;z-index:5;padding:4px 8px;border-radius:999px;background:rgba(17,24,39,.86);color:#fff;font-size:8px;font-weight:900}
 .label-stack{width:100%;display:flex;flex-direction:column;align-items:center}.print-page{width:100%;display:flex;justify-content:center;align-items:flex-start;flex:0 0 auto}.screen-gap{flex:0 0 auto}
-.label{flex:0 0 auto;background:#fff;border:.25mm solid #111827;padding:2.7mm;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.label{flex:0 0 auto;background:#fff;border:.25mm solid #111827;padding:2mm;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
 .product-name{font-size:9pt;font-weight:900;line-height:1.06;text-align:center;word-break:break-word;min-height:6mm;display:flex;align-items:center;justify-content:center}
-.barcode-wrap{width:100%;display:flex;justify-content:center;align-items:center;min-height:10mm;overflow:hidden}.barcode-wrap svg{display:block;width:auto!important;height:auto!important;max-width:100%;max-height:14mm;shape-rendering:crispEdges}
+.barcode-wrap{width:100%;display:flex;justify-content:center;align-items:center;min-height:10mm;overflow:hidden}.barcode-wrap svg{display:block;width:auto!important;height:auto!important;max-width:100%;max-height:18.5mm;shape-rendering:crispEdges}
 .barcode-number,.price{display:none!important}.roll-note{margin-top:10px;font-size:10px;color:#6b7280;text-align:center}
 @media(max-width:900px){.layout{grid-template-columns:1fr}}
 @media print{
@@ -2080,8 +2108,8 @@ button{border:0;border-radius:12px;padding:10px 15px;font-weight:800;cursor:poin
  .print-page{width:__ROLL_WIDTH_DEFAULT_MM__mm!important;height:__LABEL_HEIGHT_DEFAULT_MM__mm!important;min-height:__LABEL_HEIGHT_DEFAULT_MM__mm!important;display:flex!important;justify-content:center!important;align-items:flex-start!important;margin:0!important;padding:0!important;break-after:page;page-break-after:always;overflow:hidden!important}
  .print-page:last-child{break-after:auto!important;page-break-after:auto!important}
  .screen-gap{display:none!important}
- .label{width:__LABEL_WIDTH_DEFAULT_MM__mm!important;height:__LABEL_HEIGHT_DEFAULT_MM__mm!important;min-width:__LABEL_WIDTH_DEFAULT_MM__mm!important;min-height:__LABEL_HEIGHT_DEFAULT_MM__mm!important;margin:0!important;padding:2.7mm!important;box-shadow:none!important}
- .barcode-wrap svg{max-width:100%!important;height:auto!important;shape-rendering:crispEdges!important}
+ .label{width:__LABEL_WIDTH_DEFAULT_MM__mm!important;height:__LABEL_HEIGHT_DEFAULT_MM__mm!important;min-width:__LABEL_WIDTH_DEFAULT_MM__mm!important;min-height:__LABEL_HEIGHT_DEFAULT_MM__mm!important;margin:0!important;padding:2mm!important;box-shadow:none!important}
+ .barcode-wrap svg{max-width:100%!important;max-height:18.5mm!important;height:auto!important;shape-rendering:crispEdges!important}
  @page{size:__ROLL_WIDTH_DEFAULT_MM__mm __LABEL_HEIGHT_DEFAULT_MM__mm;margin:0!important}
 }
 </style>
@@ -2094,7 +2122,7 @@ button{border:0;border-radius:12px;padding:10px 15px;font-weight:800;cursor:poin
 <div class="section-title">Label / Sticker</div><div class="field"><label for="labelProfile">Chagua Design / Size</label><select id="labelProfile"></select></div>
 <div id="customBox" class="custom-box"><div class="section-title" style="color:#6d28d9">Custom Size</div><div class="grid2"><div class="field"><label for="customWidth">Label Width (mm)</label><input id="customWidth" type="number" min="10" step="0.1" value="50"></div><div class="field"><label for="customHeight">Label Height (mm)</label><input id="customHeight" type="number" min="10" step="0.1" value="30"></div></div><div class="field"><label for="customGap">Gap / Preview spacing (mm)</label><input id="customGap" type="number" min="0" step="0.1" value="2"></div><div class="field"><label for="customRollWidth">Roll / Media Width (mm)</label><input id="customRollWidth" type="number" min="20" step="0.1" value="58"></div></div>
 <div class="summary"><div class="summary-row"><span>Roll width</span><strong id="summaryPrinter">58 mm</strong></div><div class="summary-row"><span>Label size</span><strong id="summaryLabel">50 × 30 mm</strong></div><div class="summary-row"><span>Preview gap</span><strong id="summaryGap">2 mm</strong></div><div class="summary-row"><span>File</span><strong>1 label</strong></div><div class="summary-row"><span>Print page</span><strong id="summaryPage">58 × 30 mm</strong></div><div class="summary-row"><span>Fit</span><strong id="summaryFit" class="fit-ok">OK</strong></div></div>
-<div id="fitMessage" class="live-note">Kila file au browser print ina label moja. Weka copies kwenye Print Label app.</div>
+<div id="fitMessage" class="live-note">__PRINT_QUALITY_NOTE__</div>
 <div class="help"><strong>__PRODUCT_NAME_HELP__</strong>__CATEGORY_HELP__<br>Barcode value imehifadhiwa database; hapa tunabadilisha presentation na print geometry tu.</div>
 </aside>
 <main class="stage"> <div><div class="preview-roll"><div id="paper" class="paper"><div class="preview-label">ONE LABEL · LIVE PREVIEW</div><div id="labelStack" class="label-stack"></div></div></div><div class="roll-note no-print">Studio inatengeneza label moja kwa file au browser print. Chagua copies kwenye Print Label app.</div></div></main>
@@ -2111,6 +2139,7 @@ const LABEL_PRESETS=[{id:'40x20',name:'Small Barcode — 40 × 20 mm',width:40,h
 const PRODUCT_NAME=__PRODUCT_NAME_JSON__;
 const BARCODE_VALUE=__BARCODE_VALUE_JSON__;
 const BARCODE_SVG=__BARCODE_SVG_JSON__;
+const PRINT_QUALITY_NOTE=__PRINT_QUALITY_NOTE_JSON__;
 const printerSelect=document.getElementById('printerProfile'),labelSelect=document.getElementById('labelProfile'),customBox=document.getElementById('customBox'),customWidth=document.getElementById('customWidth'),customHeight=document.getElementById('customHeight'),customGap=document.getElementById('customGap'),customRollWidth=document.getElementById('customRollWidth'),paper=document.getElementById('paper'),stack=document.getElementById('labelStack');
 PRINTERS.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;printerSelect.appendChild(o)});
 LABEL_PRESETS.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;labelSelect.appendChild(o)});
@@ -2118,7 +2147,7 @@ printerSelect.value='thermal58';labelSelect.value='50x30';
 function getLabel(){const p=LABEL_PRESETS.find(x=>x.id===labelSelect.value);if(p&&!p.custom)return p;return {id:'custom',custom:true,width:Math.max(10,Number(customWidth.value)||50),height:Math.max(10,Number(customHeight.value)||30),gap:Math.max(0,Number(customGap.value)||0),recommendedRoll:Math.max(20,Number(customRollWidth.value)||58)}}
 function getRollWidth(){return labelSelect.value==='custom'?Math.max(20,Number(customRollWidth.value)||58):(PRINTERS.find(p=>p.id===printerSelect.value)||PRINTERS[0]).width}
 function updateDynamicPrintStyle(roll,label){document.getElementById('dynamicPrintStyle').textContent=`@media print{.paper,.label-stack{width:${roll}mm!important}.print-page{width:${roll}mm!important;height:${label.height}mm!important;min-height:${label.height}mm!important}.label{width:${label.width}mm!important;height:${label.height}mm!important}}@page{size:${roll}mm ${label.height}mm;margin:0}`}
-function updateFit(roll,label){const fit=document.getElementById('summaryFit'),msg=document.getElementById('fitMessage');if(label.width<=roll){fit.textContent='OK';fit.className='fit-ok';msg.textContent='Kila file au browser print ina label moja. Weka copies kwenye Print Label app.'}else{fit.textContent='Too Wide';fit.className='fit-warning';msg.textContent='Label ni pana kuliko roll. Chagua roll pana zaidi au punguza Label Width.'}}
+function updateFit(roll,label){const fit=document.getElementById('summaryFit'),msg=document.getElementById('fitMessage');if(label.width<=roll){fit.textContent='OK';fit.className='fit-ok';msg.textContent=PRINT_QUALITY_NOTE}else{fit.textContent='Too Wide';fit.className='fit-warning';msg.textContent='Label ni pana kuliko roll. Chagua roll pana zaidi au punguza Label Width.'}}
 function renderPreview(){customBox.style.display=labelSelect.value==='custom'?'block':'none';const label=getLabel(),roll=getRollWidth();paper.style.width=roll+'mm';paper.style.height=label.height+'mm';stack.replaceChildren();const page=document.createElement('div');page.className='print-page';page.style.width=roll+'mm';page.style.height=label.height+'mm';const el=document.createElement('div');el.className='label';el.style.width=label.width+'mm';el.style.height=label.height+'mm';const name=document.createElement('div');name.className='product-name';name.textContent=PRODUCT_NAME;const bw=document.createElement('div');bw.className='barcode-wrap';bw.innerHTML=BARCODE_SVG;el.appendChild(name);el.appendChild(bw);page.appendChild(el);stack.appendChild(page);document.getElementById('summaryPrinter').textContent=roll.toFixed(1)+' mm';document.getElementById('summaryLabel').textContent=label.width.toFixed(1)+' × '+label.height.toFixed(1)+' mm';document.getElementById('summaryGap').textContent=label.gap.toFixed(1)+' mm';document.getElementById('summaryPage').textContent=roll.toFixed(1)+' × '+label.height.toFixed(1)+' mm';updateFit(roll,label);updateDynamicPrintStyle(roll,label)}
 function syncPresetRoll(){const p=LABEL_PRESETS.find(x=>x.id===labelSelect.value);if(p&&p.recommendedRoll)printerSelect.value=p.recommendedRoll===80?'thermal80':'thermal58';renderPreview()}
 function downloadPdf(){const l=getLabel();if(l.width>getRollWidth()){alert('Label ni pana kuliko roll.');return}const url=new URL(window.location.href);url.search='';url.searchParams.set('format','pdf');url.searchParams.set('width',l.width);url.searchParams.set('height',l.height);window.location.href=url.toString()}
@@ -2134,6 +2163,13 @@ printerSelect.addEventListener('change',renderPreview);labelSelect.addEventListe
 </script>
 </body>
 </html>'''
+
+    language_code = str(getattr(request, "LANGUAGE_CODE", "en")).lower()
+    print_quality_note = (
+        "Chapisha kwa 100% / Actual size; zima Fit to page. Kwenye Print Label, weka sticker size iliyoonyeshwa hapo juu."
+        if language_code.startswith("sw")
+        else "Print at 100% / Actual size; turn off Fit to page. In Print Label, set the sticker to the exact size shown above."
+    )
 
     studio_i18n = {
         'Barcode Print Studio': _('Barcode Print Studio'),
@@ -2195,6 +2231,8 @@ printerSelect.addEventListener('change',renderPreview);labelSelect.addEventListe
         '__PRODUCT_NAME_JSON__': json.dumps(str(bidhaa.jina_la_bidhaa), ensure_ascii=False),
         '__BARCODE_VALUE_JSON__': json.dumps(barcode_value, ensure_ascii=False),
         '__BARCODE_SVG_JSON__': json.dumps(barcode_svg, ensure_ascii=False),
+        '__PRINT_QUALITY_NOTE__': escape(print_quality_note),
+        '__PRINT_QUALITY_NOTE_JSON__': json.dumps(print_quality_note, ensure_ascii=False),
         '__ROLL_WIDTH_DEFAULT_MM__': '58',
         '__LABEL_WIDTH_DEFAULT_MM__': '50',
         '__LABEL_HEIGHT_DEFAULT_MM__': '30',
