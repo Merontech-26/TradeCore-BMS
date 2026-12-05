@@ -327,7 +327,13 @@
           <div class="name">{% trans "TradeCore control room" %}</div>
         </div>
       </div>
-      <button class="refresh" type="button" data-control-room-action="refresh">{% trans "↻ Refresh data" %}</button>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="refresh" type="button" data-control-room-action="refresh">{% trans "↻ Refresh data" %}</button>
+        <form method="post" action="{% url 'control_room_logout' %}" style="margin:0;">
+          {% csrf_token %}
+          <button class="refresh" type="submit">{% trans "Toka Control Center" %}</button>
+        </form>
+      </div>
     </div>
 
     <!-- HERO -->

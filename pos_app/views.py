@@ -107,6 +107,12 @@ from .inventory_services import (
 )
 
 from .tenant import reset_current_duka, set_current_duka_id
+from .control_room_security import (
+    CONTROL_ROOM_COOKIE_NAME,
+    CONTROL_ROOM_COOKIE_PATH,
+    CONTROL_ROOM_SESSION_MAX_AGE,
+    make_control_room_token,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -11536,11 +11542,51 @@ def _control_money(value):
     return text.replace(".0B", "B").replace(".0M", "M").replace(".0K", "K")
 
 
-@login_required(login_url="login")
+@require_http_methods(["GET", "POST"])
+def control_room_login(request):
+    """Sign in to the owner console without changing the POS login session."""
+    if getattr(request, "control_room_user", None):
+        return redirect("control_room")
+
+    error = ""
+    if request.method == "POST":
+        username = (request.POST.get("username") or "").strip()
+        password = request.POST.get("password") or ""
+        user = authenticate(request, username=username, password=password)
+        if user and user.is_active and user.is_superuser:
+            response = redirect("control_room")
+            response.set_cookie(
+                CONTROL_ROOM_COOKIE_NAME,
+                make_control_room_token(user),
+                max_age=CONTROL_ROOM_SESSION_MAX_AGE,
+                httponly=True,
+                secure=not settings.DEBUG,
+                samesite="Lax",
+                path=CONTROL_ROOM_COOKIE_PATH,
+            )
+            return response
+        error = _("Jina la mtumiaji au nenosiri si sahihi, au akaunti hii haina ruhusa ya msimamizi wa mfumo.")
+
+    return render(request, "control_room_login.html", {"error": error})
+
+
+@require_POST
+def control_room_logout(request):
+    """End only the Control Room cookie; leave the POS login untouched."""
+    response = redirect("control_room_login")
+    response.delete_cookie(
+        CONTROL_ROOM_COOKIE_NAME,
+        path=CONTROL_ROOM_COOKIE_PATH,
+        secure=not settings.DEBUG,
+        samesite="Lax",
+    )
+    return response
+
+
 @require_GET
 def control_room(request):
     """Private owner-only operational dashboard for TradeCore."""
-    if not request.user.is_superuser:
+    if not getattr(request, "control_room_user", None):
         return HttpResponseForbidden("Access denied.")
 
     now = timezone.now()

@@ -12836,3 +12836,27 @@ msgstr "%(created)s products have already been saved. The final import step coul
 
 msgid "Uingizaji umeshindikana kabla ya bidhaa kuhifadhiwa. Hakikisha faili ni XLSX/XLSM na safu zake zina majina yanayotambulika; ikiwa kosa litaendelea, tuma muda wa kosa kwa msimamizi."
 msgstr "The import stopped before products were saved. Check that the file is XLSX/XLSM and its columns have recognized names. If the error continues, send the time of the error to an administrator."
+
+msgid "Control Center ya TradeCore"
+msgstr "TradeCore Control Center"
+
+msgid "Ingia kwenye dashibodi binafsi ya mmiliki wa mfumo. Tumia akaunti ya superuser ya TradeCore."
+msgstr "Sign in to the private system-owner dashboard using a TradeCore superuser account."
+
+msgid "Jina la mtumiaji"
+msgstr "Username"
+
+msgid "Ingia kwenye Control Center"
+msgstr "Sign in to Control Center"
+
+msgid "Umesahau nenosiri?"
+msgstr "Forgot password?"
+
+msgid "Akaunti za wasimamizi wa mfumo pekee ndizo zinaruhusiwa."
+msgstr "Only system-owner accounts are allowed."
+
+msgid "Toka Control Center"
+msgstr "Log out of Control Center"
+
+msgid "Jina la mtumiaji au nenosiri si sahihi, au akaunti hii haina ruhusa ya msimamizi wa mfumo."
+msgstr "The username or password is incorrect, or this account is not a system owner."
