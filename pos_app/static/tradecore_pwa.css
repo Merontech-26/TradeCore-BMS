@@ -3359,6 +3359,14 @@ html.tradecore-launching .tradecore-launch-screen {
     visibility: visible;
     pointer-events: auto;
 }
+#tradecoreIdleLock .tradecore-lock-opening {
+    position:absolute; inset:0; z-index:5; display:none; place-items:center; overflow:hidden;
+    box-sizing:border-box; padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));
+    background:#fff; color:#211b2b; opacity:0; visibility:hidden; pointer-events:none;
+    transition:opacity .32s ease,visibility .32s ease;
+}
+#tradecoreIdleLock .tradecore-lock-opening.is-active {display:grid!important;opacity:1;visibility:visible;pointer-events:auto}
+#tradecoreIdleLock .tradecore-lock-opening.is-active .tradecore-launch-icon {animation:tradecoreLaunchLogo 1.6s ease-in-out infinite}
 html.tradecore-launching,
 html.tradecore-launching body { overflow: hidden !important; }
 .tradecore-launch-glow {
@@ -3424,8 +3432,9 @@ html.tradecore-launching body { overflow: hidden !important; }
 @keyframes tradecoreLaunchDot { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
 @keyframes tradecoreLaunchLogo { 0%, 100% { transform: translateY(0) scale(.98); filter: drop-shadow(0 8px 15px rgba(45,24,68,.12)); } 50% { transform: translateY(-7px) scale(1.025); filter: drop-shadow(0 15px 24px rgba(91,33,182,.2)); } }
 @media (prefers-reduced-motion: reduce) {
-    .tradecore-launch-screen { transition: none; }
+    .tradecore-launch-screen, #tradecoreIdleLock .tradecore-lock-opening { transition: none; }
     .tradecore-launch-content, .tradecore-launch-indicator span { animation: none !important; }
+    #tradecoreIdleLock .tradecore-lock-opening .tradecore-launch-icon { animation: none !important; }
 }
 
 

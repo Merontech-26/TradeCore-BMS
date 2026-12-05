@@ -264,12 +264,17 @@
     pendingPreviewUrl = URL.createObjectURL(file);
     setSelected("custom", pendingPreviewUrl);
     if (applyButton) applyButton.disabled = true;
-    setStatus("");
+    setStatus(settings.dataset.fileReady || "File selected. Click Upload and use wallpaper to save it.");
   });
 
   uploadButton?.addEventListener("click", async () => {
     const file = fileInput?.files?.[0];
-    if (!file) { setStatus(settings.dataset.noFile || "Choose an image or MP4 video first."); return; }
+    if (!file) {
+      setStatus(settings.dataset.noFile || "Choose an image or MP4 video first.");
+      fileInput?.focus();
+      fileInput?.click();
+      return;
+    }
     const isMp4 = file.type === "video/mp4" || /\.mp4$/i.test(file.name);
     const maxSize = isMp4 ? 25 * 1024 * 1024 : 8 * 1024 * 1024;
     if (file.size > maxSize) {
