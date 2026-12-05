@@ -7978,6 +7978,7 @@ def _purchase_request_json(purchase_request):
             "received_last_30_days": item.received_last_30_days,
             "sold_last_30_days": item.sold_last_30_days,
             "unit_price": str(item.unit_price),
+            "total": str(item.total_amount),
         })
     return {
         "id": purchase_request.pk,
@@ -7988,8 +7989,41 @@ def _purchase_request_json(purchase_request):
         "delivery_date": purchase_request.requested_delivery_date.isoformat() if purchase_request.requested_delivery_date else "",
         "notes": purchase_request.notes or "",
         "reviewer_note": purchase_request.reviewer_note or "",
+        "requested_by": (
+            purchase_request.requested_by.get_full_name().strip()
+            or purchase_request.requested_by.username
+            if purchase_request.requested_by else ""
+        ),
+        "created_at": timezone.localtime(purchase_request.created_at).isoformat(),
         "items": items,
     }
+
+
+def _find_recent_matching_supplier_request(duka, requester, supplier, phone, delivery_date, notes, quantities_by_id):
+    """Return an identical request sent moments ago so a lost reply cannot duplicate it."""
+    cutoff = timezone.now() - timedelta(seconds=90)
+    candidates = (
+        PurchaseRequest.objects.filter(
+            duka=duka,
+            requested_by=requester,
+            supplier_name=supplier,
+            supplier_phone=phone,
+            requested_delivery_date=delivery_date,
+            status="PENDING",
+            created_at__gte=cutoff,
+        )
+        .prefetch_related("items")
+        .order_by("-created_at", "-pk")
+    )
+    expected = {int(product_id): int(quantity) for product_id, quantity in quantities_by_id.items()}
+    normalized_notes = (notes or "").strip() or None
+    for candidate in candidates:
+        if (candidate.notes or None) != normalized_notes:
+            continue
+        existing = {item.bidhaa_id: item.quantity for item in candidate.items.all()}
+        if existing == expected:
+            return candidate
+    return None
 
 
 @login_required(login_url="login")
@@ -8020,15 +8054,34 @@ def purchase_request_detail(request, request_id):
     duka = get_store_profile(request)
     if not duka:
         return JsonResponse({"ok": False, "message": _("Biashara haijatambulika.")}, status=403)
-    purchase_request = get_object_or_404(
-        PurchaseRequest.objects.prefetch_related("items__bidhaa", "items__bidhaa__kategoria"),
-        pk=request_id,
-        duka=duka,
-        requested_by=request.user,
-        status__in=["APPROVED", "CHANGES_REQUESTED"],
-        supplier_name__gt="",
+    can_review = (
+        get_profile_role(request.user) == "admin"
+        or request.user.is_staff
+        or request.user.is_superuser
     )
-    return JsonResponse({"ok": True, "request": _purchase_request_json(purchase_request)})
+    can_view_pending = can_review or get_profile_role(request.user) not in {"cashier", "stoo"}
+    request_query = PurchaseRequest.objects.prefetch_related("items__bidhaa", "items__bidhaa__kategoria")
+    if can_view_pending:
+        purchase_request = get_object_or_404(
+            request_query,
+            pk=request_id,
+            duka=duka,
+            supplier_name__gt="",
+        )
+    else:
+        purchase_request = get_object_or_404(
+            request_query,
+            pk=request_id,
+            duka=duka,
+            requested_by=request.user,
+            status__in=["APPROVED", "CHANGES_REQUESTED"],
+            supplier_name__gt="",
+        )
+    return JsonResponse({
+        "ok": True,
+        "can_review": can_review,
+        "request": _purchase_request_json(purchase_request),
+    })
 
 
 @login_required(login_url="login")
@@ -8261,6 +8314,9 @@ def create_purchase_request(request):
         supplier_phone = (request.POST.get("supplier_phone") or "").strip()[:30]
         delivery_value = (request.POST.get("delivery_date") or "").strip()
         notes = (request.POST.get("notes") or "").strip()[:1200]
+        delivery_date = None
+        quantities_by_id = {}
+        edit_id = (request.POST.get("request_id") or "").strip()
         try:
             if not supplier_name:
                 raise ValueError(_("Weka jina la supplier."))
@@ -8286,8 +8342,32 @@ def create_purchase_request(request):
                 products.append(product)
                 quantities_by_id[product_id] = quantity
 
+            def accepted_response(order, duplicate=False):
+                return JsonResponse({
+                    "ok": True,
+                    "request_id": order.pk,
+                    "display_number": order.display_number,
+                    "message": (
+                        _("Ombi hili la order lilikuwa tayari limefika kwa boss/admin.")
+                        if duplicate
+                        else _("Ombi la order limetumwa kwa boss/admin kwa mapitio.")
+                    ),
+                })
+
+            if not edit_id:
+                recent_duplicate = _find_recent_matching_supplier_request(
+                    duka,
+                    request.user,
+                    supplier_name,
+                    supplier_phone,
+                    delivery_date,
+                    notes,
+                    quantities_by_id,
+                )
+                if recent_duplicate:
+                    return accepted_response(recent_duplicate, duplicate=True)
+
             snapshots = _purchase_request_stock_snapshot(duka, products)
-            edit_id = (request.POST.get("request_id") or "").strip()
             with transaction.atomic():
                 if edit_id:
                     purchase_request = get_object_or_404(
@@ -8340,16 +8420,27 @@ def create_purchase_request(request):
                     f"Supplier order request {purchase_request.display_number} imetumwa kwa mapitio",
                     "purchase_request",
                 )
-            return JsonResponse({
-                "ok": True,
-                "request_id": purchase_request.pk,
-                "display_number": purchase_request.display_number,
-                "message": _("Ombi la order limetumwa kwa boss/admin kwa mapitio."),
-            })
+            return accepted_response(purchase_request)
         except (ValueError, TypeError, json.JSONDecodeError) as exc:
             return JsonResponse({"ok": False, "message": str(exc)}, status=400)
         except Exception:
             logger.exception("Supplier purchase request failed for user=%s", request.user.username)
+            # If the transaction committed but its response preparation failed,
+            # acknowledge the matching record instead of telling the user it failed.
+            try:
+                matching_order = None if edit_id else _find_recent_matching_supplier_request(
+                    duka,
+                    request.user,
+                    supplier_name,
+                    supplier_phone,
+                    delivery_date,
+                    notes,
+                    quantities_by_id,
+                )
+            except (NameError, UnboundLocalError, TypeError, ValueError):
+                matching_order = None
+            if matching_order:
+                return accepted_response(matching_order, duplicate=True)
             return JsonResponse({"ok": False, "message": _("Ombi halikuweza kutumwa. Refresh stoo ujaribu tena.")}, status=500)
 
     product_ids = request.POST.getlist(
@@ -10598,6 +10689,10 @@ def notifications_feed_api(request):
         .select_related("purchase_request", "purchase_request__requested_by", "purchase_request__reviewed_by")
         .order_by("-created_at")[:50]
     )
+    role = get_profile_role(request.user)
+    profile = getattr(request.user, "profile", None)
+    can_review_orders = role not in {"cashier", "stoo"} or request.user.is_staff or request.user.is_superuser
+    can_review_purchase_requests = role == "admin" or request.user.is_staff or request.user.is_superuser
     severity_by_type = {
         "PURCHASE_REQUEST": "order",
         "LOW_STOCK": "warning",
@@ -10655,14 +10750,17 @@ def notifications_feed_api(request):
             "read_url": reverse("notification_mark_read", args=[row.pk]),
             "delete_url": reverse("notification_delete", args=[row.pk]),
             "action_url": row.link_url or (reverse("dashboard") if row.purchase_request_id else ""),
+            "purchase_request_id": (
+                row.purchase_request_id
+                if row.purchase_request_id and row.purchase_request.supplier_name
+                else None
+            ),
+            "purchase_request_status": row.purchase_request.status if row.purchase_request_id else "",
+            "can_review_purchase_request": can_review_purchase_requests,
         })
-
-    role = get_profile_role(request.user)
-    profile = getattr(request.user, "profile", None)
 
     # Cashiers and storekeepers use their dedicated workspaces. Purchase
     # request review alerts follow the same management-dashboard boundary.
-    can_review_orders = role not in {"cashier", "stoo"}
     if duka is not None and can_review_orders:
         pending_orders = (
             PurchaseRequest.objects.filter(duka=duka, status="PENDING")
@@ -10694,6 +10792,9 @@ def notifications_feed_api(request):
                 "read_url": "",
                 "alert_key": f"order:{order.pk}",
                 "action_url": reverse("dashboard"),
+                "purchase_request_id": order.pk if order.supplier_name else None,
+                "purchase_request_status": order.status,
+                "can_review_purchase_request": can_review_purchase_requests,
             })
 
     # Low-stock information is useful to storekeepers as well as management.
@@ -10778,6 +10879,8 @@ def notifications_feed_api(request):
     dismissed_live_alerts = set(str(value) for value in preferences.get("dismissed_live_alerts", []) if value)
     alerts = [item for item in alerts if item.get("kind") == "stock" or not item.get("alert_key") or item.get("alert_key") not in dismissed_live_alerts]
     alerts.sort(key=lambda item: item.get("created_at") or "", reverse=True)
+    # Keep actionable order messages above generated stock warnings in the bell.
+    alerts.sort(key=lambda item: item.get("kind") == "stock")
     unread_count = Notification.objects.filter(
         Q(recipient=request.user) & Q(is_read=False) & tenant_filter
     ).count()

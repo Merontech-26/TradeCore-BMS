@@ -3694,8 +3694,11 @@ document.addEventListener('DOMContentLoaded',()=>{
       form.append('notes',payload.notes);
       form.append('items',JSON.stringify(payload.items.map(item=>({id:item.id,quantity:item.quantity}))));
       if(state.mode==='changes'&&state.requestId) form.append('request_id',String(state.requestId));
-      const response=await fetch("{% url 'purchase_request_create' %}",{method:'POST',credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest','Accept':'application/json','X-CSRFToken':csrfToken()},body:form,cache:'no-store'});
-      const data=await response.json().catch(()=>({}));
+      const sendRequest=()=>fetch("{% url 'purchase_request_create' %}",{method:'POST',credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest','Accept':'application/json','X-CSRFToken':csrfToken()},body:form,cache:'no-store'});
+      let response;
+      try{response=await sendRequest()}catch(networkError){await new Promise(resolve=>setTimeout(resolve,350));response=await sendRequest()}
+      let data=await response.json().catch(()=>({}));
+      if(response.status>=500){await new Promise(resolve=>setTimeout(resolve,350));response=await sendRequest();data=await response.json().catch(()=>({}))}
       if(!response.ok||!data.ok) throw new Error(data.message||inventoryT('request_submit_failed'));
       state.mode='pending'; state.requestId=data.request_id; state.dirty=true;
       if(button){button.disabled=true;button.textContent=generateButtonLabel();}

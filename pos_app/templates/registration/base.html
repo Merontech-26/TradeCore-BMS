@@ -414,7 +414,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
     <style>
         /* Shared app styling. */
         /* LIGHT MODE (DEFAULT) */
-        body { background-color: #eef2f5; transition: background-color 0.3s ease, color 0.3s ease; }
+        body { background-color: #eef2f5; background-image: radial-gradient(circle, rgba(91,33,182,.10) .8px, transparent .9px); background-size: 18px 18px; background-attachment: fixed; transition: background-color 0.3s ease, color 0.3s ease; }
         .bento-card { background-color: #ffffff; border-radius: 1.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.02); }
         .sidebar-group { background-color: #ffffff; border-radius: 9999px; padding: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem; box-shadow: 0 2px 10px rgba(0,0,0,0.02); }
         
@@ -429,7 +429,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
         /* ========================================= */
         /* UCHAWI WA DARK MODE (MANUVER YETU HAPA)   */
         /* ========================================= */
-        html.dark body { background-color: #0f172a; color: #f8fafc; }
+        html.dark body { background-color: #0f172a; background-image: none; color: #f8fafc; }
         html.dark .bg-white, html.dark .bento-card, html.dark .sidebar-group { background-color: #1e293b !important; border-color: #334155 !important; }
         html.dark .text-gray-900, html.dark .text-gray-800, html.dark .text-gray-700 { color: #f8fafc !important; }
         html.dark .text-gray-600, html.dark .text-gray-500 { color: #94a3b8 !important; }
@@ -1813,6 +1813,24 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
         </section>
     </div>
 
+    <div id="notificationPurchaseRequestModal" class="fixed inset-0 z-[225] hidden items-center justify-center bg-slate-950/60 p-4 opacity-0 backdrop-blur-sm transition-opacity duration-200" role="dialog" aria-modal="true" aria-labelledby="notificationPurchaseRequestTitle" aria-hidden="true">
+        <section id="notificationPurchaseRequestModalCard" class="flex max-h-[88vh] w-full max-w-5xl scale-95 flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl transition-transform duration-200">
+            <header class="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
+                <div class="min-w-0"><h2 id="notificationPurchaseRequestTitle" class="text-lg font-black text-slate-900">{% trans "Order report" %}</h2><p id="notificationPurchaseRequestSubtitle" class="mt-1 text-xs text-slate-500">{% trans "Loading order report…" %}</p></div>
+                <button type="button" onclick="tradeCoreClosePurchaseRequest()" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200" aria-label="{% trans 'Close' %}"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+            </header>
+            <div id="notificationPurchaseRequestStatus" class="mx-5 mt-4 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600" role="status" aria-live="polite">{% trans "Loading order report…" %}</div>
+            <div id="notificationPurchaseRequestContent" class="min-h-0 flex-1 overflow-auto p-5"></div>
+            <div id="notificationPurchaseRequestNoteWrap" class="hidden px-5 pb-3"><label class="block text-xs font-bold text-slate-600">{% trans "Note for the storekeeper" %}<textarea id="notificationPurchaseRequestNote" rows="2" maxlength="1200" class="mt-1.5 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-purple-400" placeholder="{% trans 'Explain what needs to be corrected…' %}"></textarea></label></div>
+            <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/80 px-5 py-4">
+                <button type="button" id="notificationPurchaseRequestReject" class="hidden rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-xs font-extrabold text-rose-700 hover:bg-rose-50">{% trans "Reject order" %}</button>
+                <button type="button" id="notificationPurchaseRequestChanges" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-extrabold text-amber-800 hover:bg-amber-100">{% trans "Return for changes" %}</button>
+                <button type="button" id="notificationPurchaseRequestApprove" class="hidden rounded-xl bg-purple-900 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-purple-800">{% trans "Approve order" %}</button>
+                <button type="button" onclick="tradeCoreClosePurchaseRequest()" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-extrabold text-slate-600 hover:bg-slate-100">{% trans "Close" %}</button>
+            </footer>
+        </section>
+    </div>
+
     <div id="profileModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md hidden items-center justify-center z-[200] p-4 transition-opacity duration-300 opacity-0">
         <div id="profileModalCard" class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl relative border border-gray-100 text-center transform scale-95 transition-all duration-300">
             <button type="button" onclick="fungaProfileModal()" class="absolute right-4 top-4 w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-gray-500 hover:text-rose-600 transition-colors">&times;</button>
@@ -2247,6 +2265,165 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
             } catch (error) { return ''; }
         }
 
+        let tradeCoreActivePurchaseRequestAlert = null;
+        function tradeCoreClosePurchaseRequest() {
+            closeGlobalModal('notificationPurchaseRequestModal', 'notificationPurchaseRequestModalCard');
+            document.getElementById('notificationPurchaseRequestModal')?.setAttribute('aria-hidden', 'true');
+        }
+        window.tradeCoreClosePurchaseRequest = tradeCoreClosePurchaseRequest;
+
+        function tradeCoreAppendOrderDetail(container, label, value) {
+            const item = document.createElement('div');
+            item.className = 'rounded-xl border border-slate-100 bg-slate-50 px-3 py-2';
+            const caption = document.createElement('div');
+            caption.className = 'text-[9px] font-extrabold uppercase tracking-wide text-slate-400';
+            caption.textContent = label;
+            const content = document.createElement('div');
+            content.className = 'mt-1 break-words text-xs font-bold text-slate-800';
+            content.textContent = String(value || '—');
+            item.append(caption, content);
+            container.appendChild(item);
+        }
+
+        function tradeCoreRenderPurchaseRequest(report) {
+            const content = document.getElementById('notificationPurchaseRequestContent');
+            if (!content) return;
+            content.replaceChildren();
+            const meta = document.createElement('div');
+            meta.className = 'mb-4 grid grid-cols-2 gap-2 md:grid-cols-4';
+            tradeCoreAppendOrderDetail(meta, '{% trans "Supplier" %}', report.supplier);
+            tradeCoreAppendOrderDetail(meta, '{% trans "Supplier phone" %}', report.phone);
+            tradeCoreAppendOrderDetail(meta, '{% trans "Requested by" %}', report.requested_by);
+            tradeCoreAppendOrderDetail(meta, '{% trans "Delivery date" %}', report.delivery_date);
+            content.appendChild(meta);
+
+            const scroll = document.createElement('div');
+            scroll.className = 'overflow-x-auto rounded-2xl border border-slate-200';
+            const table = document.createElement('table');
+            table.className = 'min-w-[900px] w-full text-left text-[11px]';
+            const headings = ['{% trans "Product" %}', '{% trans "Store" %}', '{% trans "Shop" %}', '{% trans "Received (30 days)" %}', '{% trans "Sold (30 days)" %}', '{% trans "Order quantity" %}', '{% trans "Unit cost" %}', '{% trans "Total" %}'];
+            const thead = document.createElement('thead');
+            thead.className = 'bg-slate-50 text-[9px] font-black uppercase tracking-wide text-slate-500';
+            const headRow = document.createElement('tr');
+            headings.forEach(value => { const th=document.createElement('th'); th.className='whitespace-nowrap px-3 py-3'; th.textContent=value; headRow.appendChild(th); });
+            thead.appendChild(headRow); table.appendChild(thead);
+            const tbody = document.createElement('tbody');
+            let grandTotal = 0;
+            (report.items || []).forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = 'border-t border-slate-100 text-slate-700';
+                const values = [
+                    `${row.name || ''}${row.category ? ` · ${row.category}` : ''}`,
+                    row.store_stock ?? 0, row.shop_stock ?? 0,
+                    row.received_last_30_days ?? 0, row.sold_last_30_days ?? 0,
+                    row.quantity ?? 0,
+                    Number(row.unit_price || 0).toLocaleString(document.documentElement.lang || 'en-TZ'),
+                    Number(row.total || 0).toLocaleString(document.documentElement.lang || 'en-TZ')
+                ];
+                grandTotal += Number(row.total || 0);
+                values.forEach((value, index) => {
+                    const td = document.createElement('td');
+                    td.className = `px-3 py-3 ${index === 0 ? 'min-w-48 font-bold text-slate-900' : 'whitespace-nowrap'}`;
+                    td.textContent = String(value);
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+            table.appendChild(tbody); scroll.appendChild(table); content.appendChild(scroll);
+            const total = document.createElement('div');
+            total.className = 'mt-3 flex justify-end gap-3 rounded-xl bg-violet-50 px-4 py-3 text-xs text-violet-900';
+            const totalLabel = document.createElement('strong'); totalLabel.textContent = '{% trans "Order total" %}';
+            const totalValue = document.createElement('strong'); totalValue.textContent = `TZS ${grandTotal.toLocaleString(document.documentElement.lang || 'en-TZ')}`;
+            total.append(totalLabel, totalValue); content.appendChild(total);
+            if (report.notes) tradeCoreAppendOrderDetail(content, '{% trans "Additional note" %}', report.notes);
+            if (report.reviewer_note) tradeCoreAppendOrderDetail(content, '{% trans "Review note" %}', report.reviewer_note);
+        }
+
+        async function tradeCoreOpenPurchaseRequest(item) {
+            if (!item?.purchase_request_id) return;
+            tradeCoreActivePurchaseRequestAlert = item;
+            fungaNotificationModal();
+            const modal = document.getElementById('notificationPurchaseRequestModal');
+            const title = document.getElementById('notificationPurchaseRequestTitle');
+            const subtitle = document.getElementById('notificationPurchaseRequestSubtitle');
+            const status = document.getElementById('notificationPurchaseRequestStatus');
+            const content = document.getElementById('notificationPurchaseRequestContent');
+            const noteWrap = document.getElementById('notificationPurchaseRequestNoteWrap');
+            const note = document.getElementById('notificationPurchaseRequestNote');
+            const approve = document.getElementById('notificationPurchaseRequestApprove');
+            const changes = document.getElementById('notificationPurchaseRequestChanges');
+            const reject = document.getElementById('notificationPurchaseRequestReject');
+            if (!modal || !content) return;
+            title.textContent = item.title || '{% trans "Order report" %}';
+            subtitle.textContent = item.message || '';
+            status.textContent = '{% trans "Loading order report…" %}';
+            status.className = 'mx-5 mt-4 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600';
+            content.replaceChildren(); note.value = ''; noteWrap.classList.add('hidden');
+            [approve, changes, reject].forEach(button => button.classList.add('hidden'));
+            modal.setAttribute('aria-hidden', 'false');
+            openGlobalModal('notificationPurchaseRequestModal', 'notificationPurchaseRequestModalCard');
+            try {
+                const detailUrl = "{% url 'purchase_request_detail' 0 %}".replace('/0/', `/${item.purchase_request_id}/`);
+                const response = await fetch(detailUrl, {credentials:'same-origin', cache:'no-store', headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'}});
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok || !data.ok || !data.request) throw new Error(data.message || '{% trans "Could not load the order report." %}');
+                const report = data.request;
+                title.textContent = `${'{% trans "Order report" %}'} · ${report.number || ''}`;
+                subtitle.textContent = `${report.supplier || ''}${report.requested_by ? ` · ${report.requested_by}` : ''}`;
+                tradeCoreRenderPurchaseRequest(report);
+                if (report.status === 'PENDING' && data.can_review) {
+                    [approve, changes, reject].forEach(button => button.classList.remove('hidden'));
+                    noteWrap.classList.remove('hidden');
+                    status.textContent = '{% trans "This order is waiting for your review." %}';
+                    status.className = 'mx-5 mt-4 rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900';
+                } else {
+                    status.textContent = `${'{% trans "Status" %}'}: ${report.status || '—'}`;
+                }
+            } catch (error) {
+                status.textContent = error.message || '{% trans "Could not load the order report." %}';
+                status.className = 'mx-5 mt-4 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700';
+            }
+        }
+
+        async function tradeCoreProcessPurchaseRequest(action) {
+            const item = tradeCoreActivePurchaseRequestAlert;
+            if (!item?.purchase_request_id) return;
+            const note = document.getElementById('notificationPurchaseRequestNote')?.value.trim() || '';
+            const status = document.getElementById('notificationPurchaseRequestStatus');
+            if (action === 'changes' && !note) {
+                status.textContent = '{% trans "Enter a note explaining what the storekeeper should change." %}';
+                status.className = 'mx-5 mt-4 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900'; return;
+            }
+            if (action === 'reject' && !window.confirm('{% trans "Reject this order request?" %}')) return;
+            const buttons = ['notificationPurchaseRequestApprove','notificationPurchaseRequestChanges','notificationPurchaseRequestReject'].map(id => document.getElementById(id)).filter(Boolean);
+            buttons.forEach(button => { button.disabled = true; });
+            status.textContent = '{% trans "Saving your review…" %}';
+            status.className = 'mx-5 mt-4 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600';
+            try {
+                const endpointTemplate = action === 'approve' ? "{% url 'purchase_request_approve' 0 %}" : action === 'changes' ? "{% url 'purchase_request_changes' 0 %}" : "{% url 'purchase_request_reject' 0 %}";
+                const endpoint = endpointTemplate.replace('/0/', `/${item.purchase_request_id}/`);
+                const form = new FormData(); if (action === 'changes') form.append('reviewer_note', note);
+                const response = await fetch(endpoint, {method:'POST', credentials:'same-origin', headers:{'X-CSRFToken':tradeCoreCsrfToken(),'X-Requested-With':'XMLHttpRequest','Accept':'application/json'}, body:form});
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok || !result.ok) throw new Error(result.message || '{% trans "Could not save the order review." %}');
+                if (item.notification_id && item.read_url) {
+                    const readUrl = tradeCoreSafeInternalUrl(item.read_url);
+                    if (readUrl) await fetch(readUrl, {method:'POST', credentials:'same-origin', headers:{'X-CSRFToken':tradeCoreCsrfToken(),'X-Requested-With':'XMLHttpRequest','Accept':'application/json'}}).catch(() => {});
+                } else if (item.alert_key) {
+                    await fetch('{% url "notifications_dismiss_live" %}', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json','X-CSRFToken':tradeCoreCsrfToken(),'X-Requested-With':'XMLHttpRequest','Accept':'application/json'}, body:JSON.stringify({alert_key:item.alert_key})}).catch(() => {});
+                }
+                tradeCoreClosePurchaseRequest();
+                if (typeof showToast === 'function') showToast(result.message || '{% trans "Order review saved." %}');
+                window.setTimeout(() => pakiaNotifications(true), 320);
+            } catch (error) {
+                status.textContent = error.message || '{% trans "Could not save the order review." %}';
+                status.className = 'mx-5 mt-4 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700';
+            } finally { buttons.forEach(button => { button.disabled = false; }); }
+        }
+        document.getElementById('notificationPurchaseRequestApprove')?.addEventListener('click', () => tradeCoreProcessPurchaseRequest('approve'));
+        document.getElementById('notificationPurchaseRequestChanges')?.addEventListener('click', () => tradeCoreProcessPurchaseRequest('changes'));
+        document.getElementById('notificationPurchaseRequestReject')?.addEventListener('click', () => tradeCoreProcessPurchaseRequest('reject'));
+
         function tradeCoreNotificationNode(item) {
             const severity = ['danger', 'warning', 'order', 'success'].includes(item.severity) ? item.severity : 'info';
             const palette = {
@@ -2294,7 +2471,14 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
             const actions = document.createElement('div');
             actions.className = 'mt-3 flex items-center justify-between gap-3';
             const actionUrl = tradeCoreSafeInternalUrl(item.action_url);
-            if (actionUrl) {
+            if (item.purchase_request_id) {
+                const openButton = document.createElement('button');
+                openButton.type = 'button';
+                openButton.className = 'text-xs font-bold underline-offset-2 hover:underline';
+                openButton.textContent = '{% trans "Open order report" %}';
+                openButton.addEventListener('click', () => tradeCoreOpenPurchaseRequest(item));
+                actions.appendChild(openButton);
+            } else if (actionUrl) {
                 const link = document.createElement('a');
                 link.href = actionUrl;
                 link.className = 'text-xs font-bold underline-offset-2 hover:underline';
