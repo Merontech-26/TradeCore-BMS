@@ -1381,9 +1381,10 @@ window.closeInventoryBarcodePreview=function(){
 };
 window.printInventoryBarcode=function(){
   if(!inventoryBarcodeActionContext?.url)return;
-  // Print opens a separate Print Studio tab and requests the browser print dialog.
+  // Open Print Studio first so the user can select the printer roll and sticker size.
+  // Auto-opening the browser dialog bypassed those controls and commonly defaulted to A4.
   const url=new URL(inventoryBarcodeActionContext.url,window.location.origin);
-  url.searchParams.set('autoprint','1');
+  url.searchParams.delete('autoprint');
   const popup=window.open(url.toString(),'_blank');
   if(popup){try{popup.opener=null;}catch(error){}}
   else window.location.assign(url.toString());

@@ -762,6 +762,37 @@ class Duka(models.Model):
         )
 
 
+class ProductImportReceipt(models.Model):
+    """Remember product spreadsheets already imported by each business."""
+
+    duka = models.ForeignKey(
+        Duka,
+        on_delete=models.CASCADE,
+        related_name="product_import_receipts",
+    )
+    sha256 = models.CharField(max_length=64)
+    original_filename = models.CharField(max_length=255, blank=True, default="")
+    products_created = models.PositiveIntegerField(default=0)
+    imported_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    imported_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = _("Product import receipt")
+        verbose_name_plural = _("Product import receipts")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["duka", "sha256"],
+                name="uniq_product_import_file_per_duka",
+            ),
+        ]
+
+
 # =========================================================
 # 7. INVENTORY LOCATIONS + STOCK LEDGER
 # =========================================================

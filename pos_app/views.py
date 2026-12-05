@@ -85,6 +85,7 @@ from .models import (
     CommunicationLog,
     DailyReportSettings,
     PaymentTransaction,
+    ProductImportReceipt,
     ProductStock,
     StockLocation,
     StockMovement,
@@ -2057,6 +2058,23 @@ printerSelect.addEventListener('change',renderPreview);labelSelect.addEventListe
     return HttpResponse(html)
 
 
+def _product_workbook_sha256(rows):
+    """Hash workbook cell values so saving/copying the same sheet still counts as a duplicate."""
+    normalized_rows = []
+    for row in rows:
+        values = list(row)
+        while values and values[-1] is None:
+            values.pop()
+        if not values or all(value is None or (isinstance(value, str) and not value.strip()) for value in values):
+            continue
+        normalized_rows.append([
+            value.strip() if isinstance(value, str) else value.isoformat() if hasattr(value, "isoformat") else value
+            for value in values
+        ])
+    content = json.dumps(normalized_rows, ensure_ascii=False, separators=(",", ":"), default=str)
+    return hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+
 @login_required(login_url="login")
 def import_products(request):
     denied = require_roles(request, 'admin', 'stoo')
@@ -2068,124 +2086,175 @@ def import_products(request):
     if not upload:
         messages.error(request, _("Chagua Excel file kwanza."))
         return redirect("stoo_bidhaa")
+
     try:
-        # Current dependency set uses openpyxl, so XLSX/XLSM are the supported formats.
+        duka = get_store_profile(request, create=True)
+        if not duka:
+            raise ValueError("Biashara haijapatikana.")
+        # Use worksheet contents rather than ZIP bytes: Excel may rewrite workbook
+        # metadata when the same sheet is saved again without changing its products.
+        upload.seek(0)
         wb = load_workbook(upload, read_only=True, data_only=True)
         ws = wb.active
         rows = list(ws.iter_rows(values_only=True))
         if not rows:
             raise ValueError("Excel haina data.")
-        headers = [str(v or "").strip().lower() for v in rows[0]]
-        # SURGERY FIX: Tumelegeza masharti ili Excel isome bila kikwazo
-        aliases = {
-            "name": ["jina_la_bidhaa", "jina", "product", "product name", "bidhaa", "item", "description", "jina la bidhaa"],
-            "barcode": ["barcode", "factory barcode", "barcode ya kiwandani", "ean", "code"],
-            "category": ["kategoria", "category", "aina"],
-            "buying": ["bei_ya_kununulia", "buying price", "cost", "bei ya kununua", "bei"],
-            "selling": ["bei_ya_kuuzia", "selling price", "price", "bei ya kuuza", "retail"],
-            "qty": ["idadi", "qty", "quantity", "stock", "pcs", "mzigo", "kiasi"],
-            "notes": ["maelekezo_maalum", "maelezo", "description", "notes"],
-        }
-        idx = {k: next((headers.index(n) for n in names if n in headers), None) for k, names in aliases.items()}
-        
-        # Kama hakuna headers, tunassumye Column A ni Majina na Column B ni Idadi (Fallback Mode)
-        if idx["name"] is None:
-            idx["name"] = 0
-        if idx["qty"] is None:
-            idx["qty"] = 1
-
-        created = 0
+        file_sha256 = _product_workbook_sha256(rows)
         queue = []
-        duka = get_store_profile(request, create=True)
-        business_type = getattr(duka, "business_type", "GENERAL") or "GENERAL"
-        ensure_business_categories(business_type)
+        created = 0
+        duplicate_upload = False
 
-        for row in rows[1:]:
-            get = lambda key: row[idx[key]] if idx.get(key) is not None and idx[key] < len(row) else None
-            name = str(get("name") or "").strip()
-            if not name:
-                continue
+        # Save the fingerprint and imported rows in one transaction. The unique
+        # constraint also prevents two concurrent requests importing the same file.
+        with transaction.atomic():
+            try:
+                with transaction.atomic():
+                    import_receipt = ProductImportReceipt.objects.create(
+                        duka=duka,
+                        sha256=file_sha256,
+                        original_filename=(upload.name or "")[:255],
+                        imported_by=request.user,
+                    )
+            except IntegrityError:
+                if ProductImportReceipt.objects.filter(duka=duka, sha256=file_sha256).exists():
+                    duplicate_upload = True
+                else:
+                    raise
 
-            factory = str(get("barcode") or "").strip()
-            code = factory or generate_internal_barcode()
-            if Bidhaa.objects.filter(barcode=code).exists():
-                continue
+            if not duplicate_upload:
+                headers = [str(v or "").strip().lower() for v in rows[0]]
+                aliases = {
+                    "name": ["jina_la_bidhaa", "jina", "product", "product name", "bidhaa", "item", "description", "jina la bidhaa"],
+                    "barcode": ["barcode", "factory barcode", "barcode ya kiwandani", "ean", "code"],
+                    "category": ["kategoria", "category", "aina"],
+                    "buying": ["bei_ya_kununulia", "buying price", "cost", "bei ya kununua", "bei"],
+                    "selling": ["bei_ya_kuuzia", "selling price", "price", "bei ya kuuza", "retail"],
+                    "qty": ["idadi", "qty", "quantity", "stock", "pcs", "mzigo", "kiasi"],
+                    "notes": ["maelekezo_maalum", "maelezo", "description", "notes"],
+                }
+                idx = {k: next((headers.index(n) for n in names if n in headers), None) for k, names in aliases.items()}
 
-            raw_category = str(get("category") or "").strip()
-            cat = None
-            if raw_category:
-                cat, _ = Kategoria.objects.get_or_create(
-                    jina=raw_category,
-                    business_type=business_type,
-                    defaults={"is_custom": True},
-                )
+                # Backward-compatible fallback: Column A is product name and Column B is quantity.
+                if idx["name"] is None:
+                    idx["name"] = 0
+                if idx["qty"] is None:
+                    idx["qty"] = 1
 
-            buying_raw = get("buying")
-            selling_raw = get("selling")
-            qty_raw = get("qty")
-            notes_raw = get("notes")
+                incoming_products = []
+                for row in rows[1:]:
+                    get = lambda key: row[idx[key]] if idx.get(key) is not None and idx[key] < len(row) else None
+                    name = str(get("name") or "").strip()
+                    if name:
+                        incoming_products.append((name, str(get("barcode") or "").strip()))
 
-            buying_missing = idx["buying"] is None or buying_raw in (None, "")
-            selling_missing = idx["selling"] is None or selling_raw in (None, "")
-            stock_missing = idx["qty"] is None or qty_raw in (None, "")
-            category_missing = idx["category"] is None or raw_category == ""
+                # This also protects imports made before file fingerprints were introduced.
+                if incoming_products and all(
+                    Bidhaa.objects.filter(duka=duka, barcode=barcode).exists()
+                    if barcode else Bidhaa.objects.filter(duka=duka, jina_la_bidhaa__iexact=name).exists()
+                    for name, barcode in incoming_products
+                ):
+                    duplicate_upload = True
 
-            buying_value = Decimal("0.00")
-            selling_value = Decimal("0.00")
-            qty_value = 0
-            if not buying_missing:
-                buying_value = parse_decimal(buying_raw, None)
-                if buying_value is None or buying_value < 0:
-                    buying_missing = True
-                    buying_value = Decimal("0.00")
-            if not selling_missing:
-                selling_value = parse_decimal(selling_raw, None)
-                if selling_value is None or selling_value < 0:
-                    selling_missing = True
-                    selling_value = Decimal("0.00")
-            if not stock_missing:
-                try:
-                    qty_value = int(qty_raw)
-                    if qty_value < 0:
-                        raise ValueError
-                except (TypeError, ValueError):
-                    stock_missing = True
-                    qty_value = 0
+                if not duplicate_upload:
+                    business_type = getattr(duka, "business_type", "GENERAL") or "GENERAL"
+                    ensure_business_categories(business_type)
 
-            location_mode = bool(duka and getattr(duka, "inventory_location_mode", False))
-            bidhaa = Bidhaa.objects.create(
-                duka=duka,
-                jina_la_bidhaa=name,
-                barcode=code,
-                kategoria=cat,
-                bei_ya_kununulia=buying_value,
-                bei_ya_kuuzia=selling_value,
-                idadi_stoo=0 if location_mode else qty_value,
-                maelekezo_maalum=str(notes_raw or "").strip() or None,
-            )
-            if location_mode and qty_value > 0:
-                store_location, _ = ensure_inventory_locations(duka)
-                add_stock(
-                    duka=duka, bidhaa=bidhaa, location=store_location, quantity=qty_value,
-                    actor=request.user, reference=f"IMPORT-{bidhaa.id}",
-                    reason="Opening stock kupitia Import Excel", movement_type="OPENING",
-                )
-            created += 1
+                    for row in rows[1:]:
+                        get = lambda key: row[idx[key]] if idx.get(key) is not None and idx[key] < len(row) else None
+                        name = str(get("name") or "").strip()
+                        if not name:
+                            continue
 
-            missing_fields = []
-            if category_missing:
-                missing_fields.append("category")
-            if buying_missing:
-                missing_fields.append("buying")
-            if selling_missing:
-                missing_fields.append("selling")
-            if stock_missing:
-                missing_fields.append("stock")
-            if missing_fields:
-                queue.append({"id": bidhaa.id, "fields": missing_fields})
+                        factory = str(get("barcode") or "").strip()
+                        if factory and Bidhaa.objects.filter(duka=duka, barcode=factory).exists():
+                            continue
+                        if not factory and Bidhaa.objects.filter(duka=duka, jina_la_bidhaa__iexact=name).exists():
+                            continue
+                        code = factory or generate_internal_barcode()
 
-        _save_import_queue(request, queue)
-        messages.success(request, _('Excel imeingizwa: bidhaa %(created)s zimesajiliwa.') % {'created': str(created)})
+                        raw_category = str(get("category") or "").strip()
+                        cat = None
+                        if raw_category:
+                            cat, _ = Kategoria.objects.get_or_create(
+                                jina=raw_category,
+                                business_type=business_type,
+                                defaults={"is_custom": True},
+                            )
+
+                        buying_raw = get("buying")
+                        selling_raw = get("selling")
+                        qty_raw = get("qty")
+                        notes_raw = get("notes")
+
+                        buying_missing = idx["buying"] is None or buying_raw in (None, "")
+                        selling_missing = idx["selling"] is None or selling_raw in (None, "")
+                        stock_missing = idx["qty"] is None or qty_raw in (None, "")
+                        category_missing = idx["category"] is None or raw_category == ""
+
+                        buying_value = Decimal("0.00")
+                        selling_value = Decimal("0.00")
+                        qty_value = 0
+                        if not buying_missing:
+                            buying_value = parse_decimal(buying_raw, None)
+                            if buying_value is None or buying_value < 0:
+                                buying_missing = True
+                                buying_value = Decimal("0.00")
+                        if not selling_missing:
+                            selling_value = parse_decimal(selling_raw, None)
+                            if selling_value is None or selling_value < 0:
+                                selling_missing = True
+                                selling_value = Decimal("0.00")
+                        if not stock_missing:
+                            try:
+                                qty_value = int(qty_raw)
+                                if qty_value < 0:
+                                    raise ValueError
+                            except (TypeError, ValueError):
+                                stock_missing = True
+                                qty_value = 0
+
+                        location_mode = bool(getattr(duka, "inventory_location_mode", False))
+                        bidhaa = Bidhaa.objects.create(
+                            duka=duka,
+                            jina_la_bidhaa=name,
+                            barcode=code,
+                            kategoria=cat,
+                            bei_ya_kununulia=buying_value,
+                            bei_ya_kuuzia=selling_value,
+                            idadi_stoo=0 if location_mode else qty_value,
+                            maelekezo_maalum=str(notes_raw or "").strip() or None,
+                        )
+                        if location_mode and qty_value > 0:
+                            store_location, _ = ensure_inventory_locations(duka)
+                            add_stock(
+                                duka=duka, bidhaa=bidhaa, location=store_location, quantity=qty_value,
+                                actor=request.user, reference=f"IMPORT-{bidhaa.id}",
+                                reason="Opening stock kupitia Import Excel", movement_type="OPENING",
+                            )
+                        created += 1
+
+                        missing_fields = []
+                        if category_missing:
+                            missing_fields.append("category")
+                        if buying_missing:
+                            missing_fields.append("buying")
+                        if selling_missing:
+                            missing_fields.append("selling")
+                        if stock_missing:
+                            missing_fields.append("stock")
+                        if missing_fields:
+                            queue.append({"id": bidhaa.id, "fields": missing_fields})
+
+                import_receipt.products_created = created
+                import_receipt.save(update_fields=["products_created"])
+
+        wb.close()
+
+        if duplicate_upload:
+            messages.error(request, _("Faili hili au bidhaa zake tayari zipo kwenye biashara hii. Hakuna bidhaa zilizoongezwa tena."))
+        else:
+            _save_import_queue(request, queue)
+            messages.success(request, _('Excel imeingizwa: bidhaa %(created)s zimesajiliwa.') % {'created': str(created)})
     except Exception as exc:
         logger.exception("Product import failed")
         messages.error(request, _('Import imeshindikana: %(exc)s') % {'exc': str(exc)})
