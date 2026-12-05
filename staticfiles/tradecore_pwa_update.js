@@ -1,11 +1,11 @@
-/* TradeCore PWA release updater — v1.2.6.
+/* TradeCore PWA release updater — v1.3.9.
  * Shows a real cache-preparation progress screen only for an already-installed
  * PWA receiving a newer service worker. It never touches IndexedDB sales data.
  */
 (function () {
     'use strict';
 
-    const APP_VERSION = '1.2.6';
+    const APP_VERSION = '1.3.9';
     const SERVICE_WORKER_URL = '/service-worker.js';
     let registrationPromise = null;
     let registration = null;
@@ -193,7 +193,7 @@
         nodes.title.textContent = 'TradeCore imesasishwa';
         nodes.error.hidden = true;
         nodes.retry.hidden = true;
-        setCopy('Toleo v1.2.6 limewekwa tayari. Tunafungua mfumo...');
+        setCopy('Toleo v1.3.9 limewekwa tayari. Tunafungua mfumo...');
         window.setTimeout(() => window.location.reload(), 650);
     }
 
