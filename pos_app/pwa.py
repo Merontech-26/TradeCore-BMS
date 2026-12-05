@@ -4,13 +4,13 @@ from django.views.decorators.http import require_GET
 
 
 # TradeCore application release. Keep in sync with templates and the PWA updater.
-APP_VERSION = "1.3.10"
+APP_VERSION = "1.3.9"
 
 # Static asset cache + safe client-side background-sync queue.
 # No Django business data is cached here. Sales data lives in the PWA's
 # IndexedDB queue and is posted back to the existing /mauzo/ endpoint.
-SERVICE_WORKER_JS = r'''const APP_VERSION = "1.3.10";
-const CACHE_NAME = "tradecore-static-v1.3.10";
+SERVICE_WORKER_JS = r'''const APP_VERSION = "1.3.9";
+const CACHE_NAME = "tradecore-static-v1.3.9-build2";
 const CACHE_PREFIX = "tradecore-static-";
 // Required app shell assets. Never cache authenticated HTML or business data.
 const CORE_ASSETS = [
@@ -18,7 +18,6 @@ const CORE_ASSETS = [
   "/static/tradecore_pwa.js",
   "/static/tradecore_pwa_update.js",
   "/static/manifest.webmanifest",
-  "/static/logo.png",
   "/static/tradecore-icon-192.png",
   "/static/tradecore_brand_logo.png",
   "/static/tradecore-icon-180.png",
@@ -46,7 +45,7 @@ async function notifyClients(type, details = {}) {
   for (const client of clients) {
     // Keep installed updaters from recent releases able to finish the upgrade
     // prompt while this release activates and downloads refreshed assets.
-    for (const version of new Set([APP_VERSION, "1.3.9", "1.3.8", "1.3.7"])) {
+    for (const version of new Set([APP_VERSION, "1.3.10", "1.3.9", "1.3.8", "1.3.7"])) {
       client.postMessage({ type, version, ...details });
     }
   }
@@ -129,8 +128,8 @@ self.addEventListener("activate", event => {
 function offlineNavigationResponse() {
   const html = `<!doctype html><html lang="sw"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-    <meta name="theme-color" content="#5b21b6"><title>TradeCore — Offline</title>
-    <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f5f3f7;color:#211b2b;font:16px system-ui,-apple-system,sans-serif;padding:24px;box-sizing:border-box}.card{max-width:420px;background:#fff;border-radius:24px;padding:30px;box-shadow:0 18px 55px #211b2b18;text-align:center}.mark{margin:auto auto 18px;width:64px;height:64px;overflow:hidden;border-radius:20px;background:#24103e;box-shadow:0 12px 30px #5b21b633}.mark img{width:100%;height:100%;display:block}.muted{color:#6f6879;line-height:1.6}button{border:0;border-radius:12px;background:#5b21b6;color:#fff;padding:13px 20px;font-weight:700;font-size:15px;cursor:pointer}</style></head>
+    <meta name="theme-color" content="#ffffff"><title>TradeCore — Offline</title>
+    <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f5f3f7;color:#211b2b;font:16px system-ui,-apple-system,sans-serif;padding:24px;box-sizing:border-box}.card{max-width:420px;background:#fff;border-radius:24px;padding:30px;box-shadow:0 18px 55px #211b2b18;text-align:center}.mark{margin:auto auto 18px;width:64px;height:64px;overflow:hidden;border-radius:18px;background:#fff;border:1px solid #eee9f5;box-shadow:0 10px 24px #211b2b12}.mark img{width:100%;height:100%;display:block}.muted{color:#6f6879;line-height:1.6}button{border:0;border-radius:12px;background:#5b21b6;color:#fff;padding:13px 20px;font-weight:700;font-size:15px;cursor:pointer}</style></head>
     <body><main class="card"><div class="mark"><img src="/static/tradecore-icon-192.png" alt="TradeCore"></div><h1>Huna muunganisho wa internet</h1>
     <p class="muted">TradeCore haijahifadhi ukurasa huu kwa sababu taarifa za biashara na akaunti hulindwa. Mauzo yaliyohifadhiwa kwenye offline queue yako salama kwenye kifaa hiki. Unganisha internet kisha jaribu tena.</p>
     <button type="button" onclick="location.reload()">Jaribu tena</button></main></body></html>`;

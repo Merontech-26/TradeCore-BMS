@@ -19,12 +19,12 @@
             } catch (error) { /* Keep the browser default if storage is unavailable. */ }
         })();
     </script>
-    <meta name="tradecore-app-version" content="1.3.5">
+    <meta name="tradecore-app-version" content="1.3.9">
     <meta name="google" content="notranslate">
     <title>{% block title %}TradeCore POS{% endblock %}</title>
     {% load static %}
-    <link rel="manifest" href="{% static 'manifest.webmanifest' %}?v=1.3.5">
-    <meta name="theme-color" content="#5b21b6" id="tradecoreThemeColor">
+    <link rel="manifest" href="{% static 'manifest.webmanifest' %}?v=1.3.9">
+    <meta name="theme-color" content="#ffffff" id="tradecoreThemeColor">
     <script id="tradecore-theme-first-paint-init">
         (function () {
             var root = document.documentElement;
@@ -60,7 +60,7 @@
                 'teal-velvet': '#4F7771', 'teal-velvet-dark': '#A7C7C0'
             };
             var metaThemeColor = document.querySelector('meta[name="theme-color"]');
-            if (metaThemeColor) metaThemeColor.content = themeColors[savedTheme] || (dark ? '#0f172a' : '#5b21b6');
+            if (metaThemeColor) metaThemeColor.content = '#ffffff';
         })();
     </script>
 
@@ -68,15 +68,52 @@
         (function () {
             try {
                 var installed = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-                var lastLaunch = Number(sessionStorage.getItem('tradecore-pwa-last-launch') || 0);
-                if (!installed || (Date.now() - lastLaunch < 2 * 60 * 60 * 1000)) return;
-                sessionStorage.setItem('tradecore-pwa-last-launch', String(Date.now()));
-                document.documentElement.classList.add('tradecore-pwa-launching');
-                var finishLaunch = function () {
-                    window.setTimeout(function () { document.documentElement.classList.remove('tradecore-pwa-launching'); }, 180);
+                var wasActive = false;
+                var hiddenAt = 0;
+                var storageAvailable = true;
+                try {
+                    wasActive = sessionStorage.getItem('tradecore-launch-window-active') === '1';
+                    hiddenAt = Number(sessionStorage.getItem('tradecore-launch-hidden-at') || 0);
+                    sessionStorage.setItem('tradecore-launch-window-active', '1');
+                    sessionStorage.removeItem('tradecore-launch-hidden-at');
+                } catch (storageError) { storageAvailable = false; }
+                var shouldShow = storageAvailable
+                    ? (!wasActive || (installed && hiddenAt && Date.now() - hiddenAt >= 6000))
+                    : installed;
+                var showLaunch = function () {
+                    var startedAt = Date.now();
+                    var ended = false;
+                    var finish = function () {
+                        if (ended) return;
+                        ended = true;
+                        document.documentElement.classList.remove('tradecore-launching');
+                        var screen = document.getElementById('tradecoreLaunchScreen');
+                        if (screen) screen.setAttribute('aria-hidden', 'true');
+                    };
+                    var finishAfterMinimum = function () {
+                        window.setTimeout(finish, Math.max(0, 1100 - (Date.now() - startedAt)));
+                    };
+                    var screen = document.getElementById('tradecoreLaunchScreen');
+                    if (screen) screen.setAttribute('aria-hidden', 'false');
+                    document.documentElement.classList.add('tradecore-launching');
+                    if (document.readyState === 'complete') finishAfterMinimum();
+                    else window.addEventListener('load', finishAfterMinimum, { once: true });
+                    window.setTimeout(finish, 10000);
                 };
-                window.addEventListener('load', finishLaunch, { once: true });
-                window.setTimeout(finishLaunch, 1700);
+                if (shouldShow) showLaunch();
+                if (installed) document.addEventListener('visibilitychange', function () {
+                    try {
+                        if (document.visibilityState === 'hidden') {
+                            sessionStorage.setItem('tradecore-launch-hidden-at', String(Date.now()));
+                            return;
+                        }
+                        var resumedAt = Number(sessionStorage.getItem('tradecore-launch-hidden-at') || 0);
+                        sessionStorage.removeItem('tradecore-launch-hidden-at');
+                        if (resumedAt && Date.now() - resumedAt >= 6000) showLaunch();
+                    } catch (storageError) {
+                        if (document.visibilityState === 'visible') showLaunch();
+                    }
+                });
             } catch (error) { /* Keep the app available if browser storage is restricted. */ }
         })();
     </script>
@@ -311,12 +348,12 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
         }
     </style>
     {% endif %}
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="TradeCore">
     <meta name="application-name" content="TradeCore">
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'tradecore-icon-180.png' %}">
     <link rel="icon" type="image/png" sizes="192x192" href="{% static 'tradecore-icon-192.png' %}">
-    <link rel="stylesheet" href="{% static 'tradecore_pwa.css' %}?v=20261130-tradecore-sheets-135">
+    <link rel="stylesheet" href="{% static 'tradecore_pwa.css' %}?v=1.3.9">
     <style id="tradecore-pwa-critical-visibility">
         /* Critical visibility guard: keeps PWA-only surfaces out of desktop even if the custom stylesheet is loading late. */
         .tradecore-mobile-only, .tradecore-mobile-sheet, #tradecoreMobileTabbar { display: none !important; }
@@ -1102,9 +1139,8 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
 <div id="tradecoreLaunchScreen" class="tradecore-launch-screen" aria-hidden="true" hidden>
     <div class="tradecore-launch-glow" aria-hidden="true"></div>
     <div class="tradecore-launch-content">
-        <img class="tradecore-launch-icon" src="{% static 'tradecore_brand_logo.png' %}" alt="" width="144" height="96" fetchpriority="high">
+        <img class="tradecore-launch-icon" src="{% static 'tradecore-icon-512.png' %}" alt="TradeCore" width="144" height="144" fetchpriority="high">
         <div class="tradecore-launch-wordmark">TradeCore</div>
-        <div class="tradecore-launch-tagline">{% trans "Biashara yako, kwa urahisi." %}</div>
         <div class="tradecore-launch-indicator" aria-label="{% trans 'Inafungua TradeCore' %}"><span></span><span></span><span></span></div>
     </div>
 </div>
@@ -1646,7 +1682,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
             <p class="text-[8px] sm:text-[9px] font-semibold text-gray-400 tracking-wide leading-none">
                 {% trans "Imewezeshwa na" %} <span class="font-black text-purple-900">Meron Tech</span>
                 <span class="mx-1 text-gray-300">•</span>
-                <span class="font-bold text-gray-500">v1.3.5</span>
+                <span class="font-bold text-gray-500">v1.3.9</span>
             </p>
         </footer>
 
@@ -1949,7 +1985,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
     </footer>
   </section>
 </div>
-<script src="{% static 'tradecore_lock_wallpaper.js' %}?v=1.3.6" defer></script>
+<script src="{% static 'tradecore_lock_wallpaper.js' %}?v=1.3.9" defer></script>
 
 <div id="tradecorePrinterSettingsModal" class="fixed inset-0 z-[260] hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="tradecorePrinterSettingsTitle" onclick="if(event.target===this)tradeCoreClosePrinterSettings()">
   <div class="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl">
@@ -2155,7 +2191,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                 root.dataset.theme = theme;
                 root.classList.toggle('dark', /-dark$/.test(theme));
                 try { localStorage.setItem('tradecore_theme_{{ request.user.id|default:"session" }}', theme); } catch (error) {}
-                if (metaThemeColor) metaThemeColor.content = metaColors[theme];
+                if (metaThemeColor) metaThemeColor.content = '#ffffff';
                 window.TradeCoreOliveTheme?.apply?.();
                 return;
             }
@@ -2166,16 +2202,16 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
             if (theme === 'dark') {
                 root.classList.add('dark');
                 try { localStorage.setItem('tradecore_theme_{{ request.user.id|default:"session" }}', 'dark'); } catch (error) {}
-                if (metaThemeColor) metaThemeColor.content = '#0f172a';
+                if (metaThemeColor) metaThemeColor.content = '#ffffff';
             } else if (theme === 'light') {
                 root.classList.remove('dark');
                 try { localStorage.setItem('tradecore_theme_{{ request.user.id|default:"session" }}', 'light'); } catch (error) {}
-                if (metaThemeColor) metaThemeColor.content = '#5b21b6';
+                if (metaThemeColor) metaThemeColor.content = '#ffffff';
             } else {
                 try { localStorage.removeItem('tradecore_theme_{{ request.user.id|default:"session" }}'); } catch (error) {}
                 const prefersDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
                 root.classList.toggle('dark', prefersDark);
-                if (metaThemeColor) metaThemeColor.content = prefersDark ? '#0f172a' : '#5b21b6';
+                if (metaThemeColor) metaThemeColor.content = '#ffffff';
             }
         }
 
@@ -2762,7 +2798,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
             }
         }
     </script>
-    <script src="{% static 'tradecore_pwa_update.js' %}?v=1.3.5" defer></script>
+    <script src="{% static 'tradecore_pwa_update.js' %}?v=1.3.9" defer></script>
     <script src="{% static 'tradecore_pwa.js' %}?v=20261130-tradecore-sheets-135" defer></script>
 
     

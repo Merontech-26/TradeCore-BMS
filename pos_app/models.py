@@ -1551,6 +1551,7 @@ class PurchaseRequest(models.Model):
     STATUS_CHOICES = (
         ("PENDING", _("Pending")),
         ("APPROVED", _("Approved")),
+        ("CHANGES_REQUESTED", _("Changes Requested")),
         ("REJECTED", _("Rejected")),
         ("CANCELLED", _("Cancelled")),
     )
@@ -1578,6 +1579,10 @@ class PurchaseRequest(models.Model):
         max_length=100,
         default="Stoo",
     )
+    supplier_name = models.CharField(max_length=160, blank=True, default="")
+    supplier_phone = models.CharField(max_length=30, blank=True, default="")
+    requested_delivery_date = models.DateField(null=True, blank=True)
+    reviewer_note = models.TextField(blank=True, default="")
     status = models.CharField(
         max_length=20,
         choices=STATUS_CHOICES,
@@ -1632,6 +1637,10 @@ class PurchaseRequestItem(models.Model):
         validators=[MinValueValidator(Decimal("0.00"))],
     )
     current_stock = models.PositiveIntegerField(default=0)
+    store_stock = models.PositiveIntegerField(default=0)
+    shop_stock = models.PositiveIntegerField(default=0)
+    received_last_30_days = models.PositiveIntegerField(default=0)
+    sold_last_30_days = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

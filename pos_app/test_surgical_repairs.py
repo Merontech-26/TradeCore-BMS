@@ -112,10 +112,10 @@ class PwaRepairRegressionTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["X-TradeCore-App-Version"], APP_VERSION)
-        self.assertEqual(APP_VERSION, "1.2.5")
+        self.assertEqual(APP_VERSION, "1.3.9")
         self.assertIn("no-cache", response["Cache-Control"])
         self.assertIn("no-store", response["Cache-Control"])
-        self.assertIn('const CACHE_NAME = "tradecore-static-v1.2.5-', worker)
+        self.assertIn('const CACHE_NAME = "tradecore-static-v1.3.9-', worker)
         self.assertIn('"/static/wallpapers/wallpaper-video.mp4"', worker)
         self.assertIn('url.pathname.startsWith("/static/")', worker)
         self.assertIn('key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME', worker)

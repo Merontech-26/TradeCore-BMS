@@ -602,8 +602,24 @@ const INVENTORY_I18N = {
   "stock_zero_required": "{% trans 'Out of stock (selected automatically)' %}",
   "stock_low_optional": "{% trans 'Low stock (1–5, optional)' %}",
   "loading_low_stock": "{% trans 'Loading low-stock products…' %}",
-  "supplier_order_status": "{% trans 'Enter the supplier name, review quantities, then create the PDF.' %}",
+  "supplier_order_status": "{% if supplier_order_requires_approval %}{% trans 'Review the stock comparison and send this order to the boss/admin. The PDF unlocks after approval.' %}{% else %}{% trans 'Enter the supplier name, review quantities, then create the PDF.' %}{% endif %}",
   "create_pdf": "{% trans 'Create PDF' %}",
+  "send_for_approval": "{% trans 'Send for approval' %}",
+  "sending_for_approval": "{% trans 'Sending for approval…' %}",
+  "sent_for_approval": "{% trans 'Sent for approval' %}",
+  "sending_order_request": "{% trans 'Sending order request to the boss/admin…' %}",
+  "request_submit_failed": "{% trans 'Could not send the order request.' %}",
+  "request_sent_for_review": "{% trans 'The order request was sent for review.' %}",
+  "loading_order_request": "{% trans 'Loading the order request…' %}",
+  "order_request_unavailable": "{% trans 'This order request is not available.' %}",
+  "request_approved": "{% trans 'Approved:' %}",
+  "create_pdf_now": "{% trans 'You can now create the supplier PDF.' %}",
+  "request_returned_for_changes": "{% trans 'Returned for changes:' %}",
+  "store_short": "{% trans 'Store' %}",
+  "shop_short": "{% trans 'Shop' %}",
+  "received_30d_short": "{% trans 'Received (30d)' %}",
+  "sold_30d_short": "{% trans 'Sold (30d)' %}",
+  "requested_products": "{% trans 'Products in request' %}",
   "download": "{% trans 'Download' %}",
   "selected_stock_status": "{% trans 'Out-of-stock products are selected. You can optionally add products with 1–5 units.' %}",
   "whatsapp_ready": "{% trans 'Share sheet opened. Choose WhatsApp to send the PDF.' %}",
@@ -2446,6 +2462,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 .supplier-order-row.is-required{background:#fffafb;border-color:#f5d9e1}.supplier-order-row.is-added{border-color:#d9c9ee;background:#fcfaff}
 .supplier-order-check{width:16px;height:16px;accent-color:#5b21b6;cursor:pointer}
 .supplier-order-product{min-width:0}.supplier-order-product strong{display:block;font-size:10px;font-weight:900;color:#302638;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.supplier-order-product small{display:block;margin-top:2px;font-size:8px;color:#9b91a1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.supplier-order-product .supplier-order-comparison{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.45;font-size:7px}
 .supplier-order-stock{text-align:center;font-size:8px;font-weight:800;color:#93899a}.supplier-order-stock strong{display:block;font-size:13px;color:#be123c;font-variant-numeric:tabular-nums}.supplier-order-row.is-added .supplier-order-stock strong{color:#b45309}
 .supplier-order-qty{width:100%;height:34px;padding:0 7px;border:1px solid #e5ddea;border-radius:9px;text-align:center;font-size:11px;font-weight:950;color:#32243f;background:#fff;font-variant-numeric:tabular-nums}.supplier-order-qty:disabled{opacity:.35;background:#f4f1f5}
 .supplier-order-group{padding:7px 3px 2px;font-size:8px;font-weight:950;letter-spacing:.08em;text-transform:uppercase;color:#8c8294}
@@ -3378,11 +3395,11 @@ document.addEventListener('DOMContentLoaded',()=>{
     </div>
 
     <label class="inventory-form-field supplier-order-notes"><span>{% trans "Additional notes for supplier (optional)" %}</span><textarea id="supplierOrderNotes" class="inventory-input" rows="2" maxlength="1200" placeholder="{% trans 'Example: Please confirm the products are genuine…' %}"></textarea></label>
-    <div id="supplierOrderStatus" class="supplier-order-status" role="status" aria-live="polite">{% trans "Enter the supplier name, review quantities, then create the PDF." %}</div>
+    <div id="supplierOrderStatus" class="supplier-order-status" role="status" aria-live="polite">{% if supplier_order_requires_approval %}{% trans "Review the stock comparison and send this order to the boss/admin. The PDF unlocks after approval." %}{% else %}{% trans "Enter the supplier name, review quantities, then create the PDF." %}{% endif %}</div>
 
     <footer class="supplier-order-footer">
       <button type="button" class="inventory-secondary-btn" onclick="closeInventorySupplierOrder()">{% trans "Close" %}</button>
-      <button type="button" id="supplierOrderGenerateBtn" class="inventory-primary-btn">{% trans "Create PDF" %}</button>
+      <button type="button" id="supplierOrderGenerateBtn" class="inventory-primary-btn">{% if supplier_order_requires_approval %}{% trans "Send for approval" %}{% else %}{% trans "Create PDF" %}{% endif %}</button>
       <button type="button" id="supplierOrderDownloadBtn" class="supplier-order-action-btn" disabled>{% trans "Download" %}</button>
       <button type="button" id="supplierOrderPrintBtn" class="supplier-order-action-btn" disabled>{% trans "Print" %}</button>
       <button type="button" id="supplierOrderWhatsAppBtn" class="supplier-order-whatsapp-btn" disabled>WhatsApp</button>
@@ -3466,7 +3483,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   window.__tradecoreSupplierOrderInstalled = true;
 
   const $ = id => document.getElementById(id);
-  const state = { products: [], pdfBlob: null, filename: '', objectUrl: '', dirty: true };
+  const requiresApproval = {{ supplier_order_requires_approval|yesno:"true,false" }};
+  const state = { products: [], pdfBlob: null, filename: '', objectUrl: '', dirty: true, mode: 'new', requestId: null, readOnly: false };
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const stockOf = card => {
     const raw = card?.dataset?.stock;
@@ -3485,11 +3503,15 @@ document.addEventListener('DOMContentLoaded',()=>{
     else showStatus(message);
   };
   const markDirty = () => {
+    if(state.readOnly || state.mode==='pending') return;
     state.dirty = true;
     state.pdfBlob = null;
     ['supplierOrderDownloadBtn','supplierOrderPrintBtn','supplierOrderWhatsAppBtn'].forEach(id => { if($(id)) $(id).disabled = true; });
-    if($('supplierOrderGenerateBtn')) $('supplierOrderGenerateBtn').disabled = false;
+    if($('supplierOrderGenerateBtn')) { $('supplierOrderGenerateBtn').disabled = false; $('supplierOrderGenerateBtn').textContent = generateButtonLabel(); }
   };
+  const generateButtonLabel = () => requiresApproval
+    ? (state.mode==='approved' ? inventoryT('create_pdf') : state.mode==='pending' ? inventoryT('sent_for_approval') : inventoryT('send_for_approval'))
+    : inventoryT('create_pdf');
   const selectedRows = () => Array.from(document.querySelectorAll('#supplierOrderItems .supplier-order-row')).filter(row => {
     const check = row.querySelector('.supplier-order-check');
     return !!check?.checked;
@@ -3515,7 +3537,9 @@ document.addEventListener('DOMContentLoaded',()=>{
       const name = (card.querySelector('.inventory-product-name')?.textContent || card.dataset.name || `${inventoryT('name')} #${id}`).trim();
       const barcode = (card.querySelector('[data-product-barcode]')?.textContent || card.dataset.barcode || '').replace(/^Barcode\s*[·:]?\s*/i,'').trim();
       const category = (card.querySelector('.inventory-product-meta')?.textContent || '').trim();
-      products.push({id,name,barcode,category,stock,required:stock===0,selected:stock===0,quantity:Math.max(1,10-stock)});
+      const storeStock=Number(card.querySelector('[data-store-stock]')?.textContent||0)||0;
+      const shopStock=Number(card.querySelector('[data-shop-stock]')?.textContent||0)||0;
+      products.push({id,name,barcode,category,stock,storeStock,shopStock,received:0,sold:0,required:stock===0,selected:stock===0,quantity:Math.max(1,10-stock)});
     });
     products.sort((a,b)=>a.stock-b.stock || a.name.localeCompare(b.name));
     return products;
@@ -3529,27 +3553,32 @@ document.addEventListener('DOMContentLoaded',()=>{
     }
     const out = state.products.filter(p=>p.stock===0);
     const low = state.products.filter(p=>p.stock>0 && p.stock<=5);
+    const other = state.products.filter(p=>p.stock>5);
     const rowHtml = p => `<div class="supplier-order-row ${p.required?'is-required':''} ${p.selected&&!p.required?'is-added':''}" data-id="${p.id}" data-search="${escapeHtml((p.name+' '+p.barcode+' '+p.category).toLowerCase())}">
-      <input class="supplier-order-check" type="checkbox" ${p.selected?'checked':''} ${p.required?'checked disabled':''} aria-label="${inventoryT('include_product')} ${escapeHtml(p.name)}">
-      <div class="supplier-order-product"><strong title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</strong><small>${escapeHtml(p.barcode || inventoryT('barcode_not_set_label'))}${p.category?' · '+escapeHtml(p.category):''}</small></div>
+      <input class="supplier-order-check" type="checkbox" ${p.selected?'checked':''} ${(p.required||state.readOnly)?'checked disabled':''} aria-label="${inventoryT('include_product')} ${escapeHtml(p.name)}">
+      <div class="supplier-order-product"><strong title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</strong><small>${escapeHtml(p.barcode || inventoryT('barcode_not_set_label'))}${p.category?' · '+escapeHtml(p.category):''}</small><small class="supplier-order-comparison">${inventoryT('store_short')} ${p.storeStock||0} · ${inventoryT('shop_short')} ${p.shopStock||0} · ${inventoryT('received_30d_short')} ${p.received||0} · ${inventoryT('sold_30d_short')} ${p.sold||0}</small></div>
       <div class="supplier-order-stock">${inventoryT('stock')}<strong>${p.stock}</strong></div>
-      <input class="supplier-order-qty" type="number" min="1" max="1000000" step="1" value="${p.quantity}" ${p.selected?'':'disabled'} aria-label="${inventoryT('quantity_order_label')} ${escapeHtml(p.name)}">
+      <input class="supplier-order-qty" type="number" min="1" max="1000000" step="1" value="${p.quantity}" ${p.selected&&!state.readOnly?'':'disabled'} aria-label="${inventoryT('quantity_order_label')} ${escapeHtml(p.name)}">
     </div>`;
     host.innerHTML = (out.length?`<div class="supplier-order-group">${inventoryT('out_group')} (${out.length})</div>${out.map(rowHtml).join('')}`:'') +
-      (low.length?`<div class="supplier-order-group">${inventoryT('low_group')} (${low.length})</div>${low.map(rowHtml).join('')}`:'');
+      (low.length?`<div class="supplier-order-group">${inventoryT('low_group')} (${low.length})</div>${low.map(rowHtml).join('')}`:'') +
+      (other.length?`<div class="supplier-order-group">${inventoryT('requested_products')} (${other.length})</div>${other.map(rowHtml).join('')}`:'');
     updateCounters();
-    host.querySelectorAll('.supplier-order-check').forEach(check=>check.addEventListener('change',()=>{
+    host.querySelectorAll('.supplier-order-check:not(:disabled)').forEach(check=>check.addEventListener('change',()=>{
       const row=check.closest('.supplier-order-row');
       const qty=row?.querySelector('.supplier-order-qty');
       if(qty) qty.disabled=!check.checked;
       row?.classList.toggle('is-added',check.checked && !row.classList.contains('is-required'));
       markDirty(); updateCounters();
     }));
-    host.querySelectorAll('.supplier-order-qty').forEach(input=>input.addEventListener('input',()=>{markDirty()}));
+    host.querySelectorAll('.supplier-order-qty:not(:disabled)').forEach(input=>input.addEventListener('input',()=>{markDirty()}));
   }
   function openModal(){
+    state.mode='new'; state.requestId=null; state.readOnly=false;
+    ['supplierOrderSupplier','supplierOrderPhone','supplierOrderDeliveryDate','supplierOrderNotes'].forEach(id=>{if($(id)){$(id).value='';$(id).disabled=false;}});
     state.products=readProducts();
     renderRows();
+    refreshLiveComparison();
     markDirty();
     if($('supplierOrderSearch')) $('supplierOrderSearch').value='';
     const modal=$('inventorySupplierOrderModal');
@@ -3565,6 +3594,63 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   window.openInventorySupplierOrder=openModal;
   window.closeInventorySupplierOrder=closeModal;
+
+  async function refreshLiveComparison(){
+    if(!state.products.length) return;
+    const ids=state.products.map(product=>product.id).join(',');
+    try{
+      const endpoint=new URL("{% url 'purchase_request_comparison' %}",window.location.origin);
+      endpoint.searchParams.set('ids',ids);
+      const response=await fetch(endpoint.toString(),{credentials:'same-origin',headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'},cache:'no-store'});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok||!data.ok||state.mode!=='new') return;
+      state.products.forEach(product=>{
+        const snapshot=data.snapshots?.[String(product.id)]||{};
+        product.storeStock=Number(snapshot.store_stock||0);
+        product.shopStock=Number(snapshot.shop_stock||0);
+        product.stock=product.storeStock+product.shopStock;
+        product.received=Number(snapshot.received_last_30_days||0);
+        product.sold=Number(snapshot.sold_last_30_days||0);
+        const row=document.querySelector(`#supplierOrderItems .supplier-order-row[data-id="${product.id}"]`);
+        const detail=row?.querySelector('.supplier-order-comparison');
+        if(detail) detail.textContent=`${inventoryT('store_short')} ${product.storeStock} · ${inventoryT('shop_short')} ${product.shopStock} · ${inventoryT('received_30d_short')} ${product.received} · ${inventoryT('sold_30d_short')} ${product.sold}`;
+        const stock=row?.querySelector('.supplier-order-stock strong');
+        if(stock) stock.textContent=String(product.stock);
+      });
+    }catch(error){console.warn('Stock comparison preview could not refresh.',error);}
+  }
+
+  async function openRequestFromNotification(kind, requestId){
+    openModal();
+    showStatus(inventoryT('loading_order_request'));
+    try{
+      const detailUrl="{% url 'purchase_request_detail' 0 %}".replace('/0/',`/${requestId}/`);
+      const response=await fetch(detailUrl,{credentials:'same-origin',headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'},cache:'no-store'});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok||!data.ok||!data.request) throw new Error(data.message||inventoryT('order_request_unavailable'));
+      const req=data.request;
+      state.requestId=req.id;
+      state.mode=kind==='approved'?'approved':'changes';
+      state.readOnly=state.mode==='approved';
+      $('supplierOrderSupplier').value=req.supplier||'';
+      $('supplierOrderPhone').value=req.phone||'';
+      $('supplierOrderDeliveryDate').value=req.delivery_date||'';
+      $('supplierOrderNotes').value=req.notes||'';
+      state.products=(req.items||[]).map(item=>({
+        id:Number(item.id),name:item.name||'',barcode:item.barcode||'',category:item.category||'',
+        stock:Number(item.current_stock||0),storeStock:Number(item.store_stock||0),shopStock:Number(item.shop_stock||0),
+        received:Number(item.received_last_30_days||0),sold:Number(item.sold_last_30_days||0),
+        required:false,selected:true,quantity:Number(item.quantity||1)
+      }));
+      renderRows();
+      ['supplierOrderSupplier','supplierOrderPhone','supplierOrderDeliveryDate','supplierOrderNotes'].forEach(id=>{if($(id))$(id).disabled=state.readOnly;});
+      state.dirty=true;
+      $('supplierOrderGenerateBtn').disabled=false;
+      $('supplierOrderGenerateBtn').textContent=generateButtonLabel();
+      if(state.readOnly) showStatus(`${inventoryT('request_approved')} ${req.number}. ${inventoryT('create_pdf_now')}`,'success');
+      else showStatus(`${inventoryT('request_returned_for_changes')} ${req.number}. ${req.reviewer_note||''}`,'error');
+    }catch(error){showStatus(error.message||inventoryT('order_request_unavailable'),'error');}
+  }
 
   function getPayload(){
     const supplier=($('supplierOrderSupplier')?.value||'').trim();
@@ -3595,20 +3681,51 @@ document.addEventListener('DOMContentLoaded',()=>{
   function releasePdfUrl(){
     if(state.objectUrl){URL.revokeObjectURL(state.objectUrl);state.objectUrl='';}
   }
+  async function submitForApproval(payload){
+    const button=$('supplierOrderGenerateBtn');
+    if(button){button.disabled=true;button.textContent=inventoryT('sending_for_approval');}
+    showStatus(inventoryT('sending_order_request'));
+    try{
+      const form=new FormData();
+      form.append('action','supplier_purchase_request');
+      form.append('supplier',payload.supplier);
+      form.append('supplier_phone',payload.phone);
+      form.append('delivery_date',payload.deliveryDate);
+      form.append('notes',payload.notes);
+      form.append('items',JSON.stringify(payload.items.map(item=>({id:item.id,quantity:item.quantity}))));
+      if(state.mode==='changes'&&state.requestId) form.append('request_id',String(state.requestId));
+      const response=await fetch("{% url 'purchase_request_create' %}",{method:'POST',credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest','Accept':'application/json','X-CSRFToken':csrfToken()},body:form,cache:'no-store'});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok||!data.ok) throw new Error(data.message||inventoryT('request_submit_failed'));
+      state.mode='pending'; state.requestId=data.request_id; state.dirty=true;
+      if(button){button.disabled=true;button.textContent=generateButtonLabel();}
+      state.readOnly=true;
+      ['supplierOrderSupplier','supplierOrderPhone','supplierOrderDeliveryDate','supplierOrderNotes'].forEach(id=>{if($(id))$(id).disabled=true;});
+      document.querySelectorAll('#supplierOrderItems input').forEach(input=>{input.disabled=true;});
+      showStatus(`${data.display_number} · ${data.message||inventoryT('request_sent_for_review')}`,'success');
+      showToastSafe(data.message||inventoryT('request_sent_for_review'));
+      return true;
+    }catch(error){showStatus(error.message||inventoryT('request_submit_failed'),'error');showToastSafe(error.message||inventoryT('request_submit_failed'));return false;}
+    finally{if(button&&state.mode!=='pending'){button.disabled=false;button.textContent=generateButtonLabel();}}
+  }
   async function generatePdf(){
     let payload;
     try{payload=getPayload();}catch(error){showStatus(error.message,'error');showToastSafe(error.message);return false;}
+    if(requiresApproval&&state.mode!=='approved') return submitForApproval(payload);
     const button=$('supplierOrderGenerateBtn');
     if(button){button.disabled=true;button.textContent=inventoryT('generating_pdf');}
     showStatus(inventoryT('validating_stock_pdf'));
     try{
       const form=new FormData();
       form.append('action','supplier_order_pdf');
-      form.append('supplier',payload.supplier);
-      form.append('supplier_phone',payload.phone);
-      form.append('delivery_date',payload.deliveryDate);
-      form.append('notes',payload.notes);
-      form.append('items',JSON.stringify(payload.items.map(item=>({id:item.id,quantity:item.quantity}))));
+      if(requiresApproval) form.append('purchase_request_id',String(state.requestId||''));
+      else {
+        form.append('supplier',payload.supplier);
+        form.append('supplier_phone',payload.phone);
+        form.append('delivery_date',payload.deliveryDate);
+        form.append('notes',payload.notes);
+        form.append('items',JSON.stringify(payload.items.map(item=>({id:item.id,quantity:item.quantity}))));
+      }
       const response=await fetch(window.location.pathname,{method:'POST',credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest','Accept':'application/pdf, application/json','X-CSRFToken':csrfToken()},body:form,cache:'no-store'});
       const contentType=(response.headers.get('content-type')||'').toLowerCase();
       if(!response.ok || !contentType.includes('application/pdf')){
@@ -3631,7 +3748,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       showToastSafe(error.message||inventoryT('pdf_create_failed'));
       return false;
     }finally{
-      if(button){button.disabled=false;button.textContent=inventoryT('create_pdf');}
+      if(button){button.disabled=false;button.textContent=generateButtonLabel();}
     }
   }
   function ensurePdf(){
@@ -3724,6 +3841,11 @@ document.addEventListener('DOMContentLoaded',()=>{
     window.addEventListener('beforeunload',beforeUnload,{once:true});
     const count=readProducts().length;
     if($('supplierOrderAlertCount')) $('supplierOrderAlertCount').textContent=String(count);
+    const params=new URLSearchParams(window.location.search);
+    const approvedId=params.get('approved_request');
+    const editId=params.get('purchase_request_edit');
+    if(approvedId) openRequestFromNotification('approved',approvedId);
+    else if(editId) openRequestFromNotification('changes',editId);
   });
 })();
 </script>

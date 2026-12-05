@@ -1540,20 +1540,22 @@ body:has(#tradecoreDashboardPage) #adminSalesChartWrap {
         </div>
 
         {% if reorder_request %}
-            <div class="space-y-3 mb-6">
-                {% for item in reorder_request.items.all %}
-                    <div class="flex justify-between items-center p-4 bg-gray-50 rounded-2xl border border-gray-100 gap-4">
-                        <div class="min-w-0"><h4 class="font-bold text-gray-800 text-sm truncate">{{ item.bidhaa.jina_la_bidhaa }}</h4><p class="text-xs text-gray-500">{% translate 'In Stock:' %} {{ item.current_stock|floatformat:0|intcomma }} | {% translate 'Request:' %} {{ item.quantity|floatformat:0|intcomma }}</p></div>
-                        <span class="font-black text-gray-700 text-sm whitespace-nowrap">{{ dashboard_currency }} {{ item.total_amount|floatformat:0|intcomma }}</span>
-                    </div>
-                {% empty %}
-                    <p class="text-sm text-gray-500 text-center py-6">{% translate 'Hakuna bidhaa kwenye request hii.' %}</p>
-                {% endfor %}
+            {% if reorder_request.supplier_name %}<div class="mb-4 rounded-2xl bg-violet-50 border border-violet-100 p-4 text-xs text-violet-900"><strong>{% translate 'Supplier:' %}</strong> {{ reorder_request.supplier_name }}{% if reorder_request.supplier_phone %} · {{ reorder_request.supplier_phone }}{% endif %}{% if reorder_request.requested_delivery_date %}<br><strong>{% translate 'Requested delivery:' %}</strong> {{ reorder_request.requested_delivery_date|date:'d M Y' }}{% endif %}</div>{% endif %}
+            <div class="overflow-x-auto mb-4 rounded-2xl border border-gray-100">
+                <table class="min-w-[820px] w-full text-left text-[11px]">
+                    <thead class="bg-gray-50 text-gray-500"><tr><th class="p-3">{% translate 'Product' %}</th>{% if reorder_request.supplier_name %}<th class="p-3">{% translate 'Store' %}</th><th class="p-3">{% translate 'Shop' %}</th><th class="p-3">{% translate 'Received (30 days)' %}</th><th class="p-3">{% translate 'Sold (30 days)' %}</th><th class="p-3">{% translate 'Order qty' %}</th>{% else %}<th class="p-3">{% translate 'In Stock' %}</th><th class="p-3">{% translate 'Request' %}</th>{% endif %}<th class="p-3 text-right">{% translate 'Amount' %}</th></tr></thead>
+                    <tbody class="divide-y divide-gray-100">
+                    {% for item in reorder_request.items.all %}<tr><td class="p-3 font-bold text-gray-800">{{ item.bidhaa.jina_la_bidhaa }}{% if reorder_request.supplier_name %}<small class="block text-gray-400 font-normal">{% translate 'Total on hand:' %} {{ item.current_stock|floatformat:0|intcomma }}</small>{% endif %}</td>{% if reorder_request.supplier_name %}<td class="p-3">{{ item.store_stock|floatformat:0|intcomma }}</td><td class="p-3">{{ item.shop_stock|floatformat:0|intcomma }}</td><td class="p-3">{{ item.received_last_30_days|floatformat:0|intcomma }}</td><td class="p-3">{{ item.sold_last_30_days|floatformat:0|intcomma }}</td>{% else %}<td class="p-3">{{ item.current_stock|floatformat:0|intcomma }}</td>{% endif %}<td class="p-3 font-black">{{ item.quantity|floatformat:0|intcomma }}</td><td class="p-3 text-right font-bold">{{ dashboard_currency }} {{ item.total_amount|floatformat:0|intcomma }}</td></tr>{% empty %}<tr><td colspan="{% if reorder_request.supplier_name %}7{% else %}4{% endif %}" class="p-6 text-center text-gray-500">{% translate 'Hakuna bidhaa kwenye request hii.' %}</td></tr>{% endfor %}
+                    </tbody>
+                </table>
             </div>
-            <div class="flex justify-between items-center mb-5 pt-4 border-t border-gray-100"><span class="text-xs font-bold text-gray-500">{% translate 'Total' %}</span><span class="text-lg font-black text-gray-900">{{ dashboard_currency }} {{ reorder_request.total_amount|default_if_none:0|floatformat:0|intcomma }}</span></div>
-            <div class="flex items-center gap-2">
-                <button type="button" onclick="approveReorder('order')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-3.5 rounded-xl text-xs transition-all shadow-md">{% translate 'Approve & Order' %}</button>
-                <button type="button" onclick="approveReorder('reject')" class="flex-1 bg-rose-500 hover:bg-rose-600 text-white font-bold px-5 py-3.5 rounded-xl text-xs transition-all shadow-md">{% translate 'Reject' %}</button>
+            <div class="flex justify-between items-center mb-5 pt-3 border-t border-gray-100"><span class="text-xs font-bold text-gray-500">{% translate 'Total' %}</span><span class="text-lg font-black text-gray-900">{{ dashboard_currency }} {{ reorder_request.total_amount|default_if_none:0|floatformat:0|intcomma }}</span></div>
+            {% if reorder_request.reviewer_note %}<div class="mb-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-900"><strong>{% translate 'Previous review note:' %}</strong> {{ reorder_request.reviewer_note }}</div>{% endif %}
+            {% if reorder_request.supplier_name %}<label class="block mb-4"><span class="block text-[11px] font-bold text-gray-500 mb-1">{% translate 'Note for the storekeeper (required only when requesting changes)' %}</span><textarea id="reorderReviewerNote" rows="2" maxlength="1200" class="w-full rounded-xl border border-gray-200 p-3 text-xs" placeholder="{% translate 'Explain what needs to be corrected…' %}"></textarea></label>{% endif %}
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="approveReorder('order')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-3.5 rounded-xl text-xs transition-all shadow-md">{% translate 'Approve' %}</button>
+                {% if reorder_request.supplier_name %}<button type="button" onclick="approveReorder('changes')" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-bold px-4 py-3.5 rounded-xl text-xs transition-all shadow-md">{% translate 'Return for changes' %}</button>{% endif %}
+                <button type="button" onclick="approveReorder('reject')" class="flex-1 bg-rose-500 hover:bg-rose-600 text-white font-bold px-4 py-3.5 rounded-xl text-xs transition-all shadow-md">{% translate 'Reject' %}</button>
             </div>
         {% else %}
             <div class="py-10 text-center"><p class="text-sm font-bold text-gray-500">{% translate 'Hakuna purchase request inayopatikana.' %}</p></div>
@@ -2435,7 +2437,15 @@ const DASHBOARD_T = {
 
         const endpoint = action === 'order'
             ? "{% url 'purchase_request_approve' 0 %}".replace('/0/', `/${requestId}/`)
-            : "{% url 'purchase_request_reject' 0 %}".replace('/0/', `/${requestId}/`);
+            : action === 'changes'
+                ? "{% url 'purchase_request_changes' 0 %}".replace('/0/', `/${requestId}/`)
+                : "{% url 'purchase_request_reject' 0 %}".replace('/0/', `/${requestId}/`);
+        const body = new FormData();
+        if (action === 'changes') {
+            const note = (document.getElementById('reorderReviewerNote')?.value || '').trim();
+            if (!note) { showToast("{% translate 'Please explain the changes needed.' %}"); return; }
+            body.append('reviewer_note', note);
+        }
 
         try {
             const response = await fetch(endpoint, {
@@ -2443,17 +2453,19 @@ const DASHBOARD_T = {
                 headers: {
                     'X-CSRFToken': getCsrfToken(),
                     'X-Requested-With': 'XMLHttpRequest'
-                }
+                },
+                body
             });
 
-            if (!response.ok) {
-                throw new Error(DASHBOARD_T.requestFailed);
-            }
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || result.ok === false) throw new Error(result.message || DASHBOARD_T.requestFailed);
 
             showToast(
                 action === 'order'
-                    ? 'Purchase request imeidhinishwa.'
-                    : 'Purchase request imekataliwa.'
+                    ? "{% translate 'Purchase request approved.' %}"
+                    : action === 'changes'
+                        ? "{% translate 'Request returned to the storekeeper for changes.' %}"
+                        : "{% translate 'Purchase request rejected.' %}"
             );
 
             setTimeout(() => window.location.reload(), 600);
@@ -2462,6 +2474,12 @@ const DASHBOARD_T = {
             showToast(DASHBOARD_T.requestProcessFailed);
         }
     };
+
+    const reviewRequestFromNotification = () => {
+        if (new URLSearchParams(window.location.search).has('purchase_request')) window.funguaReorderModal?.();
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', reviewRequestFromNotification, { once: true });
+    else setTimeout(reviewRequestFromNotification, 0);
 
     window.fungaFloatingAlert = function () {
         const alertBox = document.getElementById('floatingReorderAlert');

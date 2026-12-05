@@ -15,7 +15,7 @@
   "categories": ["business", "finance", "productivity"],
   "launch_handler": { "client_mode": "navigate-existing" },
   "background_color": "#ffffff",
-  "theme_color": "#5b21b6",
+  "theme_color": "#ffffff",
   "icons": [
     {
       "src": "/static/tradecore-icon-192.png",

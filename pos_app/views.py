@@ -8,6 +8,7 @@ import io
 import os
 import re
 import time
+import math
 from urllib.parse import urlencode
 from threading import Lock
 import uuid
@@ -248,6 +249,14 @@ def get_profile_role(user):
 
     role = (getattr(profile, "jukumu", None) or "").strip().lower()
     return role if role in {"admin", "cashier", "stoo"} else None
+
+
+def is_storekeeper_for_orders(user):
+    """Recognize stock permissions even when an employee also has sales access."""
+    if get_profile_role(user) == "admin" or user.is_superuser:
+        return False
+    profile = getattr(user, "profile", None)
+    return get_profile_role(user) == "stoo" or bool(getattr(profile, "ruhusa_stoo", False))
 
 
 def get_client_ip(request):
@@ -667,39 +676,65 @@ def inventory_view(request):
             p.inventory_store_stock = int(p.idadi_stoo or 0)
             p.inventory_stock_state = "out" if p.inventory_store_stock == 0 else ("low" if p.inventory_store_stock <= 5 else "in")
 
-    # SUPPLIER ORDER PDF — additive POST action; no model/schema or URL changes.
+    # Supplier orders from a storekeeper are only printable from an approved, saved request.
     if request.method == "POST" and action == "supplier_order_pdf":
         try:
             from reportlab.lib import colors
             from reportlab.lib.enums import TA_LEFT, TA_CENTER
-            from reportlab.lib.pagesizes import A4
+            from reportlab.lib.pagesizes import A4, landscape
             from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
             from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, LongTable
             from reportlab.lib.units import mm
             from xml.sax.saxutils import escape as xml_escape
 
-            supplier_name = (request.POST.get("supplier") or "").strip()
-            supplier_phone = (request.POST.get("supplier_phone") or "").strip()[:30]
-            delivery_date = (request.POST.get("delivery_date") or "").strip()[:10]
-            notes = (request.POST.get("notes") or "").strip()[:1200]
-            if not supplier_name:
-                raise ValueError("Weka jina la supplier.")
-            if len(supplier_name) > 160:
-                raise ValueError("Jina la supplier limezidi herufi 160.")
-            if delivery_date:
-                try:
-                    datetime.strptime(delivery_date, "%Y-%m-%d")
-                except ValueError:
-                    raise ValueError("Tarehe ya kuhitaji mzigo si sahihi.")
-
-            requested_items = json.loads(request.POST.get("items") or "[]")
+            approved_request = None
+            approved_snapshot_by_id = {}
+            purchase_request_id = (request.POST.get("purchase_request_id") or "").strip()
+            if purchase_request_id:
+                if not is_storekeeper_for_orders(request.user):
+                    return JsonResponse({"ok": False, "message": _("Ombi hili la PDF ni la msimamizi wa stoo.")}, status=403)
+                approved_request = get_object_or_404(
+                    PurchaseRequest.objects.prefetch_related("items__bidhaa", "items__bidhaa__kategoria"),
+                    pk=purchase_request_id,
+                    duka=duka,
+                    requested_by=request.user,
+                    status="APPROVED",
+                )
+                if not approved_request.supplier_name:
+                    return JsonResponse({"ok": False, "message": _("Ombi hili halina taarifa za supplier.")}, status=400)
+                supplier_name = approved_request.supplier_name
+                supplier_phone = approved_request.supplier_phone
+                delivery_date = approved_request.requested_delivery_date.isoformat() if approved_request.requested_delivery_date else ""
+                notes = approved_request.notes or ""
+                requested_items = [
+                    {"id": item.bidhaa_id, "quantity": item.quantity}
+                    for item in approved_request.items.all()
+                ]
+                approved_snapshot_by_id = {item.bidhaa_id: item for item in approved_request.items.all()}
+            else:
+                if is_storekeeper_for_orders(request.user):
+                    return JsonResponse({"ok": False, "message": _("PDF itapatikana baada ya boss/admin kuidhinisha ombi.")}, status=403)
+                supplier_name = (request.POST.get("supplier") or "").strip()
+                supplier_phone = (request.POST.get("supplier_phone") or "").strip()[:30]
+                delivery_date = (request.POST.get("delivery_date") or "").strip()[:10]
+                notes = (request.POST.get("notes") or "").strip()[:1200]
+                if not supplier_name:
+                    raise ValueError("Weka jina la supplier.")
+                if len(supplier_name) > 160:
+                    raise ValueError("Jina la supplier limezidi herufi 160.")
+                if delivery_date:
+                    try:
+                        datetime.strptime(delivery_date, "%Y-%m-%d")
+                    except ValueError:
+                        raise ValueError("Tarehe ya kuhitaji mzigo si sahihi.")
+                requested_items = json.loads(request.POST.get("items") or "[]")
             if not isinstance(requested_items, list) or not requested_items:
                 raise ValueError("Chagua angalau bidhaa moja.")
             if len(requested_items) > 1000:
                 raise ValueError("Orodha imezidi bidhaa 1,000 kwa PDF moja.")
 
             products_by_id = {p.id: p for p in bidhaa_zote}
-            normalized_items = []
+            pending_items = []
             seen_ids = set()
             for raw_item in requested_items:
                 if not isinstance(raw_item, dict):
@@ -716,34 +751,56 @@ def inventory_view(request):
                 current_stock = int(
                     getattr(product, "inventory_total_stock", getattr(product, "inventory_store_stock", 0)) or 0
                 )
-                if current_stock > 5:
+                if not approved_request and current_stock > 5:
                     raise ValueError(
                         f"Stock ya {product.jina_la_bidhaa} sasa ni {current_stock}; bidhaa zenye stock zaidi ya 5 haziingii kwenye reorder hii. Refresh Inventory."
                     )
-                normalized_items.append({
-                    "product": product,
-                    "stock": current_stock,
-                    "quantity": quantity,
-                })
+                pending_items.append({"product": product, "stock": current_stock, "quantity": quantity})
                 seen_ids.add(product_id)
 
-            if not normalized_items:
+            if not pending_items:
                 raise ValueError("Hakuna bidhaa halali zilizochaguliwa.")
 
+            live_snapshots = _purchase_request_stock_snapshot(duka, [entry["product"] for entry in pending_items]) if not approved_request else {}
+            normalized_items = []
+            for entry in pending_items:
+                product = entry["product"]
+                approved_item = approved_snapshot_by_id.get(product.pk)
+                if approved_item:
+                    store_stock = int(approved_item.store_stock or 0)
+                    shop_stock = int(approved_item.shop_stock or 0)
+                    received_last_30_days = int(approved_item.received_last_30_days or 0)
+                    sold_last_30_days = int(approved_item.sold_last_30_days or 0)
+                else:
+                    snapshot = live_snapshots.get(product.pk, {})
+                    store_stock = int(snapshot.get("store_stock", entry["stock"]) or 0)
+                    shop_stock = int(snapshot.get("shop_stock", 0) or 0)
+                    received_last_30_days = int(snapshot.get("received_last_30_days", 0) or 0)
+                    sold_last_30_days = int(snapshot.get("sold_last_30_days", 0) or 0)
+                normalized_items.append({
+                    "product": product,
+                    "stock": (store_stock + shop_stock) if approved_item else entry["stock"],
+                    "store_stock": store_stock,
+                    "shop_stock": shop_stock,
+                    "received_last_30_days": received_last_30_days,
+                    "sold_last_30_days": sold_last_30_days,
+                    "quantity": entry["quantity"],
+                })
+
             generated_at = timezone.localtime(timezone.now())
-            reference = f"SO-{generated_at:%Y%m%d}-{uuid.uuid4().hex[:6].upper()}"
+            reference = approved_request.display_number if approved_request else f"SO-{generated_at:%Y%m%d}-{uuid.uuid4().hex[:6].upper()}"
             business_name = (getattr(duka, "jina_la_duka", None) or "TradeCore Business").strip()
             business_address = (getattr(duka, "anwani_au_mahali", None) or "").strip()
             business_phone = (getattr(duka, "simu", None) or "").strip()
             requested_by = (request.user.get_full_name() or request.user.get_username()).strip()
 
             buffer = BytesIO()
-            page_width, page_height = A4
+            page_width, page_height = landscape(A4)
             left_margin = 14 * mm
             right_margin = 14 * mm
             doc = SimpleDocTemplate(
                 buffer,
-                pagesize=A4,
+                pagesize=landscape(A4),
                 rightMargin=right_margin,
                 leftMargin=left_margin,
                 topMargin=15 * mm,
@@ -792,7 +849,7 @@ def inventory_view(request):
                 [Paragraph("WHATSAPP / PHONE", label_style), Paragraph(xml_escape(supplier_phone or "-"), small_style), Paragraph("DATE", label_style), Paragraph(generated_at.strftime("%d %b %Y %H:%M"), small_style)],
                 [Paragraph("DELIVERY NEEDED", label_style), Paragraph(xml_escape(delivery_date or "Not specified"), small_style), Paragraph("PREPARED BY", label_style), Paragraph(xml_escape(requested_by), small_style)],
             ]
-            meta_table = Table(meta_rows, colWidths=[27*mm, 63*mm, 25*mm, 63*mm])
+            meta_table = Table(meta_rows, colWidths=[31*mm, 104*mm, 30*mm, 104*mm])
             meta_table.setStyle(TableStyle([
                 ("BACKGROUND", (0,0), (-1,-1), colors.HexColor("#faf8fc")),
                 ("BOX", (0,0), (-1,-1), 0.6, colors.HexColor("#e8e1ee")),
@@ -802,8 +859,16 @@ def inventory_view(request):
                 ("TOPPADDING", (0,0), (-1,-1), 7), ("BOTTOMPADDING", (0,0), (-1,-1), 7),
             ]))
             story.extend([meta_table, Spacer(1, 7*mm), Paragraph("ITEMS TO SUPPLY", business_style), Spacer(1, 2*mm)])
+            if approved_request:
+                approver = approved_request.reviewed_by
+                approved_by = (approver.get_full_name() or approver.get_username()) if approver else "TradeCore Admin"
+                approved_at = timezone.localtime(approved_request.reviewed_at).strftime("%d %b %Y %H:%M") if approved_request.reviewed_at else ""
+                story.extend([
+                    Paragraph(xml_escape(f"Approved by {approved_by}" + (f" · {approved_at}" if approved_at else "")), small_style),
+                    Spacer(1, 2*mm),
+                ])
 
-            table_data = [["#", "PRODUCT", "BARCODE", "CURRENT STOCK", "ORDER QTY"]]
+            table_data = [["#", "PRODUCT", "BARCODE", "RECEIVED (30D)", "SOLD (30D)", "STORE", "SHOP", "ORDER QTY"]]
             for index, entry in enumerate(normalized_items, start=1):
                 product = entry["product"]
                 category_name = product.kategoria.jina if getattr(product, "kategoria", None) else ""
@@ -814,11 +879,14 @@ def inventory_view(request):
                     str(index),
                     Paragraph(product_label, cell_style),
                     Paragraph(xml_escape(str(getattr(product, "barcode", None) or "-")), cell_muted_style),
-                    str(entry["stock"]),
+                    str(entry["received_last_30_days"]),
+                    str(entry["sold_last_30_days"]),
+                    str(entry["store_stock"]),
+                    str(entry["shop_stock"]),
                     str(entry["quantity"]),
                 ])
             available_width = page_width - left_margin - right_margin
-            widths = [9*mm, 77*mm, 48*mm, 25*mm, available_width-(9+77+48+25)*mm]
+            widths = [8*mm, 70*mm, 35*mm, 27*mm, 24*mm, 23*mm, 23*mm, available_width-(8+70+35+27+24+23+23)*mm]
             item_table = LongTable(table_data, colWidths=widths, repeatRows=1, hAlign="LEFT")
             item_table.setStyle(TableStyle([
                 ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#5b21b6")),
@@ -979,6 +1047,7 @@ def inventory_view(request):
         "current_business_type_label": dict(BUSINESS_TYPE_CHOICES).get(current_business_type, "General Retail"),
         "import_completion_json": json.dumps(import_queue),
         "inventory_location_mode": bool(duka and getattr(duka, "inventory_location_mode", False)),
+        "supplier_order_requires_approval": is_storekeeper_for_orders(request.user),
         "store_location_id": store_location.id if store_location else "",
         "shop_location_id": shop_location.id if shop_location else "",
     }
@@ -1677,7 +1746,7 @@ def regenerate_product_barcode(request, product_id):
 
 
 def _barcode_export_dimensions(request):
-    """Read physical label dimensions shared by PDF, PNG and SVG exports."""
+    """Read physical label dimensions shared by PDF, PNG, JPG and SVG exports."""
     try:
         width = float(request.GET.get("width", "50"))
         height = float(request.GET.get("height", "30"))
@@ -1688,14 +1757,18 @@ def _barcode_export_dimensions(request):
         raise ValueError("Vipimo vya sticker si sahihi (10–100 mm).")
 
 
-def _barcode_label_svg(barcode_svg, product_name, width_mm, height_mm):
+def _barcode_label_svg(barcode_svg, product_name, barcode_value, width_mm, height_mm):
     """Wrap the existing barcode drawing in a one-label, physical-size SVG."""
     source = ElementTree.fromstring(barcode_svg)
     source_width = float(source.attrib.get("width") or 200)
     source_height = float(source.attrib.get("height") or 60)
     width_px = width_mm * 96 / 25.4
     height_px = height_mm * 96 / 25.4
-    scale = min((width_px - 18) / source_width, (height_px - 42) / source_height, 1)
+    # ReportLab's SVG user units are points; size them as CSS pixels in the label.
+    source_scale = 96 / 72
+    scaled_width = source_width * source_scale
+    scaled_height = source_height * source_scale
+    scale = min((width_px - 18) / scaled_width, (height_px - 42) / scaled_height, 1)
     if scale < 0.5:
         raise ValueError("Sticker ni ndogo mno kwa barcode hii kusomeka vizuri.")
     name = escape(str(product_name or ""))
@@ -1706,13 +1779,15 @@ def _barcode_label_svg(barcode_svg, product_name, width_mm, height_mm):
         '<rect width="100%" height="100%" fill="white"/>'
         f'<text x="50%" y="18" font-family="Arial,sans-serif" font-weight="bold" '
         f'font-size="11" text-anchor="middle">{name}</text>'
-        f'<g transform="translate({(width_px-source_width*scale)/2:.4f},'
-        f'{height_px-12-source_height*scale:.4f}) scale({scale:.6f})">{barcode}</g></svg>'
+        f'<g transform="translate({(width_px-scaled_width*scale)/2:.4f},'
+        f'{height_px-18-scaled_height*scale:.4f}) scale({source_scale*scale:.6f})">{barcode}</g>'
+        f'<text x="50%" y="{height_px-5}" font-family="Arial,sans-serif" '
+        f'font-size="8" text-anchor="middle">{escape(str(barcode_value or ""))}</text></svg>'
     )
 
 
-def _barcode_label_png(barcode_svg, product_name, width_mm, height_mm):
-    """Render one label at 300 DPI and keep that resolution in PNG metadata."""
+def _barcode_label_png(barcode_svg, product_name, barcode_value, width_mm, height_mm):
+    """Render one legible, machine-readable label at 300 DPI."""
     dpi = 300
     px_per_mm = dpi / 25.4
     width_px = max(1, round(width_mm * px_per_mm))
@@ -1740,19 +1815,71 @@ def _barcode_label_png(barcode_svg, product_name, width_mm, height_mm):
         label = label[:-1]
     if label != str(product_name or "") and label:
         label = label.rstrip() + "…"
-    draw.text((width_px / 2, 2.5 * px_per_mm), label, fill="black", font=font, anchor="mt")
+    title_top = round(2 * px_per_mm)
+    draw.text((width_px / 2, title_top), label, fill="black", font=font, anchor="mt")
 
     source = ElementTree.fromstring(barcode_svg)
+    barcode_group = next(
+        (
+            element for element in source.iter()
+            if element.tag.rsplit("}", 1)[-1] == "g" and element.attrib.get("id") == "group"
+        ),
+        source,
+    )
     source_width = float(source.attrib.get("width") or 200)
     source_height = float(source.attrib.get("height") or 60)
+    code_font_size = max(8, round(5 * dpi / 72))
+    code_font = None
+    for font_path in (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "C:/Windows/Fonts/arial.ttf",
+    ):
+        try:
+            code_font = ImageFont.truetype(font_path, code_font_size)
+            break
+        except OSError:
+            continue
+    if code_font is None:
+        code_font = ImageFont.load_default()
+    code_text = str(barcode_value or "")
+    code_max_width = width_px - round(5 * px_per_mm)
+    while code_text and draw.textbbox((0, 0), code_text, font=code_font)[2] > code_max_width:
+        code_font_size = max(8, code_font_size - 1)
+        if code_font_size <= 8:
+            code_text = code_text[:-1]
+        else:
+            try:
+                code_font = ImageFont.truetype(font_path, code_font_size)
+            except OSError:
+                code_font = ImageFont.load_default()
+    code_box = draw.textbbox((0, 0), code_text, font=code_font)
+    code_height = max(1, code_box[3] - code_box[1])
+    code_top = height_px - round(1.5 * px_per_mm) - code_height
+    draw.text((width_px / 2, code_top), code_text, fill="black", font=code_font, anchor="mt")
+
+    title_box = draw.textbbox((0, 0), label, font=font)
+    title_height = max(1, title_box[3] - title_box[1])
+    bars_top = title_top + title_height + round(0.8 * px_per_mm)
+    bars_bottom = code_top - round(0.8 * px_per_mm)
     available_width = width_px - round(5 * px_per_mm)
-    available_height = height_px - round(11 * px_per_mm)
-    scale = min(available_width / source_width, available_height / source_height, 1)
+    available_height = max(1, bars_bottom - bars_top)
+    # The SVG coordinates are ReportLab points. Convert points to 300-DPI pixels
+    # before fitting; treating points as pixels made the old PNG barcode tiny.
+    pixels_per_point = dpi / 72
+    scale = min(
+        available_width / (source_width * pixels_per_point),
+        available_height / (source_height * pixels_per_point),
+        1,
+    )
     if scale < 0.5:
         raise ValueError("Sticker ni ndogo mno kwa barcode hii kusomeka vizuri.")
-    x_offset = (width_px - source_width * scale) / 2
-    y_offset = height_px - round(2.5 * px_per_mm) - source_height * scale
-    for rect in source.iter():
+    unit_scale = pixels_per_point * scale
+    x_offset = (width_px - source_width * unit_scale) / 2
+    y_offset = bars_top
+    # Only draw visible barcode geometry. The SVG clipPath also has a large
+    # rectangle that must never be treated as a black bar.
+    for rect in barcode_group.iter():
         if rect.tag.rsplit("}", 1)[-1] != "rect":
             continue
         style = rect.attrib.get("style", "")
@@ -1769,15 +1896,24 @@ def _barcode_label_png(barcode_svg, product_name, width_mm, height_mm):
             continue
         if bar_width <= 0 or bar_height <= 0:
             continue
-        left = round(x_offset + x * scale)
-        top = round(y_offset + (source_height - y - bar_height) * scale)
-        right = round(x_offset + (x + bar_width) * scale)
-        bottom = round(y_offset + (source_height - y) * scale)
+        left = math.floor(x_offset + x * unit_scale)
+        top = math.floor(y_offset + (source_height - y - bar_height) * unit_scale)
+        right = max(left, math.ceil(x_offset + (x + bar_width) * unit_scale) - 1)
+        bottom = max(top, math.ceil(y_offset + (source_height - y) * unit_scale) - 1)
         draw.rectangle((left, top, right, bottom), fill="black")
 
     output = BytesIO()
     image.save(output, format="PNG", dpi=(dpi, dpi), optimize=True)
     return output.getvalue()
+
+
+def _barcode_label_jpg(barcode_svg, product_name, barcode_value, width_mm, height_mm):
+    """Create a genuine RGB JPEG from the same high-resolution label renderer."""
+    png_bytes = _barcode_label_png(barcode_svg, product_name, barcode_value, width_mm, height_mm)
+    with Image.open(BytesIO(png_bytes)) as source:
+        output = BytesIO()
+        source.convert("RGB").save(output, format="JPEG", quality=95, subsampling=0, dpi=(300, 300), optimize=True)
+        return output.getvalue()
 
 @login_required(login_url="login")
 def print_product_barcode(request, product_id):
@@ -1808,7 +1944,7 @@ def print_product_barcode(request, product_id):
         )
 
     export_format = request.GET.get("format")
-    if export_format in {"pdf", "png", "label-svg"}:
+    if export_format in {"pdf", "png", "jpg", "label-svg"}:
         try:
             width, height = _barcode_export_dimensions(request)
         except ValueError as error:
@@ -1816,7 +1952,7 @@ def print_product_barcode(request, product_id):
 
         if export_format == "label-svg":
             try:
-                label = _barcode_label_svg(barcode_svg, bidhaa.jina_la_bidhaa, width, height)
+                label = _barcode_label_svg(barcode_svg, bidhaa.jina_la_bidhaa, barcode_value, width, height)
             except (ValueError, ElementTree.ParseError) as error:
                 return HttpResponse(str(error), status=400)
             response = HttpResponse(label, content_type="image/svg+xml; charset=utf-8")
@@ -1827,11 +1963,17 @@ def print_product_barcode(request, product_id):
 
         if export_format == "png":
             try:
-                label = _barcode_label_png(barcode_svg, bidhaa.jina_la_bidhaa, width, height)
+                label = (
+                    _barcode_label_png(barcode_svg, bidhaa.jina_la_bidhaa, barcode_value, width, height)
+                    if export_format == "png"
+                    else _barcode_label_jpg(barcode_svg, bidhaa.jina_la_bidhaa, barcode_value, width, height)
+                )
             except (ValueError, ElementTree.ParseError) as error:
                 return HttpResponse(str(error), status=400)
-            response = HttpResponse(label, content_type="image/png")
-            response["Content-Disposition"] = 'attachment; filename="tradecore-label-%s.png"' % product_id
+            is_png = export_format == "png"
+            extension = "png" if is_png else "jpg"
+            response = HttpResponse(label, content_type="image/png" if is_png else "image/jpeg")
+            response["Content-Disposition"] = 'attachment; filename="tradecore-label-%s.%s"' % (product_id, extension)
             response["Cache-Control"] = "private, no-store, max-age=0"
             response["X-Content-Type-Options"] = "nosniff"
             response["X-Image-DPI"] = "300"
@@ -1945,7 +2087,7 @@ button{border:0;border-radius:12px;padding:10px 15px;font-weight:800;cursor:poin
 </style>
 </head>
 <body data-tradecore-user="__TRADECORE_USER_ID__">
-<div class="topbar no-print"><div class="topbar-inner"><div><div class="title">Barcode Print Studio</div><div class="subtitle">Thermal label roll only — kila export ina label moja. Weka copies kwenye Print Label app.</div></div><div class="actions"><button class="btn-back" type="button" onclick="history.back()">← Rudi</button><button class="btn-print" type="button" onclick="downloadPdf()">⬇ PDF</button><button class="btn-print" type="button" onclick="downloadImage('png')">⬇ PNG</button><button class="btn-print" type="button" onclick="downloadImage('svg')">⬇ SVG</button><button class="btn-print" type="button" onclick="printDirectTspl()">Direct Print · TSPL Bridge</button><button class="btn-back" type="button" onclick="showDirectPrintHelp()">Printer Help</button><button class="btn-back" type="button" onclick="openPrintOptions()">Browser Print</button></div></div></div>
+<div class="topbar no-print"><div class="topbar-inner"><div><div class="title">Barcode Print Studio</div><div class="subtitle">Thermal label roll only — kila export ina label moja. Weka copies kwenye Print Label app.</div></div><div class="actions"><button class="btn-back" type="button" onclick="history.back()">← Rudi</button><button class="btn-print" type="button" onclick="downloadPdf()">⬇ PDF</button><button class="btn-print" type="button" onclick="downloadImage('png')">⬇ PNG</button><button class="btn-print" type="button" onclick="downloadImage('jpg')">⬇ JPG</button><button class="btn-print" type="button" onclick="downloadImage('svg')">⬇ SVG</button><button class="btn-print" type="button" onclick="printDirectTspl()">Direct Print · TSPL Bridge</button><button class="btn-back" type="button" onclick="showDirectPrintHelp()">Printer Help</button><button class="btn-back" type="button" onclick="openPrintOptions()">Browser Print</button></div></div></div>
 <div class="layout">
 <aside class="panel no-print">
 <div class="section-title">Printer / Roll</div><div class="field"><label for="printerProfile">Upana wa Roll / Printer</label><select id="printerProfile"></select></div>
@@ -1957,13 +2099,13 @@ button{border:0;border-radius:12px;padding:10px 15px;font-weight:800;cursor:poin
 </aside>
 <main class="stage"> <div><div class="preview-roll"><div id="paper" class="paper"><div class="preview-label">ONE LABEL · LIVE PREVIEW</div><div id="labelStack" class="label-stack"></div></div></div><div class="roll-note no-print">Studio inatengeneza label moja kwa file au browser print. Chagua copies kwenye Print Label app.</div></div></main>
 </div>
-<div id="studioPrintOptions" class="studio-print-options no-print" aria-hidden="true"><div class="studio-print-card" role="dialog" aria-modal="true" aria-labelledby="studioPrintOptionsTitle"><div class="studio-print-head"><div><strong id="studioPrintOptionsTitle">__TC_STUDIO_PRINT_TITLE__</strong><p>__TC_STUDIO_PRINT_DESCRIPTION__</p></div><button type="button" onclick="closePrintOptions()" aria-label="__TC_STUDIO_CLOSE__">×</button></div><div class="studio-print-actions"><button type="button" onclick="runStudioPrintAction('print')">__TC_STUDIO_BROWSER_PRINT__</button><button type="button" onclick="runStudioPrintAction('pdf')">__TC_STUDIO_DOWNLOAD_PDF__</button><button type="button" onclick="runStudioPrintAction('png')">__TC_STUDIO_DOWNLOAD_PNG__</button><button type="button" onclick="runStudioPrintAction('svg')">__TC_STUDIO_DOWNLOAD_SVG__</button><button type="button" onclick="runStudioPrintAction('tspl')">__TC_STUDIO_DIRECT_TSPL__</button></div><button class="studio-print-cancel" type="button" onclick="closePrintOptions()">__TC_STUDIO_CANCEL__</button></div></div>
+<div id="studioPrintOptions" class="studio-print-options no-print" aria-hidden="true"><div class="studio-print-card" role="dialog" aria-modal="true" aria-labelledby="studioPrintOptionsTitle"><div class="studio-print-head"><div><strong id="studioPrintOptionsTitle">__TC_STUDIO_PRINT_TITLE__</strong><p>__TC_STUDIO_PRINT_DESCRIPTION__</p></div><button type="button" onclick="closePrintOptions()" aria-label="__TC_STUDIO_CLOSE__">×</button></div><div class="studio-print-actions"><button type="button" onclick="runStudioPrintAction('print')">__TC_STUDIO_BROWSER_PRINT__</button><button type="button" onclick="runStudioPrintAction('pdf')">__TC_STUDIO_DOWNLOAD_PDF__</button><button type="button" onclick="runStudioPrintAction('png')">__TC_STUDIO_DOWNLOAD_PNG__</button><button type="button" onclick="runStudioPrintAction('jpg')">__TC_STUDIO_DOWNLOAD_JPG__</button><button type="button" onclick="runStudioPrintAction('svg')">__TC_STUDIO_DOWNLOAD_SVG__</button><button type="button" onclick="runStudioPrintAction('tspl')">__TC_STUDIO_DIRECT_TSPL__</button></div><button class="studio-print-cancel" type="button" onclick="closePrintOptions()">__TC_STUDIO_CANCEL__</button></div></div>
 <style>.studio-print-options{display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.58);align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif}.studio-print-options.is-open{display:flex}.studio-print-card{width:min(440px,100%);border-radius:22px;background:#fff;padding:20px;box-shadow:0 24px 70px rgba(15,23,42,.25)}.studio-print-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.studio-print-head strong{font-size:18px}.studio-print-head p{margin:5px 0 0;color:#64748b;font-size:12px}.studio-print-head button{border:0;border-radius:50%;width:32px;height:32px;font-size:20px;background:#f1f5f9;cursor:pointer}.studio-print-actions{display:grid;gap:8px;margin-top:18px}.studio-print-actions button,.studio-print-cancel{border:0;border-radius:12px;padding:12px;text-align:left;font-weight:800;cursor:pointer}.studio-print-actions button{background:#6d28d9;color:#fff}.studio-print-cancel{width:100%;margin-top:10px;background:#f1f5f9;color:#475569;text-align:center}</style>
 <style id="dynamicPrintStyle"></style>
 <script>
 function openPrintOptions(){document.getElementById('studioPrintOptions')?.classList.add('is-open')}
 function closePrintOptions(){document.getElementById('studioPrintOptions')?.classList.remove('is-open')}
-function runStudioPrintAction(action){closePrintOptions();if(action==='print')window.print();else if(action==='pdf')downloadPdf();else if(action==='png')downloadImage('png');else if(action==='svg')downloadImage('svg');else if(action==='tspl')printDirectTspl()}
+function runStudioPrintAction(action){closePrintOptions();if(action==='print')window.print();else if(action==='pdf')downloadPdf();else if(action==='png'||action==='jpg'||action==='svg')downloadImage(action);else if(action==='tspl')printDirectTspl()}
 const PRINTERS=[{id:'thermal58',name:'Thermal Roll — 58 mm',width:58},{id:'thermal80',name:'Thermal Roll — 80 mm',width:80}];
 const LABEL_PRESETS=[{id:'40x20',name:'Small Barcode — 40 × 20 mm',width:40,height:20,gap:2,recommendedRoll:58},{id:'40x30',name:'Small Barcode — 40 × 30 mm',width:40,height:30,gap:2,recommendedRoll:58},{id:'50x25',name:'Barcode — 50 × 25 mm',width:50,height:25,gap:2,recommendedRoll:58},{id:'50x30',name:'Barcode — 50 × 30 mm',width:50,height:30,gap:2,recommendedRoll:58},{id:'60x30',name:'Barcode — 60 × 30 mm',width:60,height:30,gap:2,recommendedRoll:80},{id:'70x40',name:'Large Barcode — 70 × 40 mm',width:70,height:40,gap:2,recommendedRoll:80},{id:'80x50',name:'Large Label — 80 × 50 mm',width:80,height:50,gap:3,recommendedRoll:80},{id:'custom',name:'Custom — Weka vipimo',custom:true}];
 const PRODUCT_NAME=__PRODUCT_NAME_JSON__;
@@ -1981,7 +2123,7 @@ function renderPreview(){customBox.style.display=labelSelect.value==='custom'?'b
 function syncPresetRoll(){const p=LABEL_PRESETS.find(x=>x.id===labelSelect.value);if(p&&p.recommendedRoll)printerSelect.value=p.recommendedRoll===80?'thermal80':'thermal58';renderPreview()}
 function downloadPdf(){const l=getLabel();if(l.width>getRollWidth()){alert('Label ni pana kuliko roll.');return}const url=new URL(window.location.href);url.search='';url.searchParams.set('format','pdf');url.searchParams.set('width',l.width);url.searchParams.set('height',l.height);window.location.href=url.toString()}
 function saveBlob(blob,filename){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)}
-async function downloadImage(type){try{const l=getLabel();if(l.width>getRollWidth())throw Error('Label ni pana kuliko roll');const url=new URL(window.location.href);url.search='';url.searchParams.set('format',type==='svg'?'label-svg':'png');url.searchParams.set('width',l.width);url.searchParams.set('height',l.height);const response=await fetch(url.toString(),{credentials:'same-origin',cache:'no-store'});if(!response.ok)throw Error((await response.text())||'Image imeshindikana');const blob=await response.blob();const filename=`tradecore-label-${l.width}x${l.height}.${type}`;saveBlob(blob,filename)}catch(e){alert(e.message||'Image imeshindikana')}}
+async function downloadImage(type){try{const l=getLabel();if(l.width>getRollWidth())throw Error('Label ni pana kuliko roll');const url=new URL(window.location.href);url.search='';url.searchParams.set('format',type==='svg'?'label-svg':type);url.searchParams.set('width',l.width);url.searchParams.set('height',l.height);const response=await fetch(url.toString(),{credentials:'same-origin',cache:'no-store'});if(!response.ok)throw Error((await response.text())||'Image imeshindikana');const blob=await response.blob();const filename=`tradecore-label-${l.width}x${l.height}.${type}`;saveBlob(blob,filename)}catch(e){alert(e.message||'Image imeshindikana')}}
 const printerUserScope=String(document.body.dataset.tradecoreUser||'session').replace(/[^a-zA-Z0-9_-]/g,'');
 const printerQueueKey=`tradecore_default_printer_${printerUserScope}_v2`;
 const printerTokenKey=`tradecore_pos5820_bridge_token_${printerUserScope}`;
@@ -2062,6 +2204,7 @@ printerSelect.addEventListener('change',renderPreview);labelSelect.addEventListe
         '__TC_STUDIO_BROWSER_PRINT__': escape(str(_('Browser print dialog'))),
         '__TC_STUDIO_DOWNLOAD_PDF__': escape(str(_('Download PDF'))),
         '__TC_STUDIO_DOWNLOAD_PNG__': escape(str(_('Download PNG'))),
+        '__TC_STUDIO_DOWNLOAD_JPG__': escape(str(_('Download JPG'))),
         '__TC_STUDIO_DOWNLOAD_SVG__': escape(str(_('Download SVG'))),
         '__TC_STUDIO_DIRECT_TSPL__': escape(str(_('Direct TSPL print'))),
         '__TC_STUDIO_CANCEL__': escape(str(_('Cancel'))),
@@ -5621,6 +5764,13 @@ def dashboard(request):
     reorder_alert_request = active_reorder_requests.first()
     reorder_alert_request_count = active_reorder_requests.count()
     reorder_request = reorder_alert_request or pending_purchase_requests.first()
+    requested_review_id = (request.GET.get("purchase_request") or "").strip()
+    if requested_review_id.isdigit() and (
+        get_profile_role(request.user) == "admin" or request.user.is_staff or request.user.is_superuser
+    ):
+        requested_review = pending_purchase_requests.filter(pk=int(requested_review_id)).first()
+        if requested_review:
+            reorder_request = requested_review
     show_floating_reorder_alert = reorder_alert_request is not None
 
     current_month = now.month
@@ -7700,6 +7850,182 @@ def ujumbe_view(request):
 # 8. PURCHASE REQUESTS + NOTIFICATIONS
 # =========================================================
 
+def _purchase_request_stock_snapshot(duka, products):
+    """Capture current Store/Shop stock and the previous 30 days of receipts and sales."""
+    products = list(products)
+    product_ids = [product.pk for product in products]
+    if not product_ids:
+        return {}
+
+    store_stock_map = {}
+    shop_stock_map = {}
+    if getattr(duka, "inventory_location_mode", False):
+        store_location, shop_location = ensure_inventory_locations(duka)
+        location_stocks = ProductStock.objects.filter(
+            bidhaa__duka=duka,
+            bidhaa_id__in=product_ids,
+            location_id__in=[location.pk for location in (store_location, shop_location) if location],
+        ).values_list("bidhaa_id", "location_id", "quantity")
+        store_stock_map = {
+            product_id: int(quantity or 0)
+            for product_id, location_id, quantity in location_stocks
+            if store_location and location_id == store_location.pk
+        }
+        shop_stock_map = {
+            product_id: int(quantity or 0)
+            for product_id, location_id, quantity in location_stocks
+            if shop_location and location_id == shop_location.pk
+        }
+    else:
+        store_stock_map = {product.pk: int(product.idadi_stoo or 0) for product in products}
+
+    since = timezone.now() - timedelta(days=30)
+    received_map = {
+        row["bidhaa_id"]: int(row["total"] or 0)
+        for row in MzigoUlioingia.objects.filter(
+            duka=duka, bidhaa_id__in=product_ids, tarehe__gte=since
+        ).values("bidhaa_id").annotate(total=Sum("quantity"))
+    }
+    sold_map = {
+        row["bidhaa_id"]: int(row["total"] or 0)
+        for row in Mauzo.objects.filter(
+            duka=duka, bidhaa_id__in=product_ids, tarehe_ya_mauzo__gte=since
+        ).values("bidhaa_id").annotate(total=Sum("idadi"))
+    }
+    return {
+        product_id: {
+            "store_stock": store_stock_map.get(product_id, 0),
+            "shop_stock": shop_stock_map.get(product_id, 0),
+            "received_last_30_days": received_map.get(product_id, 0),
+            "sold_last_30_days": sold_map.get(product_id, 0),
+        }
+        for product_id in product_ids
+    }
+
+
+def _notify_purchase_request_reviewers(purchase_request, requester, duka):
+    reviewers = (
+        User.objects.filter(profile__duka=duka, is_active=True)
+        .filter(Q(is_superuser=True) | Q(is_staff=True) | Q(profile__ni_admin=True))
+        .exclude(pk=requester.pk)
+        .distinct()
+    )
+    review_url = f"{reverse('dashboard')}?purchase_request={purchase_request.pk}"
+    Notification.objects.bulk_create([
+        Notification(
+            recipient=user,
+            title="Purchase Request Mpya",
+            message=f"{requester.username} ametuma {purchase_request.display_number} kwa ajili ya mapitio.",
+            notification_type="PURCHASE_REQUEST",
+            purchase_request=purchase_request,
+            link_url=review_url,
+        )
+        for user in reviewers
+    ])
+
+
+def _purchase_request_json(purchase_request):
+    items = []
+    for item in purchase_request.items.select_related("bidhaa", "bidhaa__kategoria").all():
+        product = item.bidhaa
+        items.append({
+            "id": product.pk,
+            "name": product.jina_la_bidhaa,
+            "barcode": product.barcode or "",
+            "category": product.kategoria.jina if product.kategoria_id else "",
+            "quantity": item.quantity,
+            "current_stock": item.current_stock,
+            "store_stock": item.store_stock,
+            "shop_stock": item.shop_stock,
+            "received_last_30_days": item.received_last_30_days,
+            "sold_last_30_days": item.sold_last_30_days,
+            "unit_price": str(item.unit_price),
+        })
+    return {
+        "id": purchase_request.pk,
+        "number": purchase_request.display_number,
+        "status": purchase_request.status,
+        "supplier": purchase_request.supplier_name,
+        "phone": purchase_request.supplier_phone,
+        "delivery_date": purchase_request.requested_delivery_date.isoformat() if purchase_request.requested_delivery_date else "",
+        "notes": purchase_request.notes or "",
+        "reviewer_note": purchase_request.reviewer_note or "",
+        "items": items,
+    }
+
+
+@login_required(login_url="login")
+def purchase_request_comparison(request):
+    if request.method != "GET":
+        return JsonResponse({"ok": False, "message": _("Njia ya ombi si sahihi.")}, status=405)
+    if not is_storekeeper_for_orders(request.user) and get_profile_role(request.user) != "admin" and not request.user.is_superuser:
+        return JsonResponse({"ok": False, "message": _("Huna ruhusa ya kuona ulinganisho wa stock.")}, status=403)
+    duka = get_store_profile(request)
+    if not duka:
+        return JsonResponse({"ok": False, "message": _("Biashara haijatambulika.")}, status=403)
+    raw_ids = (request.GET.get("ids") or "").split(",")
+    try:
+        product_ids = list(dict.fromkeys(int(value) for value in raw_ids if value.strip()))
+    except (TypeError, ValueError):
+        return JsonResponse({"ok": False, "message": _("Orodha ya bidhaa si sahihi.")}, status=400)
+    if not product_ids or len(product_ids) > 1000:
+        return JsonResponse({"ok": False, "message": _("Chagua bidhaa 1 hadi 1,000.")}, status=400)
+    products = list(Bidhaa.objects.filter(duka=duka, pk__in=product_ids))
+    snapshots = _purchase_request_stock_snapshot(duka, products)
+    return JsonResponse({"ok": True, "snapshots": snapshots, "as_of": timezone.now().isoformat()})
+
+
+@login_required(login_url="login")
+def purchase_request_detail(request, request_id):
+    if request.method != "GET":
+        return JsonResponse({"ok": False, "message": _("Njia ya ombi si sahihi.")}, status=405)
+    duka = get_store_profile(request)
+    if not duka:
+        return JsonResponse({"ok": False, "message": _("Biashara haijatambulika.")}, status=403)
+    purchase_request = get_object_or_404(
+        PurchaseRequest.objects.prefetch_related("items__bidhaa", "items__bidhaa__kategoria"),
+        pk=request_id,
+        duka=duka,
+        requested_by=request.user,
+        status__in=["APPROVED", "CHANGES_REQUESTED"],
+        supplier_name__gt="",
+    )
+    return JsonResponse({"ok": True, "request": _purchase_request_json(purchase_request)})
+
+
+@login_required(login_url="login")
+@require_POST
+def request_purchase_request_changes(request, request_id):
+    role = get_profile_role(request.user)
+    if role != "admin" and not request.user.is_staff and not request.user.is_superuser:
+        return JsonResponse({"ok": False, "message": _("Huna mamlaka ya kuomba marekebisho.")}, status=403)
+    duka = get_store_profile(request)
+    if not duka:
+        return JsonResponse({"ok": False, "message": _("Biashara haijatambulika.")}, status=403)
+    purchase_request = get_object_or_404(PurchaseRequest.objects.select_related("requested_by"), pk=request_id, duka=duka)
+    if purchase_request.status != "PENDING":
+        return JsonResponse({"ok": False, "message": _("Ombi hili tayari limechakatwa.")}, status=409)
+    if not purchase_request.supplier_name:
+        return JsonResponse({"ok": False, "message": _("Marekebisho ya mtiririko huu yanapatikana kwa supplier order pekee.")}, status=400)
+    note = (request.POST.get("reviewer_note") or "").strip()[:1200]
+    if not note:
+        return JsonResponse({"ok": False, "message": _("Andika maelezo ya marekebisho yanayotakiwa.")}, status=400)
+    purchase_request.status = "CHANGES_REQUESTED"
+    purchase_request.reviewer_note = note
+    purchase_request.reviewed_by = request.user
+    purchase_request.reviewed_at = timezone.now()
+    purchase_request.save(update_fields=["status", "reviewer_note", "reviewed_by", "reviewed_at"])
+    if purchase_request.requested_by_id and Profile.objects.filter(user_id=purchase_request.requested_by_id, duka=duka).exists():
+        Notification.objects.create(
+            recipient=purchase_request.requested_by,
+            title="Purchase Request Inahitaji Marekebisho",
+            message=f"{purchase_request.display_number}: {note}",
+            notification_type="PURCHASE_REQUEST",
+            purchase_request=purchase_request,
+            link_url=f"{reverse('stoo_bidhaa')}?purchase_request_edit={purchase_request.pk}",
+        )
+    return JsonResponse({"ok": True, "message": _("Ombi limerudishwa kwa stoo kwa marekebisho.")})
+
 @login_required(login_url="login")
 def create_smart_reorder_request(request):
     if request.method != "POST":
@@ -7815,6 +8141,7 @@ def create_smart_reorder_request(request):
             .filter(
                 Q(is_superuser=True)
                 | Q(is_staff=True)
+                | Q(profile__ni_admin=True)
             )
             .distinct()
         )
@@ -7831,6 +8158,7 @@ def create_smart_reorder_request(request):
                 ),
                 notification_type="PURCHASE_REQUEST",
                 purchase_request=purchase_request,
+                link_url=f"{reverse('dashboard')}?purchase_request={purchase_request.pk}",
             )
             for user in reviewers
             if user.pk != request.user.pk
@@ -7875,16 +8203,116 @@ def create_purchase_request(request):
     role = get_profile_role(
         request.user
     )
+    supplier_order_action = (request.POST.get("action") or "").strip() == "supplier_purchase_request"
 
     if (
         role not in {"stoo", "admin"}
         and not request.user.is_superuser
+        and not (supplier_order_action and is_storekeeper_for_orders(request.user))
     ):
         messages.error(
             request,
             _("Huna mamlaka ya kutuma purchase request."),
         )
         return redirect("dashboard")
+
+    if supplier_order_action:
+        if not is_storekeeper_for_orders(request.user):
+            return JsonResponse({"ok": False, "message": _("Hatua hii ni ya msimamizi wa stoo.")}, status=403)
+        supplier_name = (request.POST.get("supplier") or "").strip()
+        supplier_phone = (request.POST.get("supplier_phone") or "").strip()[:30]
+        delivery_value = (request.POST.get("delivery_date") or "").strip()
+        notes = (request.POST.get("notes") or "").strip()[:1200]
+        try:
+            if not supplier_name:
+                raise ValueError(_("Weka jina la supplier."))
+            if len(supplier_name) > 160:
+                raise ValueError(_("Jina la supplier limezidi herufi 160."))
+            delivery_date = datetime.strptime(delivery_value, "%Y-%m-%d").date() if delivery_value else None
+            raw_items = json.loads(request.POST.get("items") or "[]")
+            if not isinstance(raw_items, list) or not raw_items or len(raw_items) > 1000:
+                raise ValueError(_("Chagua bidhaa halali za kuomba."))
+
+            products = []
+            quantities_by_id = {}
+            for raw_item in raw_items:
+                if not isinstance(raw_item, dict):
+                    raise ValueError(_("Muundo wa bidhaa kwenye ombi si sahihi."))
+                product_id = int(raw_item.get("id") or 0)
+                quantity = int(raw_item.get("quantity") or 0)
+                if product_id <= 0 or product_id in quantities_by_id:
+                    raise ValueError(_("Bidhaa haijatambulika au imejirudia."))
+                if quantity <= 0 or quantity > 1000000:
+                    raise ValueError(_("Weka quantity kati ya 1 na 1,000,000."))
+                product = get_object_or_404(Bidhaa.objects.select_related("kategoria"), pk=product_id, duka=duka)
+                products.append(product)
+                quantities_by_id[product_id] = quantity
+
+            snapshots = _purchase_request_stock_snapshot(duka, products)
+            edit_id = (request.POST.get("request_id") or "").strip()
+            with transaction.atomic():
+                if edit_id:
+                    purchase_request = get_object_or_404(
+                        PurchaseRequest.objects.select_for_update(),
+                        pk=edit_id,
+                        duka=duka,
+                        requested_by=request.user,
+                        status="CHANGES_REQUESTED",
+                        supplier_name__gt="",
+                    )
+                    purchase_request.supplier_name = supplier_name
+                    purchase_request.supplier_phone = supplier_phone
+                    purchase_request.requested_delivery_date = delivery_date
+                    purchase_request.notes = notes or None
+                    purchase_request.reviewed_by = None
+                    purchase_request.reviewed_at = None
+                    purchase_request.status = "PENDING"
+                    purchase_request.save(update_fields=[
+                        "supplier_name", "supplier_phone", "requested_delivery_date", "notes",
+                        "reviewed_by", "reviewed_at", "status",
+                    ])
+                    PurchaseRequestItem.objects.filter(purchase_request=purchase_request).delete()
+                else:
+                    purchase_request = PurchaseRequest.objects.create(
+                        duka=duka,
+                        requested_by=request.user,
+                        source_department="Stoo",
+                        supplier_name=supplier_name,
+                        supplier_phone=supplier_phone,
+                        requested_delivery_date=delivery_date,
+                        notes=notes or None,
+                    )
+
+                for product in products:
+                    snapshot = snapshots.get(product.pk, {})
+                    PurchaseRequestItem.objects.create(
+                        purchase_request=purchase_request,
+                        bidhaa=product,
+                        quantity=quantities_by_id[product.pk],
+                        unit_price=product.bei_ya_kununulia,
+                        current_stock=snapshot.get("store_stock", 0) + snapshot.get("shop_stock", 0),
+                        store_stock=snapshot.get("store_stock", 0),
+                        shop_stock=snapshot.get("shop_stock", 0),
+                        received_last_30_days=snapshot.get("received_last_30_days", 0),
+                        sold_last_30_days=snapshot.get("sold_last_30_days", 0),
+                    )
+                _notify_purchase_request_reviewers(purchase_request, request.user, duka)
+                create_activity(
+                    request.user,
+                    f"Supplier order request {purchase_request.display_number} imetumwa kwa mapitio",
+                    "purchase_request",
+                )
+            return JsonResponse({
+                "ok": True,
+                "request_id": purchase_request.pk,
+                "display_number": purchase_request.display_number,
+                "message": _("Ombi la order limetumwa kwa boss/admin kwa mapitio."),
+            })
+        except (ValueError, TypeError, json.JSONDecodeError) as exc:
+            return JsonResponse({"ok": False, "message": str(exc)}, status=400)
+        except Exception:
+            logger.exception("Supplier purchase request failed for user=%s", request.user.username)
+            return JsonResponse({"ok": False, "message": _("Ombi halikuweza kutumwa. Refresh stoo ujaribu tena.")}, status=500)
 
     product_ids = request.POST.getlist(
         "bidhaa_id"
@@ -7967,6 +8395,7 @@ def create_purchase_request(request):
                 .filter(
                     Q(is_superuser=True)
                     | Q(is_staff=True)
+                    | Q(profile__ni_admin=True)
                 )
                 .distinct()
             )
@@ -7983,6 +8412,7 @@ def create_purchase_request(request):
                     ),
                     notification_type="PURCHASE_REQUEST",
                     purchase_request=purchase_request,
+                    link_url=f"{reverse('dashboard')}?purchase_request={purchase_request.pk}",
                 )
                 for user in reviewers
                 if user.pk != request.user.pk
@@ -8043,6 +8473,8 @@ def approve_purchase_request(
         and not request.user.is_staff
         and not request.user.is_superuser
     ):
+        if _is_ajax(request):
+            return JsonResponse({"ok": False, "message": _("Huna mamlaka ya ku-approve purchase request.")}, status=403)
         messages.error(
             request,
             (
@@ -8054,6 +8486,8 @@ def approve_purchase_request(
 
     duka = get_store_profile(request)
     if duka is None:
+        if _is_ajax(request):
+            return JsonResponse({"ok": False, "message": _("Biashara ya mtumiaji haijapatikana.")}, status=403)
         messages.error(request, _("Biashara ya mtumiaji haijapatikana."))
         return redirect("dashboard")
 
@@ -8066,6 +8500,8 @@ def approve_purchase_request(
     )
 
     if purchase_request.status != "PENDING":
+        if _is_ajax(request):
+            return JsonResponse({"ok": False, "message": _("Purchase request hii tayari imechakatwa.")}, status=409)
         messages.error(
             request,
             _("Purchase request hii tayari imechakatwa."),
@@ -8099,6 +8535,10 @@ def approve_purchase_request(
             ),
             notification_type="PURCHASE_REQUEST",
             purchase_request=purchase_request,
+            link_url=(
+                f"{reverse('stoo_bidhaa')}?approved_request={purchase_request.pk}"
+                if purchase_request.supplier_name else reverse("dashboard")
+            ),
         )
 
     create_activity(
@@ -8110,6 +8550,9 @@ def approve_purchase_request(
         ),
         "purchase_request",
     )
+
+    if _is_ajax(request):
+        return JsonResponse({"ok": True, "message": _("Ombi limeidhinishwa.")})
 
     messages.success(
         request,
@@ -8138,6 +8581,8 @@ def reject_purchase_request(
         and not request.user.is_staff
         and not request.user.is_superuser
     ):
+        if _is_ajax(request):
+            return JsonResponse({"ok": False, "message": _("Huna mamlaka ya kukataa purchase request.")}, status=403)
         messages.error(
             request,
             (
@@ -8149,6 +8594,8 @@ def reject_purchase_request(
 
     duka = get_store_profile(request)
     if duka is None:
+        if _is_ajax(request):
+            return JsonResponse({"ok": False, "message": _("Biashara ya mtumiaji haijapatikana.")}, status=403)
         messages.error(request, _("Biashara ya mtumiaji haijapatikana."))
         return redirect("dashboard")
 
@@ -8161,6 +8608,8 @@ def reject_purchase_request(
     )
 
     if purchase_request.status != "PENDING":
+        if _is_ajax(request):
+            return JsonResponse({"ok": False, "message": _("Purchase request hii tayari imechakatwa.")}, status=409)
         messages.error(
             request,
             _("Purchase request hii tayari imechakatwa."),
@@ -8194,6 +8643,10 @@ def reject_purchase_request(
             ),
             notification_type="PURCHASE_REQUEST",
             purchase_request=purchase_request,
+            link_url=(
+                reverse("stoo_bidhaa")
+                if purchase_request.supplier_name else reverse("dashboard")
+            ),
         )
 
     create_activity(
@@ -8205,6 +8658,9 @@ def reject_purchase_request(
         ),
         "purchase_request",
     )
+
+    if _is_ajax(request):
+        return JsonResponse({"ok": True, "message": _("Ombi limekataliwa.")})
 
     messages.info(
         request,

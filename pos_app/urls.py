@@ -99,7 +99,10 @@ urlpatterns = [
     
     path("purchase-requests/smart-create/", views.create_smart_reorder_request, name="smart_reorder_create"),
     path("purchase-requests/create/", views.create_purchase_request, name="purchase_request_create"),
+    path("purchase-requests/comparison/", views.purchase_request_comparison, name="purchase_request_comparison"),
+    path("purchase-requests/<int:request_id>/detail/", views.purchase_request_detail, name="purchase_request_detail"),
     path("purchase-requests/<int:request_id>/approve/", views.approve_purchase_request, name="purchase_request_approve"),
+    path("purchase-requests/<int:request_id>/request-changes/", views.request_purchase_request_changes, name="purchase_request_changes"),
     path("purchase-requests/<int:request_id>/reject/", views.reject_purchase_request, name="purchase_request_reject"),
     path("notifications/<int:notification_id>/read/", views.mark_notification_read, name="notification_mark_read"),
     path("notifications/<int:notification_id>/delete/", views.delete_notification, name="notification_delete"),

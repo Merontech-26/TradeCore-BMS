@@ -3336,8 +3336,7 @@ html.dark .tradecore-sync-delete { background:#342d39; color:#c2bac8; }
   .metric-sales-row .metric-sparkline { height: 30px !important; }
 }
 
-/* Branded cold launch for an installed app. It appears only when the launcher
-   opens a standalone window; ordinary browser navigation stays immediate. */
+/* Branded launch screen shared by regular web tabs and the installed app. */
 .tradecore-launch-screen {
     display: none;
     position: fixed;
@@ -3354,14 +3353,14 @@ html.dark .tradecore-sync-delete { background:#342d39; color:#c2bac8; }
     pointer-events: none;
     transition: opacity .38s cubic-bezier(.22,1,.36,1), visibility .38s ease;
 }
-html.tradecore-pwa-launching .tradecore-launch-screen {
+html.tradecore-launching .tradecore-launch-screen {
     display: grid !important;
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
 }
-html.tradecore-pwa-launching,
-html.tradecore-pwa-launching body { overflow: hidden !important; }
+html.tradecore-launching,
+html.tradecore-launching body { overflow: hidden !important; }
 .tradecore-launch-glow {
     display: none !important;
     position: absolute;
@@ -3384,16 +3383,17 @@ html.tradecore-pwa-launching body { overflow: hidden !important; }
 }
 .tradecore-launch-icon {
     display: block;
-    width: min(42vw, 144px);
-    height: auto;
-    aspect-ratio: 3 / 2;
+    width: min(36vw, 144px);
+    height: min(36vw, 144px);
+    aspect-ratio: 1;
     object-fit: contain;
     border: 0;
-    border-radius: 0;
-    filter: drop-shadow(0 8px 12px rgba(45,24,68,.12));
+    border-radius: 26px;
+    background: #fff;
+    filter: drop-shadow(0 10px 20px rgba(45,24,68,.14));
 }
 .tradecore-launch-wordmark {
-    margin-top: 18px;
+    margin-top: 15px;
     font: 750 25px/1.1 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
     letter-spacing: -.045em;
     color: #211b2b;
@@ -3407,12 +3407,12 @@ html.tradecore-pwa-launching body { overflow: hidden !important; }
 .tradecore-launch-indicator {
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin-top: 30px;
+    gap: 8px;
+    margin-top: 24px;
 }
 .tradecore-launch-indicator span {
-    width: 5px;
-    height: 5px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     background: rgba(91,33,182,.22);
     animation: tradecoreLaunchDot 1.05s ease-in-out infinite;
@@ -3422,6 +3422,7 @@ html.tradecore-pwa-launching body { overflow: hidden !important; }
 @keyframes tradecoreLaunchGlow { from { transform: scale(.92); opacity: .7; } to { transform: scale(1.08); opacity: 1; } }
 @keyframes tradecoreLaunchRise { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes tradecoreLaunchDot { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
+@keyframes tradecoreLaunchLogo { 0%, 100% { transform: translateY(0) scale(.98); filter: drop-shadow(0 8px 15px rgba(45,24,68,.12)); } 50% { transform: translateY(-7px) scale(1.025); filter: drop-shadow(0 15px 24px rgba(91,33,182,.2)); } }
 @media (prefers-reduced-motion: reduce) {
     .tradecore-launch-screen { transition: none; }
     .tradecore-launch-content, .tradecore-launch-indicator span { animation: none !important; }
@@ -3555,7 +3556,7 @@ html.tradecore-pwa-launching body { overflow: hidden !important; }
     50% { box-shadow: 0 0 0 5px rgba(34,197,94,.17); }
 }
 @media (prefers-reduced-motion: reduce) {
-    html.tradecore-pwa-launching .tradecore-launch-icon,
+    html.tradecore-launching .tradecore-launch-icon,
     #tradecoreMobileHeader.tradecore-mobile-only,
     #tradecoreMobileHeader.tradecore-mobile-only::after,
     .tc-header-logo .tradecore-mobile-logo img,
@@ -3571,7 +3572,7 @@ html.tradecore-pwa-launching body { overflow: hidden !important; }
     .tradecore-mobile-sheet button,
     .tradecore-mobile-sheet a { transition: none !important; }
 }
-html.tradecore-pwa-launching .tradecore-launch-icon { animation: tcBrandFloat 5.2s ease-in-out infinite; }
+html.tradecore-launching .tradecore-launch-icon { animation: tradecoreLaunchLogo 1.6s ease-in-out infinite; }
 
 /* TradeCore PWA: hide scrollbar chrome at every window size while preserving native scrolling. */
 html:has(#tradecoreMobileHeader),
