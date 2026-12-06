@@ -10566,12 +10566,37 @@ def business_profile_settings_api(request):
 @login_required(login_url="login")
 @require_GET
 def lock_screensaver_asset(request):
-    """Stream only the signed-in user's uploaded lock-screen media."""
-    profile = Profile.objects.filter(user=request.user).only("lock_screensaver").first()
-    if not profile or not profile.lock_screensaver:
+    """Stream only wallpaper files owned by the signed-in user's profile."""
+    profile = Profile.objects.filter(user=request.user).only("lock_screensaver", "ui_preferences").first()
+    if not profile:
         raise Http404
 
-    extension = os.path.splitext(profile.lock_screensaver.name)[1].lower()
+    wallpaper_id = (request.GET.get("id") or "").strip()
+    wallpaper_name = ""
+    if wallpaper_id:
+        preferences = profile.ui_preferences if isinstance(profile.ui_preferences, dict) else {}
+        gallery = preferences.get("lock_screensaver_gallery", [])
+        item = next((entry for entry in gallery if isinstance(entry, dict) and entry.get("id") == wallpaper_id), None) if isinstance(gallery, list) else None
+        if not item:
+            raise Http404
+        wallpaper_name = str(item.get("path") or "")
+        if not re.fullmatch(rf"screensavers/user_{request.user.pk}/[a-f0-9]{{32}}\.(?:jpg|jpeg|png|webp|mp4)", wallpaper_name):
+            raise Http404
+        storage = profile.lock_screensaver.storage
+        try:
+            media_file = storage.open(wallpaper_name, "rb")
+        except (OSError, ValueError):
+            raise Http404
+    else:
+        if not profile.lock_screensaver:
+            raise Http404
+        wallpaper_name = profile.lock_screensaver.name
+        try:
+            media_file = profile.lock_screensaver.open("rb")
+        except (OSError, ValueError):
+            raise Http404
+
+    extension = os.path.splitext(wallpaper_name)[1].lower()
     content_type = {
         ".jpg": "image/jpeg",
         ".jpeg": "image/jpeg",
@@ -10579,16 +10604,71 @@ def lock_screensaver_asset(request):
         ".webp": "image/webp",
         ".mp4": "video/mp4",
     }.get(extension, "application/octet-stream")
-    try:
-        media_file = profile.lock_screensaver.open("rb")
-    except (OSError, ValueError):
-        raise Http404
-
     response = FileResponse(media_file, content_type=content_type)
     response["Cache-Control"] = "private, no-store, max-age=0"
     response["X-Content-Type-Options"] = "nosniff"
-    response["Content-Disposition"] = f'inline; filename="{os.path.basename(profile.lock_screensaver.name)}"'
+    response["Content-Disposition"] = f'inline; filename="{os.path.basename(wallpaper_name)}"'
     return response
+
+
+def _lock_screensaver_gallery_state(profile):
+    """Return a sanitized per-account wallpaper gallery and active item id."""
+    preferences = dict(profile.ui_preferences) if isinstance(profile.ui_preferences, dict) else {}
+    raw_gallery = preferences.get("lock_screensaver_gallery", [])
+    gallery = []
+    owned_path_pattern = rf"screensavers/user_{profile.user_id}/[a-f0-9]{{32}}\.(?:jpg|jpeg|png|webp|mp4)"
+    allowed_extensions = {".jpg", ".jpeg", ".png", ".webp", ".mp4"}
+    if isinstance(raw_gallery, list):
+        for item in raw_gallery:
+            if not isinstance(item, dict):
+                continue
+            item_id = str(item.get("id") or "")
+            path = str(item.get("path") or "")
+            extension = os.path.splitext(path)[1].lower()
+            if not item_id or not re.fullmatch(r"[a-f0-9]{32}", item_id) or not re.fullmatch(owned_path_pattern, path) or extension not in allowed_extensions:
+                continue
+            media_type = "video" if extension == ".mp4" else "image"
+            gallery.append({
+                "id": item_id,
+                "path": path,
+                "name": str(item.get("name") or os.path.basename(path)),
+                "type": media_type,
+            })
+
+    active_id = str(preferences.get("lock_screensaver_custom_id") or "")
+    current_path = profile.lock_screensaver.name if profile.lock_screensaver else ""
+    active_item = next((item for item in gallery if item["id"] == active_id and item["path"] == current_path), None)
+    if current_path and not active_item:
+        active_item = next((item for item in gallery if item["path"] == current_path), None)
+        if not active_item:
+            extension = os.path.splitext(current_path)[1].lower()
+            if re.fullmatch(owned_path_pattern, current_path) and extension in allowed_extensions:
+                active_item = {
+                    "id": uuid.uuid4().hex,
+                    "path": current_path,
+                    "name": os.path.basename(current_path),
+                    "type": "video" if extension == ".mp4" else "image",
+                }
+                gallery.append(active_item)
+        if active_item:
+            active_id = active_item["id"]
+    elif active_item:
+        active_id = active_item["id"]
+
+    return preferences, gallery, active_id
+
+
+def _lock_screensaver_gallery_payload(gallery):
+    asset_url = reverse("lock_screensaver_asset")
+    return [
+        {
+            "id": item["id"],
+            "name": item["name"],
+            "type": item["type"],
+            "url": f"{asset_url}?id={item['id']}",
+        }
+        for item in gallery
+    ]
 
 
 @login_required(login_url="login")
@@ -10605,7 +10685,7 @@ def lock_screensaver_api(request):
     action = (request.POST.get("action") or (payload.get("action") if isinstance(payload, dict) else "") or "").strip().lower()
     system_presets = {"aurora", "dawn", "forest", "wallpaper-video"}
 
-    preferences = profile.ui_preferences if isinstance(profile.ui_preferences, dict) else {}
+    preferences, gallery, active_custom_id = _lock_screensaver_gallery_state(profile)
     active_preset = preferences.get("lock_screensaver_preset")
     fallback_preset = preferences.get("lock_screensaver_fallback")
     if fallback_preset not in system_presets:
@@ -10630,31 +10710,76 @@ def lock_screensaver_api(request):
         if preset not in system_presets and not (preset == "custom" and profile.lock_screensaver):
             return JsonResponse({"ok": False, "message": _("Chagua wallpaper ya mfumo au picha uliyopakia.")}, status=400)
         preferences = dict(preferences)
+        preferences["lock_screensaver_gallery"] = gallery
+        if active_custom_id:
+            preferences["lock_screensaver_custom_id"] = active_custom_id
         preferences["lock_screensaver_preset"] = preset
         if preset in system_presets:
             fallback_preset = preset
             preferences["lock_screensaver_fallback"] = preset
         profile.ui_preferences = preferences
         profile.save(update_fields=["ui_preferences"])
-        custom_url = reverse("lock_screensaver_asset") if profile.lock_screensaver else ""
+        custom_url = f"{reverse('lock_screensaver_asset')}?id={active_custom_id}" if profile.lock_screensaver and active_custom_id else (reverse("lock_screensaver_asset") if profile.lock_screensaver else "")
         custom_type = preferences.get("lock_screensaver_type", "image")
-        return JsonResponse({"ok": True, "active_preset": preset, "fallback_preset": fallback_preset, "custom_url": custom_url, "custom_type": custom_type})
+        return JsonResponse({"ok": True, "active_preset": preset, "fallback_preset": fallback_preset, "custom_url": custom_url, "custom_type": custom_type, "custom_id": active_custom_id, "gallery": _lock_screensaver_gallery_payload(gallery)})
+
+    if action == "select_custom":
+        custom_id = str(payload.get("wallpaper_id") or "") if isinstance(payload, dict) else ""
+        if not custom_id:
+            custom_id = active_custom_id
+        item = next((entry for entry in gallery if entry["id"] == custom_id), None)
+        if not item:
+            return JsonResponse({"ok": False, "message": _("Wallpaper uliyopakia haipatikani tena. Pakia tena au chagua nyingine.")}, status=404)
+        profile.lock_screensaver.name = item["path"]
+        preferences["lock_screensaver_gallery"] = gallery
+        preferences["lock_screensaver_preset"] = "custom"
+        preferences["lock_screensaver_custom_id"] = item["id"]
+        preferences["lock_screensaver_type"] = item["type"]
+        profile.ui_preferences = preferences
+        profile.save(update_fields=["lock_screensaver", "ui_preferences"])
+        return JsonResponse({"ok": True, "active_preset": "custom", "fallback_preset": fallback_preset, "custom_id": item["id"], "custom_url": f"{reverse('lock_screensaver_asset')}?id={item['id']}", "custom_type": item["type"], "gallery": _lock_screensaver_gallery_payload(gallery)})
 
     if action == "remove":
-        old_name = profile.lock_screensaver.name
+        requested_id = str(payload.get("wallpaper_id") or "") if isinstance(payload, dict) else ""
+        requested_item = next((item for item in gallery if item["id"] == requested_id), None)
+        current_path = profile.lock_screensaver.name if profile.lock_screensaver else ""
+        target_item = requested_item or next((item for item in gallery if item["path"] == current_path), None)
+        if not target_item:
+            return JsonResponse({"ok": False, "message": _("Chagua wallpaper uliyopakia unayotaka kuondoa.")}, status=400)
+        old_name = target_item["path"]
+        removes_active = old_name == current_path
         storage = profile.lock_screensaver.storage
-        profile.lock_screensaver = None
-        preferences = dict(preferences)
-        preferences.pop("lock_screensaver_type", None)
-        if active_preset == "custom":
-            active_preset = fallback_preset
-            preferences["lock_screensaver_preset"] = active_preset
+        gallery = [item for item in gallery if item["path"] != old_name]
+        preferences["lock_screensaver_gallery"] = gallery
+        if removes_active:
+            next_item = gallery[-1] if gallery else None
+            if next_item:
+                profile.lock_screensaver.name = next_item["path"]
+                preferences["lock_screensaver_custom_id"] = next_item["id"]
+                preferences["lock_screensaver_type"] = next_item["type"]
+            else:
+                profile.lock_screensaver = None
+                preferences.pop("lock_screensaver_custom_id", None)
+                preferences.pop("lock_screensaver_type", None)
+                if active_preset == "custom":
+                    active_preset = fallback_preset
+                    preferences["lock_screensaver_preset"] = active_preset
+        current_path = profile.lock_screensaver.name if profile.lock_screensaver else ""
+        active_item = next((item for item in gallery if item["path"] == current_path), None)
+        active_custom_id = active_item["id"] if active_item else ""
+        if active_custom_id:
+            preferences["lock_screensaver_custom_id"] = active_custom_id
+            preferences["lock_screensaver_type"] = active_item["type"]
+        else:
+            preferences.pop("lock_screensaver_custom_id", None)
+            preferences.pop("lock_screensaver_type", None)
         profile.ui_preferences = preferences
         profile.save(update_fields=["lock_screensaver", "ui_preferences"])
         if old_name:
             storage.delete(old_name)
         selected_fallback = active_preset if active_preset in system_presets else "aurora"
-        return JsonResponse({"ok": True, "active_preset": selected_fallback, "fallback_preset": selected_fallback, "custom_url": ""})
+        custom_url = f"{reverse('lock_screensaver_asset')}?id={active_custom_id}" if active_custom_id else ""
+        return JsonResponse({"ok": True, "removed_id": target_item["id"], "active_preset": active_preset, "fallback_preset": selected_fallback, "custom_id": active_custom_id, "custom_url": custom_url, "custom_type": active_item["type"] if active_item else "image", "gallery": _lock_screensaver_gallery_payload(gallery)})
 
     uploaded = request.FILES.get("screensaver")
     if uploaded is None:
@@ -10662,6 +10787,7 @@ def lock_screensaver_api(request):
 
     from pathlib import Path
 
+    original_name = os.path.basename(uploaded.name)
     original_extension = Path(uploaded.name).suffix.lower()
     uploaded.seek(0)
     header = uploaded.read(64)
@@ -10695,21 +10821,28 @@ def lock_screensaver_api(request):
             return JsonResponse({"ok": False, "message": _("Picha lazima iwe angalau 320×180 na isiwe kubwa kupita kiasi.")}, status=400)
 
     uploaded.name = f"lock-screen.{extension}"
-    old_name = profile.lock_screensaver.name
-    storage = profile.lock_screensaver.storage
     preferences = dict(preferences)
     if active_preset in system_presets:
         fallback_preset = active_preset
     preferences["lock_screensaver_fallback"] = fallback_preset
     preferences["lock_screensaver_preset"] = "custom"
     preferences["lock_screensaver_type"] = media_type
-    profile.ui_preferences = preferences
+    uploaded_name = uploaded.name
     uploaded.seek(0)
     profile.lock_screensaver.save(uploaded.name, uploaded, save=False)
+    new_item = {
+        "id": uuid.uuid4().hex,
+        "path": profile.lock_screensaver.name,
+        "name": original_name or os.path.basename(uploaded_name),
+        "type": media_type,
+    }
+    gallery = [item for item in gallery if item["path"] != new_item["path"]]
+    gallery.append(new_item)
+    preferences["lock_screensaver_gallery"] = gallery
+    preferences["lock_screensaver_custom_id"] = new_item["id"]
+    profile.ui_preferences = preferences
     profile.save(update_fields=["lock_screensaver", "ui_preferences"])
-    if old_name and old_name != profile.lock_screensaver.name:
-        storage.delete(old_name)
-    return JsonResponse({"ok": True, "active_preset": "custom", "fallback_preset": fallback_preset, "custom_url": reverse("lock_screensaver_asset"), "custom_type": media_type})
+    return JsonResponse({"ok": True, "active_preset": "custom", "fallback_preset": fallback_preset, "custom_id": new_item["id"], "custom_url": f"{reverse('lock_screensaver_asset')}?id={new_item['id']}", "custom_type": media_type, "gallery": _lock_screensaver_gallery_payload(gallery)})
 
 
 @login_required(login_url="login")
