@@ -6,17 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow, max-image-preview:large">
     {% if google_site_verification %}<meta name="google-site-verification" content="{{ google_site_verification|escape }}">{% endif %}
-    <title>{% trans "TradeCore BMS | Mfumo wa mauzo na usimamizi wa biashara Tanzania" %}</title>
-    <meta name="description" content="{% trans "TradeCore ni mfumo wa usimamizi wa biashara Tanzania. Rekodi mauzo, simamia bidhaa na stoo, fuatilia madeni na matumizi, na angalia ripoti sehemu moja." %}">
+    <title>{% if LANGUAGE_CODE == 'en' %}TradeCore BMS | Sales and Business Management System in Tanzania{% else %}TradeCore BMS | Mfumo wa mauzo na usimamizi wa biashara Tanzania{% endif %}</title>
+    <meta name="description" content="{% if LANGUAGE_CODE == 'en' %}TradeCore BMS is a point-of-sale and business management system for Tanzania. Record sales, manage products and stock, track customer debts and expenses, and view reports in one place.{% else %}TradeCore BMS ni mfumo wa mauzo (POS) na usimamizi wa biashara Tanzania. Rekodi mauzo, simamia bidhaa na stoo, fuatilia madeni na matumizi, na tazama ripoti sehemu moja.{% endif %}">
     <meta name="author" content="Meron Tech">
     <link rel="canonical" href="{{ canonical_url }}">
     <link rel="icon" type="image/png" sizes="192x192" href="{% static 'tradecore-site-favicon.png' %}?v=20261206">
     <meta name="theme-color" content="#ffffff">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="{% if LANGUAGE_CODE == 'en' %}en_US{% else %}sw_TZ{% endif %}">
-    <meta property="og:site_name" content="TradeCore">
-    <meta property="og:title" content="{% trans "TradeCore BMS | Mfumo wa mauzo na usimamizi wa biashara Tanzania" %}">
-    <meta property="og:description" content="{% trans "Rekodi mauzo, dhibiti bidhaa na stoo, fuatilia madeni na gharama, na angalia ripoti za biashara sehemu moja." %}">
+    <meta property="og:site_name" content="TradeCore BMS">
+    <meta property="og:title" content="{% if LANGUAGE_CODE == 'en' %}TradeCore BMS | Sales and Business Management System in Tanzania{% else %}TradeCore BMS | Mfumo wa mauzo na usimamizi wa biashara Tanzania{% endif %}">
+    <meta property="og:description" content="{% if LANGUAGE_CODE == 'en' %}TradeCore BMS brings POS sales, products and stock, customer debts, expenses and reports together for businesses in Tanzania.{% else %}TradeCore BMS inaunganisha mauzo ya POS, bidhaa na stoo, madeni, matumizi na ripoti kwa biashara Tanzania.{% endif %}">
     <meta property="og:url" content="{{ canonical_url }}">
     <meta property="og:image" content="{{ social_image_url }}">
     <meta property="og:image:type" content="image/jpeg">
@@ -24,8 +24,8 @@
     <meta property="og:image:height" content="1024">
     <meta property="og:image:alt" content="{% trans "Mfanyabiashara akitumia TradeCore kupokea ripoti kwenye simu" %}">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{% trans "TradeCore BMS | Mfumo wa mauzo na usimamizi wa biashara Tanzania" %}">
-    <meta name="twitter:description" content="{% trans "Rekodi mauzo, dhibiti bidhaa na stoo, fuatilia madeni na gharama, na angalia ripoti za biashara sehemu moja." %}">
+    <meta name="twitter:title" content="{% if LANGUAGE_CODE == 'en' %}TradeCore BMS | Sales and Business Management System in Tanzania{% else %}TradeCore BMS | Mfumo wa mauzo na usimamizi wa biashara Tanzania{% endif %}">
+    <meta name="twitter:description" content="{% if LANGUAGE_CODE == 'en' %}TradeCore BMS brings POS sales, products and stock, customer debts, expenses and reports together for businesses in Tanzania.{% else %}TradeCore BMS inaunganisha mauzo ya POS, bidhaa na stoo, madeni, matumizi na ripoti kwa biashara Tanzania.{% endif %}">
     <meta name="twitter:image" content="{{ social_image_url }}">
     <script type="application/ld+json">
     {
@@ -37,13 +37,13 @@
           "name": "Meron Tech",
           "url": "https://merontech.co.tz/",
           "logo": "{{ site_origin|escapejs }}/static/tradecore_brand_logo.png",
-          "brand": { "@type": "Brand", "name": "TradeCore" }
+          "brand": { "@type": "Brand", "name": "TradeCore BMS" }
         },
         {
           "@type": "WebSite",
           "@id": "{{ site_origin|escapejs }}/#website",
           "url": "{{ site_origin|escapejs }}/",
-          "name": "TradeCore",
+          "name": "TradeCore BMS",
           "publisher": { "@id": "{{ site_origin|escapejs }}/#organization" },
           "inLanguage": "{{ LANGUAGE_CODE|default:'sw' }}"
         },
@@ -52,8 +52,8 @@
           "@id": "{{ canonical_url|escapejs }}#webpage",
           "url": "{{ canonical_url|escapejs }}",
           "image": "{{ social_image_url|escapejs }}",
-          "name": "{% trans "TradeCore BMS | Mfumo wa mauzo na usimamizi wa biashara Tanzania" %}",
-          "description": "{% trans "TradeCore ni mfumo wa usimamizi wa biashara Tanzania. Rekodi mauzo, simamia bidhaa na stoo, fuatilia madeni na matumizi, na angalia ripoti sehemu moja." %}",
+          "name": "{% if LANGUAGE_CODE == 'en' %}TradeCore BMS | Sales and Business Management System in Tanzania{% else %}TradeCore BMS | Mfumo wa mauzo na usimamizi wa biashara Tanzania{% endif %}",
+          "description": "{% if LANGUAGE_CODE == 'en' %}TradeCore BMS is a point-of-sale and business management system for Tanzania. Record sales, manage products and stock, track customer debts and expenses, and view reports in one place.{% else %}TradeCore BMS ni mfumo wa mauzo (POS) na usimamizi wa biashara Tanzania. Rekodi mauzo, simamia bidhaa na stoo, fuatilia madeni na matumizi, na tazama ripoti sehemu moja.{% endif %}",
           "isPartOf": { "@id": "{{ site_origin|escapejs }}/#website" },
           "about": { "@id": "{{ canonical_url|escapejs }}#software" },
           "mainEntity": { "@id": "{{ canonical_url|escapejs }}#software" },
@@ -62,12 +62,12 @@
         {
           "@type": "SoftwareApplication",
           "@id": "{{ canonical_url|escapejs }}#software",
-          "name": "TradeCore",
-          "alternateName": "TradeCore BMS",
+          "name": "TradeCore BMS",
+          "alternateName": "TradeCore",
           "url": "{{ canonical_url|escapejs }}",
           "applicationCategory": "BusinessApplication",
           "operatingSystem": "{% if LANGUAGE_CODE == 'en' %}Web browser{% else %}Kivinjari{% endif %}",
-          "description": "{% trans "TradeCore ni mfumo wa mauzo na usimamizi wa biashara unaounganisha bidhaa na stoo, madeni, matumizi na ripoti." %}",
+          "description": "{% if LANGUAGE_CODE == 'en' %}TradeCore BMS brings sales, products and stock, customer debts, expenses and reports together in one system.{% else %}TradeCore BMS inaunganisha mauzo, bidhaa na stoo, madeni ya wateja, matumizi na ripoti katika mfumo mmoja.{% endif %}",
           "inLanguage": "{{ LANGUAGE_CODE|default:'sw' }}",
           "featureList": [
             "{% trans "Kurekodi mauzo" %}",
@@ -78,7 +78,7 @@
             "{% trans "Matumizi kupitia kivinjari kwenye kompyuta, kompyuta kibao na simu" %}"
           ],
           "publisher": { "@id": "{{ site_origin|escapejs }}/#organization" },
-          "brand": { "@type": "Brand", "name": "TradeCore" }
+          "brand": { "@type": "Brand", "name": "TradeCore BMS" }
         }
       ]
     }
