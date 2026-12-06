@@ -13392,3 +13392,7 @@ msgstr "Point the camera at a barcode"
 #: pos_app/templates/public/tradecore_landing.html
 msgid "Mfano wa kisomaji cha msimbo pau"
 msgstr "Barcode scanner example"
+
+#: pos_app/views.py:538
+msgid "Chagua mkoa na wilaya sahihi."
+msgstr "Choose a valid region and district."

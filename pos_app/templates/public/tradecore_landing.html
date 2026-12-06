@@ -320,17 +320,24 @@
         @keyframes scanner-sweep{from{top:28%}to{top:75%}}
         @media(max-width:600px){.workflow-player{border-radius:23px}.workflow-track{min-height:440px}.step-slide>img{object-position:58% center}.step-slide:after{background:linear-gradient(0deg,#171124d9 0%,#21183a32 66%,transparent 100%)}.step-copy{align-self:end;width:calc(100% - 28px);margin:0 14px 82px;padding:19px}.step-copy p{font-size:13px}.workflow-controls{right:12px;bottom:12px;left:12px}.workflow-controls button{min-height:38px;padding:7px 11px;font-size:11px}.workflow-controls .play-label{display:none}.workflow-dots{top:14px;right:14px}.feedback-location{grid-template-columns:1fr}}
         @media(prefers-reduced-motion:reduce){.features-backdrop-slide{transition:none}.scanner-ray{animation:none;top:50%}}
+
+        .language-switch-form{margin:0;display:flex;align-items:center}
+        .language-switch-button{min-height:42px;padding:0 13px;border:1px solid #e3d6f0;border-radius:13px;background:#fff;color:var(--purple-dark);font:inherit;font-size:12px;font-weight:850;letter-spacing:.06em;box-shadow:0 5px 16px #4d2d8d0d;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+        .language-switch-button:hover{transform:translateY(-2px);border-color:#d9caee;box-shadow:0 10px 24px #4d2d8d1c}
+        .demo-modal-messages{margin:14px 0;padding:11px 13px;border:1px solid #f0c1bb;border-radius:13px;background:#fff5f3}
+        .demo-modal-messages .site-message{margin:0;padding:0;background:transparent;color:#922d23}
+        @media(max-width:560px){.nav-actions{gap:6px}.language-switch-button{min-height:40px;padding:0 10px;font-size:11px}.nav-actions [data-open-demo]{min-height:40px;padding-inline:12px;font-size:11px}}
     </style>
 </head>
 <body>
 <header class="site-header"><div class="wrap nav">
-    <a class="brand" href="{{ canonical_url }}" aria-label="{% trans 'TradeCore home' %}"><img src="{% static 'tradecore_brand_logo.png' %}" width="52" height="36" alt=""><span>TradeCore</span></a>
-    <nav class="nav-links" aria-label="{% trans 'Main navigation' %}">
+    <a class="brand" href="{{ canonical_url }}" aria-label="{% if LANGUAGE_CODE == 'en' %}TradeCore home{% else %}Ukurasa wa mwanzo wa TradeCore{% endif %}"><img src="{% static 'tradecore_brand_logo.png' %}" width="52" height="36" alt=""><span>TradeCore</span></a>
+    <nav class="nav-links" aria-label="{% if LANGUAGE_CODE == 'en' %}Main navigation{% else %}Menyu kuu{% endif %}">
         <a href="#features">{% trans "TradeCore hufanya nini" %}</a><a href="#screen-preview">{% trans "Muhtasari wa mfumo" %}</a><a href="#ripoti-kwenye-simu">{% trans "Ripoti" %}</a><a href="#workflow">{% trans "Hatua za kuanza" %}</a><a href="#faq">{% trans "Maswali" %}</a>
-    </nav><div class="nav-actions"><a class="button button-secondary" href="{% url 'login' %}">{% trans "Ingia" %}</a><button class="button button-primary button-gold" type="button" data-open-demo>{% trans "Jaribu TradeCore" %}</button></div>
+    </nav><div class="nav-actions"><form method="post" action="{% url 'set_language' %}" class="language-switch-form">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="language" value="{% if LANGUAGE_CODE == 'en' %}sw{% else %}en{% endif %}"><button class="language-switch-button" type="submit" aria-label="{% if LANGUAGE_CODE == 'en' %}Switch to Kiswahili{% else %}Badili lugha iwe Kiingereza{% endif %}" title="{% if LANGUAGE_CODE == 'en' %}Switch to Kiswahili{% else %}Badili lugha iwe Kiingereza{% endif %}">{% if LANGUAGE_CODE == 'en' %}SW{% else %}EN{% endif %}</button></form><a class="button button-secondary" href="{% url 'login' %}">{% trans "Ingia" %}</a><button class="button button-primary button-gold" type="button" data-open-demo>{% trans "Jaribu TradeCore" %}</button></div>
 </div></header>
 
-{% if messages %}<div class="wrap site-messages" role="status" aria-live="polite">{% for message in messages %}<p class="site-message">{{ message }}</p>{% endfor %}</div>{% endif %}
+{% if messages and not quick_demo_form_open %}<div class="wrap site-messages" role="status" aria-live="polite">{% for message in messages %}<p class="site-message">{{ message }}</p>{% endfor %}</div>{% endif %}
 <main>
     <section class="wrap hero">
         <div>
@@ -409,7 +416,7 @@
                     <div class="preview-body">
                         <div class="preview-meta"><strong>{% trans "Habari, mmiliki wa biashara 👋" %}</strong><span class="preview-badge">{% trans "TAARIFA ZA MFANO" %}</span></div>
                         <div class="mini-stats">
-                            <div class="mini-stat"><span>{% trans "Mauzo" %}</span><strong>TSh 485,000</strong><em>{% trans "↑ 12% dhidi ya jana" %}</em></div>
+                            <div class="mini-stat"><span>{% trans "Mauzo" %}</span><strong>TSh 485,000</strong><em>{% if LANGUAGE_CODE == 'en' %}↑ 12% compared with yesterday{% else %}↑ 12% dhidi ya jana{% endif %}</em></div>
                             <div class="mini-stat"><span>{% trans "Miamala" %}</span><strong>32</strong><em>{% trans "Imerekodiwa leo" %}</em></div>
                             <div class="mini-stat"><span>{% trans "Matumizi" %}</span><strong>TSh 72,000</strong><em>{% trans "Yameingizwa leo" %}</em></div>
                             <div class="mini-stat"><span>{% trans "Faida ya makadirio" %}</span><strong>TSh 135,000</strong><em>{% trans "Muhtasari wa siku" %}</em></div>
@@ -465,7 +472,7 @@
             <div class="report-layout">
                 <figure class="report-photo reveal">
                     <img src="{% static 'tradecore_phone_report.jpg' %}" alt="{% trans "Mfanyabiashara akipokea taarifa kwenye simu dukani" %}" width="1536" height="1024" loading="lazy" decoding="async">
-                    <aside class="report-toast" aria-label="{% trans "Daily report example" %}">
+                    <aside class="report-toast" aria-label="{% if LANGUAGE_CODE == 'en' %}Daily report example{% else %}Mfano wa ripoti ya kila siku{% endif %}">
                         <div class="toast-head"><img class="toast-logo" src="{% static 'tradecore_brand_logo.png' %}" alt=""><span><strong>TradeCore</strong>{% trans "WhatsApp · Ripoti ya biashara" %}</span><time>{% trans "sasa" %}</time></div>
                         <p class="toast-title">{% trans "Muhtasari wa siku" %}</p>
                         <div class="toast-line"><span>{% trans "Mauzo" %}</span><b>TSh 485,000</b></div>
@@ -600,7 +607,7 @@
             </div>
         </div>
     </div></section>
-    <section class="wrap" aria-label="{% trans "Get started" %}">
+    <section class="wrap" aria-label="{% if LANGUAGE_CODE == 'en' %}Get started{% else %}Anza kutumia TradeCore{% endif %}">
         <div class="cta reveal">
             <div><h2>{% trans "Anza kusimamia biashara yako" %}</h2><p>{% trans "Jaribu TradeCore bila kujisajili, kisha uamue kama inakufaa." %}</p></div>
             <a class="button button-primary button-gold" href="#quick-demo" data-open-demo>{% trans "Anza jaribio" %} <span aria-hidden="true">→</span></a>
@@ -611,6 +618,7 @@
 <dialog class="demo-modal" id="quick-demo" aria-labelledby="quick-demo-title"><div class="demo-modal-inner">
     <div class="demo-modal-head"><div><span class="eyebrow">{% trans "Jaribio la saa 24" %}</span><h2 id="quick-demo-title">{% trans "Jaribu TradeCore bila kujisajili" %}</h2></div><button type="button" class="demo-modal-close" data-close-demo aria-label="{% trans 'Funga' %}">×</button></div>
     <p>{% trans "Jaza taarifa tatu tu. Tutafungua biashara ya mfano yenye bidhaa na wateja wa kujaribu." %}</p>
+    {% if messages and quick_demo_form_open %}<div class="demo-modal-messages" role="alert" aria-live="assertive">{% for message in messages %}<p class="site-message">{{ message }}</p>{% endfor %}</div>{% endif %}
     <form method="post" action="{% url 'quick_demo_start' %}" class="demo-form">{% csrf_token %}
         <label for="quick-demo-username">{% trans "Jina la mtumiaji" %}</label><input id="quick-demo-username" name="username" required minlength="3" maxlength="30" pattern="[a-zA-Z0-9_.-]{3,30}" autocomplete="username" value="{{ quick_demo_values.username|default:'' }}" placeholder="{% trans 'Mfano: juma_mavazi' %}">
         <label for="quick-demo-business">{% trans "Jina la biashara" %}</label><input id="quick-demo-business" name="business_name" required maxlength="150" value="{{ quick_demo_values.business_name|default:'' }}" placeholder="{% trans 'Mfano: Biashara ya Juma' %}">
@@ -644,7 +652,7 @@
         }));
         document.querySelectorAll("[data-close-demo]").forEach((button) => button.addEventListener("click", () => dialog.close()));
         dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
-        if ({{ quick_demo_form_open|yesno:"true,false" }}) dialog.showModal();
+        if ({{ quick_demo_form_open|default:False|yesno:"true,false" }}) dialog.showModal();
     }
     document.querySelector(".demo-form")?.addEventListener("submit", () => {
         // Let the authenticated app show its existing white launch screen after the trial login.
@@ -653,7 +661,7 @@
             sessionStorage.removeItem("tradecore-launch-hidden-at");
         } catch (storageError) {}
     });
-    if ({{ feedback_form_open|yesno:"true,false" }}) document.getElementById("feedback")?.scrollIntoView({behavior:"smooth",block:"center"});
+    if ({{ feedback_form_open|default:False|yesno:"true,false" }}) document.getElementById("feedback")?.scrollIntoView({behavior:"smooth",block:"center"});
     const locationData = JSON.parse(document.getElementById("tradecore-tz-locations")?.textContent || "{}");
     const regionSelect = document.getElementById("feedback-region");
     const districtSelect = document.getElementById("feedback-district");
@@ -743,7 +751,10 @@
     document.documentElement.classList.add("has-reveal");
     const observer = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
-            entry.target.classList.toggle("is-visible", entry.isIntersecting);
+            if (entry.isIntersecting) {
+                entry.target.classList.add("is-visible");
+                observer.unobserve(entry.target);
+            }
         });
     }, { threshold: 0.08, rootMargin: "-42px 0px -42px 0px" });
 
