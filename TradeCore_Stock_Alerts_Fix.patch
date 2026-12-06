@@ -1,0 +1,123 @@
+--- a/pos_app/templates/inventory.html
++++ b/pos_app/templates/inventory.html
+@@ -2313,7 +2313,11 @@
+       previousAlertKeys=current;
+       if(manual){showToast?.(inventoryT('alerts_updated'));}
+     }catch(e){
+-      // Keep UI alive; next polling cycle will retry.
++      const panel=document.getElementById('inventoryAlertPanel');
++      const body=document.getElementById('inventoryAlertPanelBody');
++      if(panel && !panel.classList.contains('hidden') && body){
++        body.innerHTML='<div class="text-sm text-rose-600 text-center py-8">'+esc(e?.message||inventoryT('alert_refresh_failed'))+'</div>';
++      }
+     }finally{
+       if(timeoutId) clearTimeout(timeoutId);
+       alertRefreshInFlight=false;
+@@ -2354,12 +2358,12 @@
+ <style id="tradecore-inventory-apple-surgery">
+ .inventory-product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;max-height:calc(100vh - 280px);overflow-y:auto;overflow-x:hidden;padding:10px 4px 60px 4px;align-content:start;}
+ .inventory-product-grid::-webkit-scrollbar{width:5px}.inventory-product-grid::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:10px}
+-.inventory-product-card{position:relative;background:rgba(255,255,255,.96);border:1px solid rgba(221,214,234,.82);border-radius:14px;overflow:visible;box-shadow:0 4px 15px rgba(46,27,78,.04);transition:box-shadow 0.16s ease,border-color 0.16s ease;cursor:pointer;z-index:1;}
+-.inventory-product-card:hover{transform:none;z-index:2;box-shadow:0 7px 18px -6px rgba(76,29,149,.14);border-color:#8b5cf6;}
++.inventory-product-card{position:relative;background:rgba(255,255,255,.96);border:1px solid rgba(221,214,234,.82);border-radius:14px;overflow:visible;box-shadow:0 4px 15px rgba(46,27,78,.04);transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1),box-shadow 0.3s ease,border-color 0.3s ease;cursor:pointer;z-index:1;}
++.inventory-product-card:hover{transform:scale(1.12) translateY(-4px);z-index:50;box-shadow:0 20px 40px -10px rgba(76,29,149,.25),0 0 0 1px rgba(139,92,246,.1);border-color:#8b5cf6;}
+ .inventory-product-media{height:60px;background:linear-gradient(145deg,#faf8ff,#f2edfb);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;border-radius:10px;}
+-.inventory-product-card:hover .inventory-product-media{overflow:hidden;}
+-.inventory-product-media img{width:100%;height:100%;object-fit:contain;padding:6px;transition:none;}
+-.inventory-product-card:hover .inventory-product-media img{transform:none;}
++.inventory-product-card:hover .inventory-product-media{overflow:visible;}
++.inventory-product-media img{width:100%;height:100%;object-fit:contain;padding:6px;transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1);}
++.inventory-product-card:hover .inventory-product-media img{transform:scale(1.1);}
+ .inventory-product-media span:first-child{width:36px;height:36px;border-radius:10px;background:#fff;color:#5b21b6;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;box-shadow:0 4px 15px rgba(91,33,182,.09)}
+ .inventory-card-status{position:absolute!important;top:4px;left:4px!important;width:auto!important;height:auto!important;border-radius:6px;padding:3px 6px;font-size:8px!important;line-height:1;background:rgba(255,255,255,.9)!important;box-shadow:0 2px 8px rgba(0,0,0,.08)!important;font-weight:900;z-index:10;}
+ .inventory-card-status.in{color:#047857!important}.inventory-card-status.low{color:#b45309!important}.inventory-card-status.out{color:#be123c!important}
+--- a/pos_app/views.py
++++ b/pos_app/views.py
+@@ -524,14 +524,24 @@
+     store_location, shop_location = ensure_inventory_locations(duka)
+ 
+     if request.method == "GET" and request.GET.get("inventory_alerts") == "1":
++        products_qs = Bidhaa.objects.select_related("kategoria").filter(duka=duka).order_by("jina_la_bidhaa")
++        low = []
++        out = []
+         if duka and getattr(duka, "inventory_location_mode", True) and store_location:
+-            rows = []
+-            product_ids = list(Bidhaa.objects.filter(duka=duka).values_list("id", flat=True))
+-            store_map = dict(ProductStock.objects.filter(location=store_location, bidhaa_id__in=product_ids).values_list("bidhaa_id", "quantity"))
+-            shop_map = dict(ProductStock.objects.filter(location=shop_location, bidhaa_id__in=product_ids).values_list("bidhaa_id", "quantity"))
++            products = list(products_qs)
++            product_ids = [product.id for product in products]
++            store_map = dict(
++                ProductStock.objects.filter(
++                    location=store_location, bidhaa__duka=duka, bidhaa_id__in=product_ids
++                ).values_list("bidhaa_id", "quantity")
++            )
++            shop_map = dict(
++                ProductStock.objects.filter(
++                    location=shop_location, bidhaa__duka=duka, bidhaa_id__in=product_ids
++                ).values_list("bidhaa_id", "quantity")
++            )
+             transit_rows = (
+-                StockTransferItem.objects
+-                .filter(
++                StockTransferItem.objects.filter(
+                     transfer__duka=duka,
+                     transfer__completed_at__isnull=True,
+                     bidhaa_id__in=product_ids,
+@@ -540,20 +550,44 @@
+                 .annotate(total=Sum("quantity"))
+             )
+             transit_map = {row["bidhaa_id"]: int(row["total"] or 0) for row in transit_rows}
+-            products = Bidhaa.objects.select_related("kategoria").filter(id__in=set(store_map) | set(shop_map) | set(transit_map)).order_by("jina_la_bidhaa")[:1000]
+-            for p in products:
+-                store_qty = int(store_map.get(p.id, 0) or 0)
+-                shop_qty = int(shop_map.get(p.id, 0) or 0)
+-                transit_qty = int(transit_map.get(p.id, 0) or 0)
++            for product in products:
++                store_qty = int(store_map.get(product.id, 0) or 0)
++                shop_qty = int(shop_map.get(product.id, 0) or 0)
++                transit_qty = int(transit_map.get(product.id, 0) or 0)
+                 total_qty = store_qty + shop_qty + transit_qty
+-                rows.append({"id": p.id, "name": p.jina_la_bidhaa, "stock": total_qty, "store_stock": store_qty, "shop_stock": shop_qty, "transit_stock": transit_qty, "category": p.kategoria.jina if p.kategoria else "Kawaida"})
+-            low = [x for x in rows if 0 < x["stock"] <= 5]
+-            out = [x for x in rows if x["stock"] == 0]
++                item = {
++                    "id": product.id,
++                    "name": product.jina_la_bidhaa,
++                    "stock": total_qty,
++                    "store_stock": store_qty,
++                    "shop_stock": shop_qty,
++                    "transit_stock": transit_qty,
++                    "category": product.kategoria.jina if product.kategoria else "Kawaida",
++                }
++                if total_qty == 0:
++                    out.append(item)
++                elif 0 < total_qty <= 5:
++                    low.append(item)
+         else:
+-            base_qs = Bidhaa.objects.select_related("kategoria").all()
+-            low = [{"id": p.id, "name": p.jina_la_bidhaa, "stock": int(p.idadi_stoo or 0), "category": p.kategoria.jina if p.kategoria else "Kawaida"} for p in base_qs.filter(idadi_stoo__gt=0, idadi_stoo__lte=5)[:100]]
+-            out = [{"id": p.id, "name": p.jina_la_bidhaa, "stock": 0, "category": p.kategoria.jina if p.kategoria else "Kawaida"} for p in base_qs.filter(idadi_stoo=0)[:100]]
+-        return JsonResponse({"ok": True, "low_stock": low, "out_of_stock": out, "generated_at": timezone.now().isoformat()}, json_dumps_params={"ensure_ascii": False})
++            for product in products_qs:
++                stock = int(product.idadi_stoo or 0)
++                item = {
++                    "id": product.id,
++                    "name": product.jina_la_bidhaa,
++                    "stock": stock,
++                    "store_stock": stock,
++                    "shop_stock": 0,
++                    "transit_stock": 0,
++                    "category": product.kategoria.jina if product.kategoria else "Kawaida",
++                }
++                if stock == 0:
++                    out.append(item)
++                elif 0 < stock <= 5:
++                    low.append(item)
++        return JsonResponse(
++            {"ok": True, "low_stock": low, "out_of_stock": out, "generated_at": timezone.now().isoformat()},
++            json_dumps_params={"ensure_ascii": False},
++        )
+ 
+     action = (request.POST.get("action") or "").strip()
+ 
