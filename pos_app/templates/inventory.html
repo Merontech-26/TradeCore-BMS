@@ -727,6 +727,8 @@ function inventoryMessage(key, values={}){
     <button type="button" id="openInventorySupplierOrderBtn" onclick="openInventorySupplierOrder()" class="px-4 py-2.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 font-black text-sm shadow-sm hover:bg-amber-100 transition-all">
       {% trans "Orders" %}
     </button>
+    <button type="button" onclick="downloadInventoryFullReport()" class="px-4 py-2.5 rounded-xl bg-white text-purple-900 border border-purple-200 font-black text-sm shadow-sm hover:bg-purple-50 transition-all">{% trans 'Compile PDF' %}</button>
+    <button type="button" onclick="shareInventoryFullReport()" class="px-4 py-2.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-black text-sm shadow-sm hover:bg-emerald-100 transition-all">{% trans 'WhatsApp' %}</button>
 
     <!-- Dropdown Menu ya Vitendo Zaidi -->
     <div class="relative">
@@ -1056,11 +1058,25 @@ function inventoryMessage(key, values={}){
 <div id="categoryModal" class="fixed inset-0 z-[210] bg-slate-950/75 backdrop-blur-md hidden items-center justify-center p-4"><div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden"><div class="p-6 border-b flex items-center justify-between"><div><h3 class="text-xl font-black">{% trans 'Categories & Smart' %}</h3><p class="text-xs text-gray-500 mt-1">{% trans 'Chagua aina ya biashara; TradeCore itaandaa categories zake.' %}</p></div><button type="button" onclick="fungaCategoryModal()" class="w-9 h-9 rounded-full bg-gray-100">&times;</button></div><div class="p-6 space-y-5"><div class="p-4 rounded-2xl bg-purple-50 border border-purple-100"><label class="text-xs font-black text-purple-900">{% trans 'Aina ya Biashara' %}</label><div class="flex gap-2 mt-2"><select id="businessTypeSelect" class="flex-1 px-4 py-3 rounded-xl border border-purple-200 bg-white font-bold">{% for key,label in business_type_choices %}<option value="{{ key }}" {% if key == current_business_type %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button type="button" onclick="saveBusinessType()" class="px-5 py-3 rounded-xl bg-purple-900 text-amber-400 font-black">{% trans 'Save' %}</button></div><p class="text-[10px] text-purple-700 mt-2">{% trans "Current:" %} <strong>{{ current_business_type_label }}</strong></p></div><div><div class="text-sm font-black">{% trans "Add a category" %}</div><div class="text-xs text-gray-500">{% trans "This custom category will be available to this business." %}</div><div class="flex gap-2 mt-2"><input id="newCategoryInput" class="flex-1 px-4 py-3 rounded-xl border border-gray-200" placeholder="Mfano: Clearance Stock"><button type="button" onclick="addCategory()" class="px-5 py-3 rounded-xl bg-gray-900 text-white font-black">{% trans "Add" %}</button></div></div><div><div class="text-sm font-black">{% trans "TradeCore smart suggestion" %}</div><div class="flex gap-2 mt-2"><input id="smartCategoryProduct" oninput="smartSuggest()" class="flex-1 px-4 py-3 rounded-xl border border-gray-200" placeholder="{% trans 'Enter a product name…' %}"><span class="px-4 py-3 rounded-xl bg-amber-50 text-amber-700 font-black text-xs flex items-center">{% trans "SMART" %}</span></div><div id="smartSuggestion"></div></div></div></div></div>
 <!-- SCAN CONFIRMATION -->
 <div id="inventoryScanSuccessPopup" class="fixed inset-0 z-[650] bg-slate-950/25 backdrop-blur-[2px] hidden items-center justify-center p-4 pointer-events-none">
-  <div id="inventoryScanPopupCard" class="bg-white/96 backdrop-blur-xl w-full max-w-xs rounded-[28px] shadow-2xl border border-white/90 p-6 text-center">
+  <div id="inventoryScanPopupCard" class="bg-white/96 backdrop-blur-xl w-full max-w-xs rounded-[28px] shadow-2xl border border-white/90 p-6 text-center" onclick="event.stopPropagation()">
     <div id="inventoryScanPopupIcon" class="mx-auto w-14 h-14 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-3xl font-black">✓</div>
     <div id="inventoryScanPopupKicker" class="text-[9px] uppercase tracking-[.16em] text-gray-400 font-black mt-4">{% trans 'Barcode Imescan' %}</div>
     <h3 id="inventoryScanSuccessTitle" class="text-lg font-black text-gray-900 mt-1">{% trans 'Bidhaa imetambulika' %}</h3>
     <p id="inventoryScanSuccessMeta" class="text-[11px] text-gray-500 mt-1"></p>
+    <div id="inventoryStockTakeScanPanel" class="hidden mt-4 text-left">
+      <div class="rounded-2xl border border-purple-100 bg-purple-50 p-3">
+        <div class="text-[10px] uppercase tracking-wide text-purple-600 font-black">{% trans 'Stock ya mfumo kwenye eneo hili' %}</div>
+        <div id="inventoryStockTakeScanSystemQty" class="text-2xl font-black text-purple-950 mt-1">0</div>
+        <div id="inventoryStockTakeScanLocation" class="text-[10px] text-purple-700 mt-1"></div>
+        <div id="inventoryStockTakeScanHistory" class="text-[10px] text-gray-500 mt-2"></div>
+      </div>
+      <label for="inventoryStockTakeScanPhysicalQty" class="block text-[10px] font-black text-gray-700 mt-3">{% trans 'Andika idadi halisi uliyoihesabu' %}</label>
+      <input id="inventoryStockTakeScanPhysicalQty" type="number" min="0" step="1" inputmode="numeric" class="inventory-input mt-1 w-full" value="0">
+      <div class="grid grid-cols-2 gap-2 mt-3">
+        <button type="button" onclick="cancelInventoryStockTakeScan()" class="inventory-secondary-btn">{% trans 'Rudi' %}</button>
+        <button id="inventoryStockTakeScanConfirm" type="button" onclick="confirmInventoryStockTakeScan()" class="inventory-primary-btn">{% trans 'Ongeza kwenye hesabu' %}</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1189,9 +1205,10 @@ function inventoryMessage(key, values={}){
   <div class="inventory-apple-card inventory-work-card" role="dialog" aria-modal="true">
     <div class="inventory-apple-grabber"></div>
     <div class="inventory-apple-header"><div><h3>{% trans 'Transfer Stock' %}</h3><p>{% trans 'Hamisha bidhaa kutoka Store kwenda location nyingine.' %}</p></div><button type="button" onclick="closeInventoryOverlay('inventoryTransferModal')" class="inventory-apple-close">&times;</button></div>
+    <section class="inventory-incoming-panel"><div class="flex items-center justify-between gap-2"><div><b>{% trans 'Mizigo inayosubiri Store' %}</b><small>{% trans 'Thibitisha mzigo uliorudishwa kabla haujaingia kwenye stock ya Store.' %}</small></div><button type="button" onclick="loadStorePendingTransfers()" class="inventory-secondary-btn">{% trans 'Refresh' %}</button></div><div id="inventoryStoreReceiptsList" class="mt-2"><div class="text-xs text-gray-500">{% trans 'Bonyeza refresh kuangalia mizigo.' %}</div></div></section>
     <div class="inventory-form-stack">
-      <div class="inventory-form-field"><label>{% trans 'Kutoka' %}</label><select id="inventoryTransferFrom" class="inventory-input" onchange="syncInventoryTransferSource()"><option value="{{ store_location_id }}">{% trans 'Stoo' %}</option><option value="{{ shop_location_id }}"{% trans 'Duka (POS)' %}</option></select></div>
-      <div class="inventory-form-field"><label>{% trans 'Kwenda' %}</label><select id="inventoryTransferTo" class="inventory-input"><option value="{{ shop_location_id }}"{% trans 'Duka (POS)' %}</option><option value="{{ store_location_id }}">{% trans 'Stoo' %}</option></select></div>
+      <div class="inventory-form-field"><label>{% trans 'Kutoka' %}</label><select id="inventoryTransferFrom" class="inventory-input" onchange="syncInventoryTransferSource()"><option value="{{ store_location_id }}">{% trans 'Stoo' %}</option><option value="{{ shop_location_id }}">{% trans 'Duka (POS)' %}</option></select></div>
+      <div class="inventory-form-field"><label>{% trans 'Kwenda' %}</label><select id="inventoryTransferTo" class="inventory-input"><option value="{{ shop_location_id }}">{% trans 'Duka (POS)' %}</option><option value="{{ store_location_id }}">{% trans 'Stoo' %}</option></select></div>
       <div class="inventory-form-field"><label>{% trans 'Sababu ya Transfer' %}</label><select id="inventoryTransferReason" onchange="syncInventoryTransferDirection()" class="inventory-input"><option value="REPLENISHMENT">{% trans "Replenishment / Deliver to shop" %}</option><option value="RETURN_TO_STORE">{% trans "Return to store" %}</option><option value="DAMAGED">{% trans "Damaged product" %}</option><option value="EXPIRED">{% trans "Expired product" %}</option><option value="CUSTOMER_RETURN">{% trans "Customer return" %}</option><option value="REDISTRIBUTION">{% trans "Redistribution" %}</option><option value="OTHER">{% trans "Other" %}</option></select></div>
       <div class="inventory-form-field"><label>{% trans 'Maelezo ya sababu' %}</label><textarea id="inventoryTransferReasonText" class="inventory-input" rows="2" maxlength="1000" placeholder="Andika sababu/maelezo muhimu..."></textarea></div>
     </div>
@@ -1246,13 +1263,14 @@ function inventoryMessage(key, values={}){
   <div class="inventory-apple-backdrop" onclick="closeInventoryOverlay('inventoryStockTakeModal')"></div>
   <div class="inventory-apple-card inventory-work-card" role="dialog" aria-modal="true">
     <div class="inventory-apple-grabber"></div>
-    <div class="inventory-apple-header"><div><h3>{% trans 'Stock Take' %}</h3><p>{% trans 'Scan bidhaa, weka physical count, kisha finish.' %}</p></div><button type="button" onclick="closeInventoryOverlay('inventoryStockTakeModal')" class="inventory-apple-close">&times;</button></div>
-    <div class="inventory-static-field mb-3"><svg class="inline h-4 w-4 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#tc-icon-package"></use></svg> {% trans 'Location: Store' %} <span id="inventoryStockTakeLive">{% trans 'System stock' %}</span></div>
-    <div class="flex items-center gap-2 mb-3 bg-gray-50 p-2 rounded-2xl border border-gray-100"><input type="text" class="inventory-input flex-1" style="min-height:36px; padding:6px 12px; font-size:11px;" placeholder="Andika Barcode au ID kisha Enter..." onkeydown="if(event.key==='Enter'){ window.tradecoreInventoryScanHandler(this.value); this.value=''; event.preventDefault(); }"><button type="button" onclick="TradeCoreMobile.openInventoryScanner('stock_take')" class="px-3 py-2 rounded-xl bg-purple-100 text-purple-900 font-black text-[10px]"><svg class="inline h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="#tc-icon-camera"></use></svg> {% trans 'Kamera' %}</button></div>
+    <div class="inventory-apple-header"><div><h3>{% trans 'Stock Take' %}</h3><p>{% trans 'Chagua eneo, scan bidhaa, hakiki stock ya mfumo na uweke idadi halisi.' %}</p></div><button type="button" onclick="closeInventoryOverlay('inventoryStockTakeModal')" class="inventory-apple-close">&times;</button></div>
+    <div class="inventory-form-field mb-3"><label>{% trans 'Eneo la kuhesabu' %}</label><select id="inventoryStockTakeLocation" class="inventory-input" onchange="syncInventoryStockTakeLocation()"><option value="{{ store_location_id }}">{% trans 'Store / Stoo' %}</option><option value="{{ shop_location_id }}">{% trans 'Duka / POS' %}</option></select><small id="inventoryStockTakeLive" class="block mt-1 text-xs text-gray-500">{% trans 'Stock ya sasa itaonekana unaposcani bidhaa.' %}</small></div>
+    <div class="flex items-center gap-2 mb-3 bg-gray-50 p-2 rounded-2xl border border-gray-100"><input id="inventoryStockTakeBarcodeInput" type="text" class="inventory-input flex-1" style="min-height:36px; padding:6px 12px; font-size:11px;" placeholder="Andika Barcode au ID kisha Enter..." onkeydown="if(event.key==='Enter'){ window.tradecoreInventoryScanHandler(this.value); this.value=''; event.preventDefault(); }"><button type="button" onclick="TradeCoreMobile.openInventoryScanner('stock_take')" class="px-3 py-2 rounded-xl bg-purple-100 text-purple-900 font-black text-[10px]"><svg class="inline h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="#tc-icon-camera"></use></svg> {% trans 'Kamera' %}</button></div>
     <div class="flex justify-between items-center mb-2 px-1"><span class="text-[10px] font-black uppercase text-gray-400">{% trans 'Selected products' %}</span><span id="inventoryStockTakeCount" class="text-[10px] font-bold text-purple-700">0 {% trans "products" %}</span></div>
     <div id="inventoryStockTakeItems" class="inventory-draft-items"></div>
     <div class="inventory-form-field mt-3"><label>{% trans 'Maelezo ya Stock Take' %}</label><textarea id="inventoryStockTakeNotes" class="inventory-input" rows="2" placeholder="{% trans 'Optional' %}"></textarea></div>
-    <div class="inventory-finish-row"><button type="button" onclick="closeInventoryOverlay('inventoryStockTakeModal')" class="inventory-secondary-btn">{% trans 'Ghairi' %}</button><button type="button" onclick="finishInventoryStockTake()" class="inventory-primary-btn">✓ {% trans 'Finish Stock Take' %}</button></div>
+    <div class="inventory-finish-row"><button type="button" onclick="closeInventoryOverlay('inventoryStockTakeModal')" class="inventory-secondary-btn">{% trans 'Ghairi' %}</button><button type="button" onclick="finishInventoryStockTake()" class="inventory-primary-btn">✓ {% trans 'Hifadhi Hesabu ya Eneo Hili' %}</button></div>
+    <div class="grid grid-cols-2 gap-2 mt-2"><button type="button" onclick="downloadInventoryFullReport()" class="inventory-secondary-btn">{% trans 'Compile PDF ya Inventory' %}</button><button type="button" onclick="shareInventoryFullReport()" class="inventory-secondary-btn">{% trans 'Shiriki WhatsApp' %}</button></div>
   </div>
 </div>
 
@@ -1261,6 +1279,7 @@ function inventoryMessage(key, values={}){
   <div class="inventory-apple-card inventory-work-card" role="dialog" aria-modal="true">
     <div class="inventory-apple-grabber"></div>
     <div class="inventory-apple-header"><div><h3>{% trans 'Stock Adjustment' %}</h3><p>{% trans 'Correction ya stock yenye sababu iliyoandikwa.' %}</p></div><button type="button" onclick="closeInventoryOverlay('inventoryAdjustmentModal')" class="inventory-apple-close">&times;</button></div>
+    <div class="inventory-form-field mb-3"><label>{% trans 'Eneo la kurekebisha' %}</label><select id="inventoryAdjustmentLocation" class="inventory-input" onchange="syncInventoryAdjustmentLocation()"><option value="{{ store_location_id }}">{% trans 'Store / Stoo' %}</option><option value="{{ shop_location_id }}">{% trans 'Duka / POS' %}</option></select></div>
     <div class="flex items-center gap-2 mb-3 bg-gray-50 p-2 rounded-2xl border border-gray-100"><input type="text" class="inventory-input flex-1" style="min-height:36px; padding:6px 12px; font-size:11px;" placeholder="Andika Barcode au ID kisha Enter..." onkeydown="if(event.key==='Enter'){ window.tradecoreInventoryScanHandler(this.value); this.value=''; event.preventDefault(); }"><button type="button" onclick="TradeCoreMobile.openInventoryScanner('adjustment')" class="px-3 py-2 rounded-xl bg-purple-100 text-purple-900 font-black text-[10px]"><svg class="inline h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="#tc-icon-camera"></use></svg> {% trans 'Kamera' %}</button></div>
     <div class="flex justify-between items-center mb-2 px-1"><span class="text-[10px] font-black uppercase text-gray-400">{% trans 'Selected products' %}</span><span id="inventoryAdjustmentCount" class="text-[10px] font-bold text-purple-700">0 {% trans "products" %}</span></div>
     <div id="inventoryAdjustmentItems" class="inventory-draft-items"></div>
@@ -2510,6 +2529,18 @@ document.addEventListener('DOMContentLoaded',()=>{
 }
 </style>
 
+<style id="tradecore-inventory-stocktake-style">
+.inventory-incoming-panel{margin:0 0 14px;padding:12px 14px;border:1px solid #e7def3;border-radius:16px;background:linear-gradient(135deg,#faf7ff,#fff);}
+.inventory-incoming-panel b{display:block;font-size:12px;color:#4c1d95;font-weight:900}
+.inventory-incoming-panel small{display:block;margin-top:3px;color:#82788a;font-size:10px;line-height:1.4}
+.inventory-incoming-panel .inventory-secondary-btn{min-height:34px;padding:7px 12px;font-size:10px}
+.tc-stocktake-row{position:relative;padding-left:25px;animation:tcStocktakeRowIn .22s ease-out both}
+.tc-stocktake-check{position:absolute;left:5px;top:12px;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;background:#dcfce7;color:#15803d;font-size:10px;font-weight:900}
+.tc-stocktake-row .inventory-draft-meta{white-space:normal;line-height:1.35;margin-top:3px}
+@keyframes tcStocktakeRowIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.tc-stocktake-row{animation:none}}
+</style>
+
 <script id="tradecore-inventory-logic-surgery">
 (function(){
   'use strict';
@@ -2517,6 +2548,55 @@ document.addEventListener('DOMContentLoaded',()=>{
   const esc=v=>{const d=document.createElement('div');d.textContent=v??'';return d.innerHTML;};
   const money=v=>Number(v||0).toLocaleString('en-US');
   const state={mode:null,items:[]};
+  function activeInventoryLocationId(mode=state.mode){
+    const id=mode==='stock_take'
+      ? document.getElementById('inventoryStockTakeLocation')?.value
+      : mode==='adjustment'
+        ? document.getElementById('inventoryAdjustmentLocation')?.value
+        : '{{ store_location_id }}';
+    return Number(id||'{{ store_location_id }}');
+  }
+  function activeInventoryLocationName(mode=state.mode){
+    const select=document.getElementById(mode==='stock_take'?'inventoryStockTakeLocation':mode==='adjustment'?'inventoryAdjustmentLocation':'');
+    return select?.selectedOptions?.[0]?.textContent?.trim() || inventoryT('store');
+  }
+  let pendingStockTakeProduct=null;
+  function hideInventoryScanPopup(){
+    clearTimeout(scanPopupTimer);
+    const popup=document.getElementById('inventoryScanSuccessPopup');
+    const panel=document.getElementById('inventoryStockTakeScanPanel');
+    if(panel)panel.classList.add('hidden');
+    if(popup){popup.classList.add('hidden','pointer-events-none');popup.classList.remove('flex');}
+    pendingStockTakeProduct=null;
+  }
+  function stockAtSelectedLocation(product,mode=state.mode){
+    const id=activeInventoryLocationId(mode);
+    return id===Number('{{ shop_location_id }}')
+      ? Number(product.shop_stock??product.shopStock??0)
+      : Number(product.store_stock??product.storeStock??product.stock??0);
+  }
+  window.syncInventoryStockTakeLocation=function(){
+    state.items=[];renderDraftItems();
+    const live=document.getElementById('inventoryStockTakeLive');
+    if(live)live.textContent=`${activeInventoryLocationName('stock_take')} · {% trans 'Stock ya sasa itaonekana unaposcani bidhaa.' %}`;
+  };
+  window.syncInventoryAdjustmentLocation=function(){state.items=[];renderDraftItems()};
+  window.downloadInventoryFullReport=function(){window.location.assign('{% url "inventory_full_report_pdf" %}')};
+  window.shareInventoryFullReport=async function(){
+    const url='{% url "inventory_full_report_pdf" %}';
+    try{
+      const response=await fetch(url,{credentials:'same-origin',cache:'no-store'});
+      if(!response.ok)throw new Error('{% trans "Ripoti haikuweza kutengenezwa." %}');
+      const blob=await response.blob();
+      const file=new File([blob],`TradeCore-Inventory-${new Date().toISOString().slice(0,10)}.pdf`,{type:'application/pdf'});
+      if(navigator.canShare?.({files:[file]})){
+        await navigator.share({files:[file],title:'TradeCore Inventory',text:'Inventory report'});
+        return;
+      }
+      const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+      window.open(`https://wa.me/?text=${encodeURIComponent('Nimepakua ripoti ya inventory ya TradeCore. Tafadhali ambatanisha PDF iliyopakuliwa.')}`,'_blank','noopener');
+    }catch(error){showAppleStatus('error',inventoryT('operation_failed'),error.message||'{% trans "Ripoti haikuweza kushirikishwa." %}')}
+  };
   let scanPopupTimer=null;
   function showInventoryScanResult(ok,product,mode,message){
     const popup=document.getElementById('inventoryScanSuccessPopup');
@@ -2524,7 +2604,9 @@ document.addEventListener('DOMContentLoaded',()=>{
     const kicker=document.getElementById('inventoryScanPopupKicker');
     const title=document.getElementById('inventoryScanSuccessTitle');
     const meta=document.getElementById('inventoryScanSuccessMeta');
+    const stockTakePanel=document.getElementById('inventoryStockTakeScanPanel');
     if(!popup)return;
+    const interactiveStockTake=!!(ok&&mode==='stock_take'&&product&&product.system_stock!==undefined);
     if(ok){
       try{if(navigator.vibrate)navigator.vibrate(45)}catch(e){}
       if(icon){icon.className='mx-auto w-14 h-14 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-3xl font-black';icon.textContent='✓';}
@@ -2532,19 +2614,57 @@ document.addEventListener('DOMContentLoaded',()=>{
       if(title){title.className='text-lg font-black text-gray-900 mt-1';title.textContent=product?.name || inventoryT('product_identified');}
       const labels={stock_in:'Stock In',transfer:'Transfer',stock_take:'Stock Take',adjustment:'Adjustment',lookup:'Lookup'};
       if(meta)meta.textContent=`Barcode ${product?.barcode || '-'} · ${labels[mode] || 'Scan'}`;
+      if(interactiveStockTake){
+        const existing=state.items.find(item=>item.id===Number(product.id));
+        document.getElementById('inventoryStockTakeScanSystemQty').textContent=Number(product.system_stock||0).toLocaleString('en-US');
+        document.getElementById('inventoryStockTakeScanLocation').textContent=product.location_name||activeInventoryLocationName('stock_take');
+        const receipt=product.last_received;
+        document.getElementById('inventoryStockTakeScanHistory').textContent=receipt
+          ? `{% trans 'Mzigo wa mwisho' %}: ${Number(receipt.quantity||0)} · ${receipt.at||''} · {% trans 'Zilizouzwa' %}: ${Number(product.sold_quantity||0)}`
+          : `{% trans 'Hakuna historia ya mzigo' %} · {% trans 'Zilizouzwa' %}: ${Number(product.sold_quantity||0)}`;
+        document.getElementById('inventoryStockTakeScanPhysicalQty').value=existing?Number(existing.physical||0):Number(product.system_stock||0);
+        document.getElementById('inventoryStockTakeScanConfirm').textContent=existing?'{% trans "Sasisha hesabu" %}':'{% trans "Ongeza kwenye orodha" %}';
+        pendingStockTakeProduct=product;
+      }
     }else{
       if(icon){icon.className='mx-auto w-14 h-14 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center text-3xl font-black';icon.textContent='!';}
       if(kicker)kicker.textContent=inventoryT('scan_failed');
       if(title){title.className='text-lg font-black text-rose-700 mt-1';title.textContent=inventoryT('barcode_not_found');}
       if(meta)meta.textContent=message || inventoryT('product_not_found');
     }
+    if(stockTakePanel)stockTakePanel.classList.toggle('hidden',!interactiveStockTake);
+    popup.classList.toggle('pointer-events-none',!interactiveStockTake);
     popup.classList.remove('hidden');popup.classList.add('flex');
     clearTimeout(scanPopupTimer);
-    scanPopupTimer=setTimeout(()=>{popup.classList.add('hidden');popup.classList.remove('flex');},ok?900:1300);
+    if(interactiveStockTake){
+      setTimeout(()=>document.getElementById('inventoryStockTakeScanPhysicalQty')?.focus(),40);
+    }else{
+      scanPopupTimer=setTimeout(()=>{popup.classList.add('hidden');popup.classList.remove('flex');popup.classList.add('pointer-events-none');},ok?900:1300);
+    }
   }
   function showInventoryScanSuccess(product,mode){showInventoryScanResult(true,product,mode,'');}
   window.showInventoryScanSuccess=showInventoryScanSuccess;
   window.showInventoryScanError=function(message){showInventoryScanResult(false,null,null,message)};
+  window.cancelInventoryStockTakeScan=function(){hideInventoryScanPopup();document.getElementById('inventoryStockTakeBarcodeInput')?.focus();};
+  window.confirmInventoryStockTakeScan=function(){
+    const product=pendingStockTakeProduct;
+    const input=document.getElementById('inventoryStockTakeScanPhysicalQty');
+    const raw=input?.value;
+    const quantity=Number(raw);
+    if(!product||raw===''||!Number.isInteger(quantity)||quantity<0){
+      showAppleStatus('error',inventoryT('info_incomplete'),'{% trans "Weka idadi halisi kama namba isiyo chini ya sifuri." %}');
+      input?.focus();return;
+    }
+    if(Number(product.location_id)!==activeInventoryLocationId('stock_take')){
+      showAppleStatus('error',inventoryT('operation_failed'),'{% trans "Umebadilisha eneo. Scan tena bidhaa hii kwenye eneo jipya." %}');
+      hideInventoryScanPopup();return;
+    }
+    mergeItem(product,{physical:quantity,physicalInitial:quantity,systemStock:product.system_stock});
+    const message=`${product.name} · {% trans "Stock ya mfumo" %}: ${Number(product.system_stock||0)} · {% trans "Halisi" %}: ${quantity}`;
+    hideInventoryScanPopup();
+    showAppleStatus('success',inventoryT('completed'),message);
+    document.getElementById('inventoryStockTakeBarcodeInput')?.focus();
+  };
 
   // Generic keyboard-wedge listener for USB/Bluetooth scanners (e.g. 9600D).
   // Most of these devices act like a keyboard and append Enter after the barcode.
@@ -2774,7 +2894,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   function resetMode(mode){state.mode=mode;state.items=[];renderDraftItems(); updateActiveModeFab(); if(mode==='transfer')renderTransferPicker();}
   window.startInventoryMode=function(mode,options={}){
     closeInventoryOverlay('inventoryScanModeModal');resetMode(mode);
-    if(mode==='transfer'){ window.setInventoryView?.('all', document.querySelector('.inventory-view-btn[data-view=\"all\"]')); openOverlay('inventoryTransferModal'); renderTransferPicker(); }
+    if(mode==='transfer'){ window.setInventoryView?.('all', document.querySelector('.inventory-view-btn[data-view=\"all\"]')); openOverlay('inventoryTransferModal'); renderTransferPicker(); loadStorePendingTransfers(); }
     else if(mode==='stock_in')openOverlay('inventoryStockInModal');
     else if(mode==='stock_take')openOverlay('inventoryStockTakeModal');
     else if(mode==='adjustment')openOverlay('inventoryAdjustmentModal');
@@ -2784,9 +2904,31 @@ document.addEventListener('DOMContentLoaded',()=>{
     }
   };
 
+  window.loadStorePendingTransfers=async function(){
+    const box=document.getElementById('inventoryStoreReceiptsList');if(!box)return;
+    box.innerHTML=`<div class="text-xs text-gray-500">${inventoryT('loading')}</div>`;
+    try{
+      const response=await fetch(`{% url 'inventory_transfer' %}?pending=1&destination=store`,{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest','Accept':'application/json'}});
+      const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.message||inventoryT('operation_failed'));
+      const transfers=Array.isArray(data.transfers)?data.transfers:[];
+      if(!transfers.length){box.innerHTML=`<div class="text-xs text-gray-500">{% trans 'Hakuna mzigo wa kupokea Store.' %}</div>`;return;}
+      box.innerHTML=transfers.map(t=>`<article class="rounded-xl border border-amber-200 bg-white p-3 mb-2"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><b class="text-xs text-gray-900">${esc(t.reference)}</b><div class="text-[10px] text-gray-500">${esc(t.from)} → ${esc(t.to)} · ${esc(t.sender)} · ${esc(t.date)}</div><div class="text-[10px] text-gray-600 mt-1">${(t.items||[]).map(i=>`${esc(i.name)} × ${Number(i.qty||0)}`).join(' · ')}</div></div><button type="button" onclick="receiveStoreTransfer(${Number(t.id)})" class="px-3 py-2 rounded-lg bg-purple-900 text-white text-[10px] font-black">{% trans 'Pokea' %}</button></div></article>`).join('');
+    }catch(error){box.innerHTML=`<div class="text-xs text-rose-600">${esc(error.message||inventoryT('operation_failed'))}</div>`;}
+  };
+  window.receiveStoreTransfer=async function(id){
+    try{
+      const result=await postJson('{% url "inventory_transfer" %}',{action:'receive',transfer_id:Number(id)});
+      await loadStorePendingTransfers();
+      try{await refreshChangedInventoryProducts((result.items||[]).map(item=>item.id))}catch(_){ }
+      showAppleStatus('success',inventoryT('completed'),result.message||'{% trans "Mzigo umepokelewa Store." %}');
+    }catch(error){showAppleStatus('error',inventoryT('operation_failed'),error.message||inventoryT('operation_failed'))}
+  };
+
   function mergeItem(product,extra={}){
      const id=Number(product.id);
-     const currentStock=Math.max(0,Number(product.store_stock??product.storeStock??product.stock??0));
+     const currentStock=Math.max(0,Number(['stock_take','adjustment'].includes(state.mode)
+       ? (product.system_stock??stockAtSelectedLocation(product))
+       : (product.store_stock??product.storeStock??product.stock??0)));
      const max=state.mode==='transfer'
        ? transferSourceStock(product)
        : Math.max(currentStock,1);
@@ -2801,11 +2943,17 @@ document.addEventListener('DOMContentLoaded',()=>{
      const found=state.items.find(x=>x.id===id);
      if(found){
        found.stock=currentStock;
+       found.system_stock=Number(extra.systemStock??product.system_stock??currentStock);
        found.store_stock=Number(product.store_stock??product.storeStock??0);
        found.shop_stock=Number(product.shop_stock??product.shopStock??0);
+       found.last_received=product.last_received||found.last_received||null;
+       found.sold_quantity=Number(product.sold_quantity??found.sold_quantity??0);
+       found.returned_quantity=Number(product.returned_quantity??found.returned_quantity??0);
 
        if(state.mode==='stock_take'){
-         found.physical=Math.max(0,Number(found.physical||0)+Number(extra.physicalIncrement||0));
+         found.physical=extra.physical!==undefined
+           ? Math.max(0,Number(extra.physical||0))
+           : Math.max(0,Number(found.physical||0)+Number(extra.physicalIncrement||0));
        }else{
          found.qty=Math.min(
            max,
@@ -2816,7 +2964,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      }else{
        const initialQty=Math.min(max,Math.max(1,Number(extra.qty||1)));
        const initialPhysical=state.mode==='stock_take'
-         ? Math.max(0,Number(extra.physicalInitial??1))
+         ? Math.max(0,Number(extra.physicalInitial??extra.physical??0))
          : (extra.physical!==undefined ? Number(extra.physical) : currentStock);
 
        state.items.push({
@@ -2824,8 +2972,12 @@ document.addEventListener('DOMContentLoaded',()=>{
          name:product.name,
          barcode:product.barcode||'',
          stock:currentStock,
+         system_stock:Number(extra.systemStock??product.system_stock??currentStock),
          store_stock:Number(product.store_stock??product.storeStock??0),
          shop_stock:Number(product.shop_stock??product.shopStock??0),
+         last_received:product.last_received||null,
+         sold_quantity:Number(product.sold_quantity||0),
+         returned_quantity:Number(product.returned_quantity||0),
          qty:initialQty,
          physical:initialPhysical,
          direction:extra.direction || (state.mode==='adjustment' && currentStock<=0 ? 'ADD' : 'REMOVE'),
@@ -2852,7 +3004,10 @@ document.addEventListener('DOMContentLoaded',()=>{
   window.tradecoreInventoryScanHandler=async function(code){
     const clean=String(code||'').trim();
     if(!clean)return false;
-    const res=await fetch(`{% url 'inventory_scan_api' %}?q=${encodeURIComponent(clean)}`,{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest','Accept':'application/json'},cache:'no-store'});
+    const scanUrl=new URL(`{% url 'inventory_scan_api' %}`,window.location.origin);
+    scanUrl.searchParams.set('q',clean);
+    if(['stock_take','adjustment'].includes(state.mode))scanUrl.searchParams.set('location_id',String(activeInventoryLocationId()));
+    const res=await fetch(scanUrl.toString(),{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest','Accept':'application/json'},cache:'no-store'});
     const data=await res.json().catch(()=>({}));
     if(!res.ok||!data.ok){
       const msg=data.message||inventoryT('barcode_missing');
@@ -2872,17 +3027,17 @@ document.addEventListener('DOMContentLoaded',()=>{
       TradeCoreMobile.closeInventoryScanner();openInventoryProduct(p.id);return true;
     }
     if(state.mode==='stock_take'){
-      const existing=state.items.find(x=>x.id===Number(p.id));
-      if(existing){
-        mergeItem(p,{physicalIncrement:1});
-      }else{
-        mergeItem(p,{qty:1,physicalInitial:1});
-      }
+      showInventoryScanSuccess(p,state.mode);
+      window.setTradeCoreInventoryScannerMessage?.(`${p.name} · ${p.location_name||activeInventoryLocationName('stock_take')} · {% trans 'Stock ya mfumo' %}: ${p.system_stock??0}`);
+      return true;
+    }else if(state.mode==='adjustment'){
+      mergeItem(p,{qty:1,physical:p.system_stock,systemStock:p.system_stock});
     }else{
       mergeItem(p,{qty:1,physical:transferSourceStock(p)});
     }
-    showInventoryScanSuccess(p, state.mode);
-    window.setTradeCoreInventoryScannerMessage?.(`${p.name} · ${state.mode==='transfer'?transferSourceLabel():inventoryT('store')} ${state.mode==='transfer'?transferSourceStock(p):p.store_stock}`);return true;
+    const locationLabel=p.location_name||activeInventoryLocationName();
+    showInventoryScanSuccess({...p,name:`${p.name} · ${locationLabel}: ${p.system_stock??p.store_stock??0}`}, state.mode);
+    window.setTradeCoreInventoryScannerMessage?.(`${p.name} · ${state.mode==='transfer'?transferSourceLabel():locationLabel} ${state.mode==='transfer'?transferSourceStock(p):(p.system_stock??p.store_stock)}`);return true;
   };
 
   function renderDraftItems(){
@@ -2891,10 +3046,11 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(!box)return;
     if(!state.items.length){box.innerHTML=`<div class="py-8 text-center text-[10px] text-gray-400 font-bold">${inventoryT('scan_to_add')}</div>`;}
     else box.innerHTML=state.items.map((it,i)=>{
-      const extra=state.mode==='stock_take'?`<div class="inventory-qty-control"><button type="button" onclick="changeInventoryTake(${i},-1)">−</button><input type="number" min="0" value="${Number(it.physical??it.stock)}" onchange="setInventoryTake(${i},this.value)"><button type="button" onclick="changeInventoryTake(${i},1)">+</button></div>`:
+      const extra=state.mode==='stock_take'?`<div class="inventory-qty-control"><button type="button" onclick="changeInventoryTake(${i},-1)">−</button><input type="number" min="0" value="${Number(it.physical??0)}" onchange="setInventoryTake(${i},this.value)"><button type="button" onclick="changeInventoryTake(${i},1)">+</button></div>`:
         state.mode==='adjustment'?`<select class="inventory-input" style="width:96px;min-height:32px;padding:5px 7px;font-size:9px" onchange="setInventoryDirection(${i},this.value)"><option value="REMOVE" ${it.direction==='REMOVE'?'selected':''}>Toa</option><option value="ADD" ${it.direction==='ADD'?'selected':''}>Ongeza</option></select><input class="inventory-input" style="width:62px;min-height:32px;padding:5px 7px;font-size:10px" type="number" min="1" value="${Number(it.qty||1)}" onchange="setInventoryQty(${i},this.value)">`:
         `<div class="inventory-qty-control"><button type="button" onclick="changeInventoryQty(${i},-1)">−</button><input type="number" min="1" max="${state.mode==='transfer'?Number(it.stock||0):999999}" value="${Number(it.qty||1)}" onchange="setInventoryQty(${i},this.value)"><button type="button" onclick="changeInventoryQty(${i},1)">+</button></div>`;
-      return `<div class="inventory-draft-row"><div class="inventory-draft-thumb">${esc((it.name||'?').charAt(0).toUpperCase())}</div><div class="min-w-0"><div class="inventory-draft-name">${esc(it.name)}</div><div class="inventory-draft-meta">${state.mode==='transfer'?esc(transferSourceLabel()):inventoryT('store')} ${Number(it.stock||0)} · ${esc(it.barcode||inventoryT('no_barcode'))}</div></div>${extra}<button type="button" class="inventory-remove" onclick="removeInventoryItem(${i})">×</button></div>`;
+      const stockTakeMeta=state.mode==='stock_take'?`<div class="inventory-draft-meta">${esc(activeInventoryLocationName('stock_take'))}: ${Number(it.system_stock||0)} · {% trans 'Halisi' %}: ${Number(it.physical||0)} · {% trans 'Tofauti' %}: ${Number(it.physical||0)-Number(it.system_stock||0)}</div><div class="inventory-draft-meta">${it.last_received?`{% trans 'Mzigo wa mwisho' %}: ${Number(it.last_received.quantity||0)} · ${esc(it.last_received.at||'')}`:`{% trans 'Hakuna historia ya mzigo' %}`} · {% trans 'Zilizouzwa' %}: ${Number(it.sold_quantity||0)}</div>`:'';
+      return `<div class="inventory-draft-row tc-stocktake-row"><span class="tc-stocktake-check" aria-label="${inventoryT('counted')}">✓</span><div class="inventory-draft-thumb">${esc((it.name||'?').charAt(0).toUpperCase())}</div><div class="min-w-0"><div class="inventory-draft-name">${esc(it.name)}</div>${stockTakeMeta||`<div class="inventory-draft-meta">${state.mode==='transfer'?esc(transferSourceLabel()):activeInventoryLocationName()} ${Number(it.stock||0)} · ${esc(it.barcode||inventoryT('no_barcode'))}</div>`}</div>${extra}<button type="button" class="inventory-remove" onclick="removeInventoryItem(${i})">×</button></div>`;
     }).join('');
     const total=state.items.reduce((n,x)=>n+Number(x.qty||0),0);
     document.getElementById('inventoryTransferCount')&&(document.getElementById('inventoryTransferCount').textContent=inventoryMessage('operation_items_count',{count:state.items.length,units:total}));
@@ -3147,12 +3303,14 @@ document.addEventListener('DOMContentLoaded',()=>{
   };
   window.finishInventoryStockTake=async function(){
     if(!state.items.length){showAppleStatus('error', inventoryT('operation_failed'), inventoryT('scan_select_first'));return}
-    try{const d=await postJson('{% url 'inventory_stock_take' %}',{notes:document.getElementById('inventoryStockTakeNotes').value,items:state.items.map(x=>({id:x.id,physical:x.physical,notes:''}))});done(inventoryMessage('stock_take_completed',{reference:d.reference}),state.items.map(x=>x.id))}catch(e){showAppleStatus('error', inventoryT('generic_error'), e.message)}
+    const locationId=activeInventoryLocationId('stock_take');
+    try{const d=await postJson('{% url 'inventory_stock_take' %}',{location_id:locationId,notes:document.getElementById('inventoryStockTakeNotes').value,items:state.items.map(x=>({id:x.id,physical:x.physical,system_quantity:x.system_stock,notes:''}))});done(`${d.location||activeInventoryLocationName('stock_take')} · ${inventoryMessage('stock_take_completed',{reference:d.reference})}`,state.items.map(x=>x.id))}catch(e){showAppleStatus('error', inventoryT('generic_error'), e.message)}
   };
   window.finishInventoryAdjustment=async function(){
     if(!state.items.length){showAppleStatus('error', inventoryT('operation_failed'), inventoryT('scan_select_first'));return}
-    const notes=document.getElementById('inventoryAdjustmentNotes').value;
-    try{const d=await postJson('{% url 'inventory_adjustment' %}',{notes,items:state.items.map(x=>({id:x.id,qty:x.qty,direction:x.direction,reason:notes}))});done(inventoryMessage('adjustment_completed',{reference:d.reference}),state.items.map(x=>x.id))}catch(e){showAppleStatus('error', inventoryT('generic_error'), e.message)}
+    const notes=document.getElementById('inventoryAdjustmentNotes').value.trim();
+    if(!notes){showAppleStatus('error',inventoryT('info_incomplete'),'{% trans "Andika sababu ya adjustment kabla ya kuendelea." %}');return}
+    try{const d=await postJson('{% url 'inventory_adjustment' %}',{location_id:activeInventoryLocationId('adjustment'),notes,items:state.items.map(x=>({id:x.id,qty:x.qty,direction:x.direction,reason:notes}))});done(inventoryMessage('adjustment_completed',{reference:d.reference}),state.items.map(x=>x.id))}catch(e){showAppleStatus('error', inventoryT('generic_error'), e.message)}
   };
 
   window.isInventoryScanModeActive=function(){return !!state.mode};
@@ -3162,7 +3320,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(state.mode){
       const product=productData[id];
       if(product){
-        mergeItem(product,{qty:1,physical:state.mode==='transfer'?transferSourceStock(product):product.stock});
+        mergeItem(product,{qty:1,physical:state.mode==='transfer'?transferSourceStock(product):state.mode==='stock_take'?0:state.mode==='adjustment'?stockAtSelectedLocation(product):product.stock,systemStock:stockAtSelectedLocation(product)});
         showInventoryScanSuccess(product,state.mode);
         window.showToast?.(`${product.name} imeongezwa kwenye ${state.mode}.`);
       }

@@ -53,6 +53,7 @@ urlpatterns = [
     path('stoo/transfer/', views.inventory_transfer, name='inventory_transfer'),
     path('stoo/adjustment/', views.inventory_adjustment, name='inventory_adjustment'),
     path('stoo/stock-take/', views.inventory_stock_take, name='inventory_stock_take'),
+    path('stoo/inventory-report.pdf', views.inventory_full_report_pdf, name='inventory_full_report_pdf'),
     path('stoo/import/', views.import_products, name='import_products'),
     path('stoo/import-stock/', views.import_stock_to_location, name='import_stock_to_location'),
     path('stoo/phone-scanner/', views.phone_scanner_page, name='phone_scanner_page'),

@@ -96,6 +96,7 @@ from .models import (
     ProductStock,
     StockLocation,
     StockMovement,
+    StockTakeItem,
     StockTransfer,
     StockTransferItem,
 )
@@ -1229,7 +1230,49 @@ def inventory_scan_api(request):
         return JsonResponse({"ok": False, "message": _("Bidhaa haijapatikana."), "barcode": q}, status=404)
     store_stock = current_quantity(bidhaa, store) if store else int(bidhaa.idadi_stoo or 0)
     shop_stock = current_quantity(bidhaa, shop) if shop else 0
-    return JsonResponse({"ok": True, "product": {"id": bidhaa.id, "name": bidhaa.jina_la_bidhaa, "barcode": bidhaa.barcode or "", "category": bidhaa.kategoria.jina if bidhaa.kategoria else "Kawaida", "buying": str(bidhaa.bei_ya_kununulia), "selling": str(bidhaa.bei_ya_kuuzia), "store_stock": store_stock, "shop_stock": shop_stock, "total": store_stock+shop_stock}})
+    location_id = request.GET.get("location_id")
+    location = store
+    if location_id not in (None, ""):
+        try:
+            location = StockLocation.objects.get(pk=int(location_id), duka=duka, is_active=True)
+        except (TypeError, ValueError, StockLocation.DoesNotExist):
+            return JsonResponse({"ok": False, "message": _("Eneo la hesabu si sahihi.")}, status=400)
+    system_stock = current_quantity(bidhaa, location) if location else 0
+    sale_units = StockMovement.objects.filter(
+        duka=duka, bidhaa=bidhaa, location=location, movement_type="SALE"
+    ).aggregate(total=Sum("quantity"))["total"] or 0
+    return_units = StockMovement.objects.filter(
+        duka=duka, bidhaa=bidhaa, location=location, movement_type="RETURN"
+    ).aggregate(total=Sum("quantity"))["total"] or 0
+    last_stock_in = MzigoUlioingia.objects.filter(
+        duka=duka, bidhaa=bidhaa, location=location
+    ).order_by("-tarehe").first()
+    last_transfer_in = StockMovement.objects.filter(
+        duka=duka, bidhaa=bidhaa, movement_type="TRANSFER",
+        to_location=location, transfer__completed_at__isnull=False,
+    ).select_related("transfer").order_by("-created_at").first()
+    latest_receipt = None
+    if last_stock_in:
+        latest_receipt = {
+            "at": timezone.localtime(last_stock_in.tarehe).strftime("%d %b %Y · %H:%M"),
+            "quantity": int(last_stock_in.quantity or 0),
+            "reference": last_stock_in.reference or "",
+        }
+    if last_transfer_in and (not last_stock_in or last_transfer_in.created_at > last_stock_in.tarehe):
+        latest_receipt = {
+            "at": timezone.localtime(last_transfer_in.created_at).strftime("%d %b %Y · %H:%M"),
+            "quantity": int(last_transfer_in.quantity or 0),
+            "reference": last_transfer_in.reference or "",
+        }
+    return JsonResponse({"ok": True, "product": {
+        "id": bidhaa.id, "name": bidhaa.jina_la_bidhaa, "barcode": bidhaa.barcode or "",
+        "category": bidhaa.kategoria.jina if bidhaa.kategoria else "Kawaida",
+        "buying": str(bidhaa.bei_ya_kununulia), "selling": str(bidhaa.bei_ya_kuuzia),
+        "store_stock": store_stock, "shop_stock": shop_stock, "total": store_stock+shop_stock,
+        "system_stock": system_stock, "location_id": location.id if location else None,
+        "location_name": location.jina if location else "", "last_received": latest_receipt,
+        "sold_quantity": int(sale_units), "returned_quantity": int(return_units),
+    }})
 
 
 @login_required(login_url="login")
@@ -1379,12 +1422,22 @@ def inventory_transfer(request):
 
     # 1. VUTA MIZIGO INAYOSUBIRI KUPOKELEWA NA BARCODE ZAKE KWA AJILI YA POS
     if request.method == "GET" and request.GET.get("pending") == "1":
+        pending_destination = (request.GET.get("destination") or "shop").strip().lower()
+        if pending_destination == "store":
+            store_denied = require_roles(request, "admin", "stoo")
+            if store_denied:
+                return store_denied
+            destination_filter = {"destination_location": store}
+        elif pending_destination == "shop":
+            destination_filter = {"destination_location__is_sales_location": True}
+        else:
+            return JsonResponse({"ok": False, "message": _("Eneo la kupokea si sahihi.")}, status=400)
         pending = (
             StockTransfer.objects
             .filter(
                 duka=duka,
                 completed_at__isnull=True,
-                destination_location__is_sales_location=True,
+                **destination_filter,
             )
             .select_related("performed_by", "source_location", "destination_location")
             .prefetch_related("items__bidhaa")
@@ -1410,6 +1463,10 @@ def inventory_transfer(request):
             ).first()
             if not transfer_guard:
                 raise ValueError("Mzigo huu si wa biashara hii au tayari umeshashughulikiwa.")
+            if transfer_guard.destination_location_id == getattr(store, "id", None):
+                store_denied = require_roles(request, "admin", "stoo")
+                if store_denied:
+                    return store_denied
             from .inventory_services import receive_transfer
             transfer = receive_transfer(transfer_id, request.user)
             received_items = []
@@ -1425,10 +1482,14 @@ def inventory_transfer(request):
                     "id": item.bidhaa_id,
                     "name": item.bidhaa.jina_la_bidhaa,
                     "quantity": qty,
+                    # Keep the existing POS response keys while adding
+                    # location-neutral fields for Store receipts.
                     "shop_before": before,
                     "shop_after": after,
+                    "destination_before": before,
+                    "destination_after": after,
                 })
-            create_activity(request.user, f"Amepokea mzigo dukani: {transfer.reference}", "stoo")
+            create_activity(request.user, f"Amepokea mzigo kwenye {transfer.destination_location.jina}: {transfer.reference}", "stoo")
             return JsonResponse({
                 "ok": True,
                 "message": _("Mzigo umepokelewa kikamilifu!"),
@@ -1450,6 +1511,10 @@ def inventory_transfer(request):
             ).first()
             if not transfer_guard:
                 raise ValueError("Mzigo huu si wa biashara hii au tayari umeshashughulikiwa.")
+            if transfer_guard.destination_location_id == getattr(store, "id", None):
+                store_denied = require_roles(request, "admin", "stoo")
+                if store_denied:
+                    return store_denied
             from .inventory_services import reject_transfer
             transfer, restored = reject_transfer(transfer_id, request.user, reason)
             create_activity(request.user, f"Amekataa mzigo: {transfer.reference} — {reason}", "stoo")
@@ -1485,10 +1550,12 @@ def inventory_adjustment(request):
     denied=require_roles(request,'admin','stoo')
     if denied:return denied
     if request.method!="POST":return JsonResponse({"ok":False,"message":_("POST only.")},status=405)
-    duka=get_store_profile(request); store,_=ensure_inventory_locations(duka)
+    duka=get_store_profile(request); store,shop=ensure_inventory_locations(duka)
     try:
+        location_id = int(request.POST.get("location_id") or (store.id if store else 0))
+        location = StockLocation.objects.get(pk=location_id, duka=duka, is_active=True)
         items=json.loads(request.POST.get("items") or "[]")
-        ref,changed=perform_adjustments(duka=duka,location=store,items=items,actor=request.user,notes=(request.POST.get("notes") or "").strip())
+        ref,changed=perform_adjustments(duka=duka,location=location,items=items,actor=request.user,notes=(request.POST.get("notes") or "").strip())
         try:
             create_activity(request.user, f"Stock Adjustment {ref} — {len(items)} products", "stoo")
         except Exception:
@@ -1504,19 +1571,111 @@ def inventory_stock_take(request):
     denied=require_roles(request,'admin','stoo')
     if denied:return denied
     if request.method!="POST":return JsonResponse({"ok":False,"message":_("POST only.")},status=405)
-    duka=get_store_profile(request); store,_=ensure_inventory_locations(duka)
+    duka=get_store_profile(request); store,shop=ensure_inventory_locations(duka)
     try:
+        location_id = int(request.POST.get("location_id") or (store.id if store else 0))
+        location = StockLocation.objects.get(pk=location_id, duka=duka, is_active=True)
         items=json.loads(request.POST.get("items") or "[]")
         notes=(request.POST.get("notes") or "").strip()
-        take=perform_stock_take(duka=duka,location=store,items=items,actor=request.user,notes=notes)
+        take=perform_stock_take(duka=duka,location=location,items=items,actor=request.user,notes=notes)
         try:
             create_activity(request.user, f"Stock Take {take.reference} imekamilika — {len(items)} products", "stoo")
         except Exception:
             logger.exception("Stock Take activity log failed for reference=%s", take.reference)
-        return JsonResponse({"ok":True,"reference":take.reference,"items":len(items)})
+        return JsonResponse({"ok":True,"reference":take.reference,"items":len(items),"location":location.jina,"location_id":location.id})
     except Exception as exc:
         logger.exception("Stock take failed")
         return JsonResponse({"ok":False,"message":str(exc) or "Stock Take imeshindikana."},status=400)
+
+
+@login_required(login_url="login")
+@require_GET
+def inventory_full_report_pdf(request):
+    denied = require_roles(request, "admin", "stoo")
+    if denied:
+        return denied
+    duka = get_store_profile(request)
+    store, shop = ensure_inventory_locations(duka)
+    if not duka or not store or not shop:
+        return JsonResponse({"ok": False, "message": _("Inventory locations hazijapatikana.")}, status=400)
+    try:
+        from reportlab.lib import colors
+        from reportlab.lib.enums import TA_CENTER
+        from reportlab.lib.pagesizes import A4, landscape
+        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+        from reportlab.lib.units import mm
+        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle
+
+        products = list(Bidhaa.objects.filter(duka=duka).order_by("jina_la_bidhaa"))
+        ids = [product.pk for product in products]
+        stocks = {
+            (product_id, location_id): int(quantity or 0)
+            for product_id, location_id, quantity in ProductStock.objects.filter(
+                bidhaa__duka=duka, bidhaa_id__in=ids, location_id__in=[store.pk, shop.pk]
+            ).values_list("bidhaa_id", "location_id", "quantity")
+        }
+        transit = {
+            row["bidhaa_id"]: int(row["total"] or 0)
+            for row in StockTransferItem.objects.filter(
+                transfer__duka=duka, transfer__completed_at__isnull=True, bidhaa_id__in=ids
+            ).values("bidhaa_id").annotate(total=Sum("quantity"))
+        }
+        verified = {}
+        for item in StockTakeItem.objects.filter(
+            stock_take__duka=duka, stock_take__status="COMPLETED", bidhaa_id__in=ids
+        ).select_related("stock_take").order_by("bidhaa_id", "stock_take__location_id", "-stock_take__completed_at", "-pk"):
+            key = (item.bidhaa_id, item.stock_take.location_id)
+            if key not in verified:
+                stamp = item.stock_take.completed_at or item.stock_take.created_at
+                verified[key] = timezone.localtime(stamp).strftime("%d %b %Y %H:%M")
+
+        buffer = BytesIO()
+        doc = SimpleDocTemplate(buffer, pagesize=landscape(A4), rightMargin=10*mm, leftMargin=10*mm, topMargin=12*mm, bottomMargin=12*mm)
+        styles = getSampleStyleSheet()
+        title = ParagraphStyle("TCInventoryTitle", parent=styles["Title"], alignment=TA_CENTER, textColor=colors.HexColor("#4c1d95"), fontSize=16)
+        cell = ParagraphStyle("TCInventoryCell", parent=styles["BodyText"], fontSize=7, leading=9)
+        rows = [["Product", "Barcode", f"{store.jina} stock", "Last counted", f"{shop.jina} stock", "Last counted", "In transit", "Total"]]
+        store_total = shop_total = transit_total = 0
+        for product in products:
+            store_qty = stocks.get((product.pk, store.pk), 0)
+            shop_qty = stocks.get((product.pk, shop.pk), 0)
+            transit_qty = transit.get(product.pk, 0)
+            store_total += store_qty
+            shop_total += shop_qty
+            transit_total += transit_qty
+            rows.append([
+                Paragraph(escape(product.jina_la_bidhaa or ""), cell),
+                Paragraph(escape(product.barcode or "—"), cell),
+                str(store_qty), verified.get((product.pk, store.pk), "—"),
+                str(shop_qty), verified.get((product.pk, shop.pk), "—"),
+                str(transit_qty), str(store_qty + shop_qty + transit_qty),
+            ])
+        table = LongTable(rows, colWidths=[55*mm, 32*mm, 21*mm, 34*mm, 21*mm, 34*mm, 21*mm, 20*mm], repeatRows=1)
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#4c1d95")),
+            ("TEXTCOLOR", (0,0), (-1,0), colors.white),
+            ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+            ("FONTSIZE", (0,0), (-1,0), 7), ("FONTSIZE", (0,1), (-1,-1), 7),
+            ("GRID", (0,0), (-1,-1), .35, colors.HexColor("#e2e8f0")),
+            ("VALIGN", (0,0), (-1,-1), "MIDDLE"), ("ALIGN", (2,1), (-1,-1), "RIGHT"),
+            ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.white, colors.HexColor("#f8fafc")]),
+            ("LEFTPADDING", (0,0), (-1,-1), 4), ("RIGHTPADDING", (0,0), (-1,-1), 4),
+            ("TOPPADDING", (0,0), (-1,-1), 4), ("BOTTOMPADDING", (0,0), (-1,-1), 4),
+        ]))
+        story = [
+            Paragraph("TRADECORE · INVENTORY REPORT", title),
+            Paragraph(f"{escape(duka.jina_la_duka or 'TradeCore')} · {timezone.localtime(timezone.now()).strftime('%d %b %Y %H:%M')}", ParagraphStyle("TCInventoryMeta", parent=styles["Normal"], alignment=TA_CENTER, textColor=colors.HexColor("#64748b"))),
+            Spacer(1, 5*mm), table, Spacer(1, 4*mm),
+            Paragraph(f"Products: {len(products)} · {store.jina}: {store_total} · {shop.jina}: {shop_total} · In transit: {transit_total} · Total units: {store_total + shop_total + transit_total}", styles["Heading3"]),
+        ]
+        doc.build(story)
+        buffer.seek(0)
+        response = HttpResponse(buffer.getvalue(), content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="TradeCore-Inventory-{timezone.localtime(timezone.now()):%Y%m%d-%H%M}.pdf"'
+        return response
+    except Exception:
+        logger.exception("Inventory full report PDF failed for duka=%s", getattr(duka, "pk", None))
+        return JsonResponse({"ok": False, "message": _("Ripoti ya inventory imeshindikana kutengenezwa.")}, status=500)
 
 
 @login_required(login_url="login")

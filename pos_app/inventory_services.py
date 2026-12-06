@@ -510,6 +510,8 @@ def perform_adjustments(*, duka, location, items, actor, notes=None):
             if direction not in {"ADD", "REMOVE"}:
                 raise ValueError(_("Adjustment direction lazima iwe ADD au REMOVE."))
             reason = (item.get("reason") or "").strip()
+            if not reason:
+                raise ValueError(_("Andika sababu ya adjustment kwa kila marekebisho."))
             bidhaa = Bidhaa.objects.select_for_update().get(pk=pid)
             if bidhaa.duka_id != duka.id:
                 raise ValueError(_('Bidhaa %(pid)s si ya biashara hii.') % {'pid': str(pid)})
@@ -582,6 +584,17 @@ def perform_stock_take(*, duka, location, items, actor, notes=None):
                 defaults={"quantity": 0},
             )
             before = int(ps.quantity or 0)
+            expected_raw = item.get("system_quantity")
+            if expected_raw not in (None, ""):
+                try:
+                    expected = int(expected_raw)
+                except (TypeError, ValueError):
+                    raise ValueError(_("Idadi ya awali ya mfumo si sahihi."))
+                if expected != before:
+                    raise ValueError(
+                        _("Stock ya %(product)s imebadilika wakati wa kuhesabu (ilikuwa %(expected)s, sasa ni %(current)s). Scan tena bidhaa hii kabla ya kumaliza.")
+                        % {"product": bidhaa.jina_la_bidhaa, "expected": str(expected), "current": str(before)}
+                    )
             variance = physical - before
             ps.quantity = physical
             ps.save(update_fields=["quantity", "updated_at"])
