@@ -80,13 +80,26 @@
 <script id="tradecore-auth-launch-bootstrap">
 (function () {
     var root = document.documentElement;
+    var minimumVisibleMs = 3800;
     var startedAt = Date.now();
     var finished = false;
-    root.classList.add('tradecore-auth-launching');
-    try {
-        sessionStorage.setItem('tradecore-launch-window-active', '1');
-        sessionStorage.removeItem('tradecore-launch-hidden-at');
-    } catch (storageError) {}
+    var finishTimer = 0;
+    var exitTimer = 0;
+
+    function showLaunch() {
+        window.clearTimeout(finishTimer);
+        window.clearTimeout(exitTimer);
+        startedAt = Date.now();
+        finished = false;
+        root.classList.remove('tradecore-auth-launch-exiting');
+        root.classList.add('tradecore-auth-launching');
+        try {
+            sessionStorage.setItem('tradecore-launch-window-active', '1');
+            sessionStorage.removeItem('tradecore-launch-hidden-at');
+        } catch (storageError) {}
+    }
+
+    showLaunch();
 
     function finish() {
         if (finished) return;
@@ -97,18 +110,23 @@
             return;
         }
         root.classList.add('tradecore-auth-launch-exiting');
-        window.setTimeout(function () {
+        exitTimer = window.setTimeout(function () {
             root.classList.remove('tradecore-auth-launching', 'tradecore-auth-launch-exiting');
             screen.setAttribute('aria-hidden', 'true');
         }, 400);
     }
 
     function finishAfterMinimum() {
-        window.setTimeout(finish, Math.max(0, 2200 - (Date.now() - startedAt)));
+        finishTimer = window.setTimeout(finish, Math.max(0, minimumVisibleMs - (Date.now() - startedAt)));
     }
 
     if (document.readyState === 'complete') finishAfterMinimum();
     else window.addEventListener('load', finishAfterMinimum, { once: true });
-    window.setTimeout(finish, 10000);
+    window.addEventListener('pageshow', function (event) {
+        if (!event.persisted) return;
+        showLaunch();
+        finishAfterMinimum();
+    });
+    window.setTimeout(finish, 15000);
 })();
 </script>
