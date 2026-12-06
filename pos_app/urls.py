@@ -6,6 +6,8 @@ from .pwa import service_worker
 urlpatterns = [
     path("service-worker.js", service_worker, name="service_worker"),
     # --- DASHBOARD & AUTHENTICATION ---
+    path("demo/start/", views.quick_demo_start, name="quick_demo_start"),
+    path("demo/feedback/", views.submit_demo_feedback, name="submit_demo_feedback"),
     path('', views.dashboard, name='dashboard'),
     path('login/', views.login_view, name='login'),
     path('register/', views.register_view, name='register'),

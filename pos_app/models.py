@@ -486,6 +486,59 @@ class PaymentTransaction(models.Model):
 
 
 # =========================================================
+# Public guided-demo identity and optional customer feedback.
+# Demo-owned shop records are deleted when their 24-hour access expires;
+# these snapshot rows remain so anonymous ratings and approved comments live on.
+# =========================================================
+class DemoSession(models.Model):
+    token = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.OneToOneField(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="tradecore_demo_session",
+    )
+    username = models.CharField(max_length=30)
+    business_name = models.CharField(max_length=150)
+    business_type = models.CharField(max_length=30, choices=BUSINESS_TYPE_CHOICES)
+    language_code = models.CharField(max_length=2, default="sw")
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = _("Demo session")
+        verbose_name_plural = _("Demo sessions")
+
+    def __str__(self):
+        return f"{self.username} — {self.business_name}"
+
+
+class DemoFeedback(models.Model):
+    demo_session = models.OneToOneField(
+        DemoSession,
+        on_delete=models.CASCADE,
+        related_name="feedback",
+    )
+    rating = models.PositiveSmallIntegerField()
+    region = models.CharField(max_length=80, blank=True, default="")
+    district = models.CharField(max_length=100, blank=True, default="")
+    comment = models.TextField(blank=True, default="")
+    allow_public_display = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = _("Demo feedback")
+        verbose_name_plural = _("Demo feedback")
+
+    def __str__(self):
+        return f"{self.rating}/5 — {self.demo_session.business_name}"
+
+
+# =========================================================
 # 4. KATEGORIA NA BIDHAA
 # =========================================================
 class Kategoria(models.Model):

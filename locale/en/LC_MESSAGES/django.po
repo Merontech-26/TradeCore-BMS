@@ -7790,11 +7790,11 @@ msgstr "TradeCore is a point-of-sale and business management system for Tanzania
 msgid ""
 "Rekodi mauzo, dhibiti bidhaa na stoo, fuatilia madeni na gharama, na angalia "
 "ripoti za biashara sehemu moja."
-msgstr "Record sales, manage products and stock, track customer balances and expenses, and view business reports in one place."
+msgstr "Record sales, manage products and stock, track debts and expenses, and view business reports in one place."
 
 #: pos_app/templates/public/tradecore_landing.html:25
 msgid "Mfanyabiashara akitumia TradeCore kupokea ripoti kwenye simu"
-msgstr "A business owner using TradeCore to receive reports on a phone"
+msgstr "A business owner receiving TradeCore reports on a phone"
 
 #: pos_app/templates/public/tradecore_landing.html:70
 msgid ""
@@ -7814,7 +7814,7 @@ msgstr "Product, inventory, and stock management"
 #: pos_app/templates/public/tradecore_landing.html:75
 #| msgid "Hakuna data ya malipo."
 msgid "Madeni ya wateja na malipo"
-msgstr "Customer balances and payments"
+msgstr "Customer debts and payments"
 
 #: pos_app/templates/public/tradecore_landing.html:76
 #| msgid "Itatumia simu ya biashara"
@@ -7824,7 +7824,7 @@ msgstr "Business expenses and costs"
 #: pos_app/templates/public/tradecore_landing.html:77
 #| msgid "Sauti za mauzo na taarifa za stoo."
 msgid "Ripoti za mauzo, faida na stoo"
-msgstr "Sales, profit, and inventory reports"
+msgstr "Sales, profit and stock reports"
 
 #: pos_app/templates/public/tradecore_landing.html:78
 msgid "Matumizi kupitia browser kwenye kompyuta, tablet na simu"
@@ -7870,7 +7870,7 @@ msgstr "TradeCore: POS and business management"
 
 #: pos_app/templates/public/tradecore_landing.html:245
 msgid "sehemu moja."
-msgstr "in one place."
+msgstr "all in one place."
 
 #: pos_app/templates/public/tradecore_landing.html:246
 msgid ""
@@ -7883,7 +7883,7 @@ msgstr "TradeCore is a web-based system that brings together sales, products and
 #: pos_app/templates/public/tradecore_landing.html:393
 #| msgid "Sakinisha TradeCore"
 msgid "Anza kutumia TradeCore"
-msgstr "Get started with TradeCore"
+msgstr "Start using TradeCore"
 
 #: pos_app/templates/public/tradecore_landing.html:249
 #| msgid "Picha na akaunti"
@@ -7898,7 +7898,7 @@ msgstr "Sales and POS"
 #: pos_app/templates/public/tradecore_landing.html:253
 #| msgid "Bidhaa za Store"
 msgid "Bidhaa na stoo"
-msgstr "Products and inventory"
+msgstr "Products and stock"
 
 #: pos_app/templates/public/tradecore_landing.html:254
 #| msgid "Ripoti Rasmi ya Biashara"
@@ -7953,7 +7953,7 @@ msgstr "TradeCore demo"
 #| msgid ""
 #| "Data za bidhaa zitaonekana hapa baada ya kuunganishwa na mauzo halisi."
 msgid "Video itaonekana hapa baada ya kupakiwa"
-msgstr "The video will appear here after it is uploaded."
+msgstr "The video will appear here once it is added."
 
 #: pos_app/templates/public/tradecore_landing.html:281
 msgid "Nafasi tayari · MP4"
@@ -7982,11 +7982,11 @@ msgstr "Business dashboard"
 #: pos_app/templates/public/tradecore_landing.html:296
 #| msgid "Muhtasari wa Fedha"
 msgid "Muhtasari wa leo"
-msgstr "Today’s overview"
+msgstr "Today's overview"
 
 #: pos_app/templates/public/tradecore_landing.html:296
 msgid "Mauzo, miamala, matumizi na bidhaa zinazoongoza."
-msgstr "Sales, transactions, expenses, and top products."
+msgstr "Sales, transactions, expenses and top-selling products."
 
 #: pos_app/templates/public/tradecore_landing.html:298
 msgid "Habari, Boss 👋"
@@ -7998,8 +7998,8 @@ msgstr "SAMPLE DATA"
 
 #: pos_app/templates/public/tradecore_landing.html:300
 #, no-python-format
-msgid "↑ 12% dhidi ya jana"
-msgstr "↑ 12% vs. yesterday"
+msgid "↑ 12%% dhidi ya jana"
+msgstr "↑ 12%% compared with yesterday"
 
 #: pos_app/templates/public/tradecore_landing.html:301
 #: pos_app/templates/public/tradecore_landing.html:385
@@ -8024,7 +8024,7 @@ msgstr "Estimated profit"
 #: pos_app/templates/public/tradecore_landing.html:383
 #| msgid "Muhtasari wa Fedha"
 msgid "Muhtasari wa siku"
-msgstr "Daily overview"
+msgstr "Daily summary"
 
 #: pos_app/templates/public/tradecore_landing.html:306
 #| msgid "Mwenendo wa Mauzo (Leo)"
@@ -8044,16 +8044,16 @@ msgstr "Top products"
 #: pos_app/templates/public/tradecore_landing.html:307
 #: pos_app/templates/public/tradecore_landing.html:316
 msgid "Sukari 1kg"
-msgstr "Sugar 1 kg"
+msgstr "Sugar 1kg"
 
 #: pos_app/templates/public/tradecore_landing.html:307
 #| msgid "Tafuta"
 msgid "Mafuta 1L"
-msgstr "Cooking oil 1 L"
+msgstr "Cooking oil 1L"
 
 #: pos_app/templates/public/tradecore_landing.html:307
 msgid "Unga 2kg"
-msgstr "Wheat flour 2 kg"
+msgstr "Wheat flour 2kg"
 
 #: pos_app/templates/public/tradecore_landing.html:312
 #| msgid "Print / PDF"
@@ -8063,11 +8063,11 @@ msgstr "Point of sale"
 #: pos_app/templates/public/tradecore_landing.html:312
 #| msgid "Mauzo ya Nyuma"
 msgid "Mauzo ya dukani"
-msgstr "Shop sales"
+msgstr "In-store sale"
 
 #: pos_app/templates/public/tradecore_landing.html:312
 msgid "Bidhaa, risiti na malipo yamepangwa vizuri."
-msgstr "Products, receipts, and payments are clearly organized."
+msgstr "Products, receipts and payments are clearly organized."
 
 #: pos_app/templates/public/tradecore_landing.html:315
 msgid "Risiti #TC-0084"
@@ -8084,23 +8084,23 @@ msgstr "✓ Paid"
 
 #: pos_app/templates/public/tradecore_landing.html:316
 msgid "Vipande 2 × TSh 3,200"
-msgstr "2 units × TSh 3,200"
+msgstr "2 items × TSh 3,200"
 
 #: pos_app/templates/public/tradecore_landing.html:317
 msgid "Mafuta ya kupikia 1L"
-msgstr "Cooking oil 1 L"
+msgstr "Cooking oil 1L"
 
 #: pos_app/templates/public/tradecore_landing.html:317
 msgid "Kipande 1 × TSh 6,500"
-msgstr "1 unit × TSh 6,500"
+msgstr "1 item × TSh 6,500"
 
 #: pos_app/templates/public/tradecore_landing.html:318
 msgid "Unga wa ngano 2kg"
-msgstr "Wheat flour 2 kg"
+msgstr "Wheat flour 2kg"
 
 #: pos_app/templates/public/tradecore_landing.html:318
 msgid "Vipande 3 × TSh 4,800"
-msgstr "3 units × TSh 4,800"
+msgstr "3 items × TSh 4,800"
 
 #: pos_app/templates/public/tradecore_landing.html:319
 #| msgid "Jumla Ndogo"
@@ -8119,12 +8119,12 @@ msgstr "Total paid"
 
 #: pos_app/templates/public/tradecore_landing.html:320
 msgid "✓ Malipo yamehifadhiwa · Risiti iko tayari"
-msgstr "✓ Payment saved · Receipt ready"
+msgstr "✓ Payment saved · Receipt is ready"
 
 #: pos_app/templates/public/tradecore_landing.html:325
 msgid ""
 "Takwimu na bidhaa hapa ni za mfano; mfumo huonesha taarifa za biashara yako."
-msgstr "The figures and products shown here are examples; the system displays your business data."
+msgstr "These figures and products are examples; the system will show your business information."
 
 #: pos_app/templates/public/tradecore_landing.html:332
 #: pos_app/templates/public/tradecore_landing.html:422
@@ -8172,18 +8172,18 @@ msgstr "Expenses and costs"
 msgid ""
 "Rekodi matumizi ya biashara, fuatilia malipo na linganisha gharama na mapato "
 "kwenye ripoti."
-msgstr "Record business expenses, track payments, and compare costs with income in reports."
+msgstr "Record business expenses, track payments and compare costs with income in reports."
 
 #: pos_app/templates/public/tradecore_landing.html:354
 #| msgid "Hakuna mauzo ya wafanyakazi."
 msgid "Wateja, madeni na wafanyakazi"
-msgstr "Customers, balances, and staff"
+msgstr "Customers, debts and staff"
 
 #: pos_app/templates/public/tradecore_landing.html:355
 msgid ""
 "Simamia taarifa za wateja, madeni na malipo; dhibiti watumiaji wa mfumo "
 "kulingana na ruhusa za akaunti."
-msgstr "Manage customer details, balances, and payments; control system access using account permissions."
+msgstr "Manage customer details, debts and payments; control system users through account permissions."
 
 #: pos_app/templates/public/tradecore_landing.html:359
 #| msgid "Jina la biashara / duka"
@@ -8198,7 +8198,7 @@ msgstr "Review sales, expenses, profit, inventory, and business activity in the 
 
 #: pos_app/templates/public/tradecore_landing.html:364
 msgid "Inatumika kwenye vifaa mbalimbali"
-msgstr "Works across your devices"
+msgstr "Works across devices"
 
 #: pos_app/templates/public/tradecore_landing.html:365
 msgid ""
@@ -8224,7 +8224,7 @@ msgstr "This preview shows how a daily summary can reach the business owner’s 
 
 #: pos_app/templates/public/tradecore_landing.html:380
 msgid "Mfanyabiashara akipokea taarifa kwenye simu dukani"
-msgstr "A business owner receiving an update on a phone in a shop"
+msgstr "A business owner receiving information on a phone in the shop"
 
 #: pos_app/templates/public/tradecore_landing.html:382
 #| msgid "Location ya biashara"
@@ -8241,7 +8241,7 @@ msgstr "Sample message · actual reports use your business data."
 
 #: pos_app/templates/public/tradecore_landing.html:391
 msgid "Biashara yako inaendelea. Taarifa zako ziko karibu."
-msgstr "Your business keeps moving. Your updates stay close."
+msgstr "Keep your business moving with information close at hand."
 
 #: pos_app/templates/public/tradecore_landing.html:392
 msgid ""
@@ -8251,11 +8251,11 @@ msgstr "Follow sales trends and daily reports in TradeCore, whether you are at t
 
 #: pos_app/templates/public/tradecore_landing.html:396
 msgid "Takwimu zilizo kwenye mfano huu ni za kuonesha muonekano tu."
-msgstr "The figures in this preview are for illustration only."
+msgstr "The figures in this example are for illustration only."
 
 #: pos_app/templates/public/tradecore_landing.html:403
 msgid "Anza kwa hatua chache"
-msgstr "Get started in a few steps"
+msgstr "Get started in a few simple steps"
 
 #: pos_app/templates/public/tradecore_landing.html:404
 #| msgid "Sakinisha TradeCore"
@@ -8275,7 +8275,7 @@ msgstr "Create an account"
 
 #: pos_app/templates/public/tradecore_landing.html:408
 msgid "Jisajili na uweke taarifa za akaunti yako."
-msgstr "Sign up and enter your account details."
+msgstr "Sign up and add your account information."
 
 #: pos_app/templates/public/tradecore_landing.html:409
 #| msgid "biashara yako."
@@ -8284,8 +8284,7 @@ msgstr "Set up your business"
 
 #: pos_app/templates/public/tradecore_landing.html:409
 msgid "Jaza jina la biashara na taarifa muhimu za stoo na risiti."
-msgstr ""
-"Enter your business name and the details needed for inventory and receipts."
+msgstr "Add your business name and the key stock and receipt details."
 
 #: pos_app/templates/public/tradecore_landing.html:410
 #| msgid "Ondoa bidhaa"
@@ -8295,7 +8294,7 @@ msgstr "Add products"
 #: pos_app/templates/public/tradecore_landing.html:410
 #| msgid "Sauti za mauzo na taarifa za stoo."
 msgid "Ongeza bidhaa zako na taarifa za bidhaa na stoo."
-msgstr "Add your products and their inventory details."
+msgstr "Add your products and stock details."
 
 #: pos_app/templates/public/tradecore_landing.html:411
 msgid "Anza kusimamia"
@@ -8304,7 +8303,7 @@ msgstr "Start managing"
 #: pos_app/templates/public/tradecore_landing.html:411
 #| msgid "Rekodi ya matumizi haijatambulika."
 msgid "Rekodi mauzo, matumizi na fuatilia ripoti za biashara."
-msgstr "Record sales and expenses, and review your business reports."
+msgstr "Record sales and expenses, and track business reports."
 
 #: pos_app/templates/public/tradecore_landing.html:418
 msgid "Maswali yanayoulizwa mara kwa mara"
@@ -8313,7 +8312,7 @@ msgstr "Frequently asked questions"
 #: pos_app/templates/public/tradecore_landing.html:419
 #| msgid "Uliza TradeCore"
 msgid "Maswali kuhusu TradeCore"
-msgstr "TradeCore FAQs"
+msgstr "Questions about TradeCore"
 
 #: pos_app/templates/public/tradecore_landing.html:422
 msgid ""
@@ -8323,7 +8322,7 @@ msgstr "TradeCore is a point-of-sale (POS) and business management system (BMS) 
 
 #: pos_app/templates/public/tradecore_landing.html:423
 msgid "Naweza kutumia TradeCore kwenye simu?"
-msgstr "Can I use TradeCore on my phone?"
+msgstr "Can I use TradeCore on a phone?"
 
 #: pos_app/templates/public/tradecore_landing.html:423
 msgid ""
@@ -8373,7 +8372,7 @@ msgstr "All rights reserved."
 #: pos_app/templates/public/tradecore_landing.html:446
 #| msgid "Powered by"
 msgid "TradeCore ni bidhaa ya Meron Tech."
-msgstr "TradeCore is a product of Meron Tech."
+msgstr "TradeCore is a Meron Tech product."
 
 #: pos_app/templates/receipt.html:544
 msgid "Receipt"
@@ -12109,7 +12108,7 @@ msgstr "A business name is required and must not exceed 150 characters."
 #: pos_app/views.py:9778
 #| msgid "Chagua aina ya biashara."
 msgid "Chagua aina sahihi ya biashara."
-msgstr "Select a valid business type."
+msgstr "Choose a valid business type."
 
 #: pos_app/views.py:9780
 msgid "Baadhi ya taarifa zimezidi urefu unaoruhusiwa."
@@ -12656,7 +12655,6 @@ msgstr "%(count)s units remain. The low-stock threshold is 5 or fewer."
 msgid "%(product)s is out of stock and needs replenishment."
 msgstr "%(product)s is out of stock and needs replenishment."
 
-
 msgid "Taarifa ambazo bado hazijasomwa na arifa za moja kwa moja."
 msgstr "Unread notifications and live alerts."
 
@@ -12777,7 +12775,6 @@ msgstr "Completed!"
 msgid "Importing…"
 msgstr "Importing…"
 
-
 msgid "Use"
 msgstr "Use"
 
@@ -12798,7 +12795,6 @@ msgstr "{count} products were protected because they have sales history."
 
 msgid "Generating QR code…"
 msgstr "Generating QR code…"
-
 
 msgid "New sale"
 msgstr "New sale"
@@ -12829,7 +12825,6 @@ msgstr "Purchase request rejected"
 
 msgid "Purchase request %(number)s was rejected by %(user)s."
 msgstr "Purchase request %(number)s was rejected by %(user)s."
-
 
 msgid "This barcode is already registered to {product}."
 msgstr "This barcode is already registered to {product}."
@@ -12884,3 +12879,516 @@ msgstr "Log out of Control Center"
 
 msgid "Jina la mtumiaji au nenosiri si sahihi, au akaunti hii haina ruhusa ya msimamizi wa mfumo."
 msgstr "The username or password is incorrect, or this account is not a system owner."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Akaunti na taarifa za jaribio hufutwa baada ya saa 24. Alama na maoni yako huhifadhiwa bila kuonesha taarifa zako za kuingia."
+msgstr "The trial account and its information are deleted after 24 hours. Your rating and feedback are kept without showing your sign-in details."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Akaunti za biashara zilizosajiliwa"
+msgstr "Registered business accounts"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Andika maoni yako hapa…"
+msgstr "Write your feedback here…"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Angalia biashara yako kwa muhtasari, rekodi mauzo, andaa risiti na fuatilia malipo sehemu moja."
+msgstr "View your business at a glance, record sales, prepare receipts and track payments in one place."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Angalia mwenendo wa mauzo, matumizi, faida, bidhaa zilizopo na shughuli za biashara kwenye dashibodi na ripoti."
+msgstr "Review sales trends, expenses, profit, stock and business activity in dashboards and reports."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Anza jaribio"
+msgstr "Start your trial"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Anza kusimamia biashara yako"
+msgstr "Start managing your business"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Anza kwa kuijaribu"
+msgstr "Start with a trial"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Asante kwa kutathmini TradeCore. Maoni yako yamehifadhiwa."
+msgstr "Thank you for rating TradeCore. Your feedback has been saved."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Biashara zinazotumia TradeCore"
+msgstr "Businesses using TradeCore"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Bidhaa na usimamizi wa stoo"
+msgstr "Products and stock management"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Bora sana"
+msgstr "Excellent"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Chagua aina ya biashara"
+msgstr "Choose a business type"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Chagua alama"
+msgstr "Select a rating"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Chagua alama kuanzia nyota 1 hadi 5."
+msgstr "Choose a rating from 1 to 5 stars."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Daily report example"
+msgstr "Daily report example"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Demo haikuweza kufunguliwa sasa hivi. Jaribu tena baada ya muda mfupi."
+msgstr "The trial could not be opened right now. Please try again shortly."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Duka la bidhaa mchanganyiko"
+msgstr "General store"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Duka la dawa"
+msgstr "Pharmacy"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Duka la vyakula"
+msgstr "Grocery store"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Fuatilia biashara yako popote ulipo"
+msgstr "Keep track of your business wherever you are"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Fuatilia mauzo na ripoti za kila siku kupitia TradeCore, uwe dukani au safarini."
+msgstr "Track daily sales and reports with TradeCore, in your shop or on the move."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Fungua jaribio"
+msgstr "Start trial"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Fungua jaribio la saa 24 ili utoe tathmini inayohusishwa na jina la mtumiaji ulilochagua."
+msgstr "Open the 24-hour trial to leave a rating linked to your chosen username."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Habari, mmiliki wa biashara 👋"
+msgstr "Hello, business owner 👋"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Haijanifaa"
+msgstr "Not for me"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Hatua chache za kuanza"
+msgstr "A few simple steps to get started"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Hatua za kuanza"
+msgstr "Getting Started"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Inahitaji kuboreshwa"
+msgstr "Needs improvement"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Ingia kwenye demo yako ili kutuma maoni."
+msgstr "Open your trial to submit feedback."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Jaribio la saa 24"
+msgstr "24-hour trial"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Jaribio litaendelea kwa saa 24. Akaunti na taarifa zake zitaondolewa muda ukiisha."
+msgstr "The trial lasts 24 hours. The account and its sample information are deleted when it ends."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Jaribu TradeCore"
+msgstr "Try TradeCore"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Jaribu TradeCore bila kujisajili, kisha uamue kama inakufaa."
+msgstr "Try TradeCore without signing up, then decide if it works for you."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Jaribu mfumo bila kujisajili"
+msgstr "Try the system without signing up"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Jaza taarifa tatu tu. Tutafungua biashara ya mfano yenye bidhaa na wateja wa kujaribu."
+msgstr "Enter just three details. We will open a sample business with products and customers to try."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Jina la mtumiaji liwe na herufi ndogo, namba, nukta, alama ya chini au kistari; herufi 3 hadi 30."
+msgstr "Use 3 to 30 lowercase letters, numbers, periods, underscores or hyphens for the username."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Kazi za TradeCore"
+msgstr "TradeCore Features"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Kompyuta na vifaa vya kielektroniki"
+msgstr "Computers and electronics"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Kurekodi mauzo"
+msgstr "Sales recording"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Main navigation"
+msgstr "Main navigation"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Maoni ya watumiaji"
+msgstr "Customer feedback"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Maoni yako"
+msgstr "Your feedback"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Maoni yaliyothibitishwa yataonekana hapa baada ya mtumiaji kuridhia yashirikishwe."
+msgstr "Approved comments appear here only when a user agrees to share them."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Maoni yasizidi herufi 2,000."
+msgstr "Feedback must be no longer than 2,000 characters."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Matumizi kupitia kivinjari kwenye kompyuta, kompyuta kibao na simu"
+msgstr "Use TradeCore in a browser on a computer, tablet or phone"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Mauzo ya haraka"
+msgstr "Fast sales"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Mauzo · Stoo · Ripoti"
+msgstr "Sales · Stock · Reports"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Mavazi na mitindo"
+msgstr "Clothing and fashion"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Mfano wa ujumbe · ripoti zako hutegemea taarifa za biashara yako."
+msgstr "Example message · your reports are based on your business data."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Mfano: Biashara ya Juma"
+msgstr "Example: Juma's General Store"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Mfano: juma_mavazi"
+msgstr "Example: juma_fashion"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Mfumo wa TradeCore"
+msgstr "The TradeCore system"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Mfumo wa mauzo"
+msgstr "Sales system"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Mgahawa"
+msgstr "Restaurant"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Muhtasari wa mauzo, miamala na matumizi unaweza kumfikia mmiliki wa biashara kupitia simu."
+msgstr "Sales, transaction and expense summaries can reach the business owner on a phone."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Muhtasari wa mfumo"
+msgstr "System Overview"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Nafasi ya video ya TradeCore"
+msgstr "TradeCore video placeholder"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Ndiyo. Fungua TradeCore kwenye kivinjari cha simu au isakinishe kama programu ya wavuti kwenye kifaa kinachoruhusu."
+msgstr "Yes. Open TradeCore in your phone's browser or install it as a web app on a supported device."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Ndiyo. Fungua jaribio la saa 24 kwa kuweka jina la mtumiaji, jina la biashara na aina ya biashara. Jaribio huanza likiwa na bidhaa na wateja wa mfano."
+msgstr "Yes. Start a 24-hour trial by entering a username, business name and business type. It opens with sample products and customers."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Ninaridhia maoni yangu yaoneshwe hadharani bila jina langu."
+msgstr "I agree to show my feedback publicly without my name."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Ninaweza kujaribu kabla ya kujisajili?"
+msgstr "Can I try TradeCore before signing up?"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Nzuri"
+msgstr "Good"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Ona TradeCore ikifanya kazi"
+msgstr "See TradeCore at work"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Pima uzoefu wako baada ya kujaribu mfumo. Maoni yako yatatusaidia kuboresha huduma."
+msgstr "Rate your experience after trying the system. Your feedback will help us improve the service."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Pokea bidhaa, hesabu kilichopo stoo, rekebisha idadi na hamisha bidhaa kati ya maeneo ya stoo."
+msgstr "Receive products, count stock, adjust quantities and move products between stock locations."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Rekodi mauzo"
+msgstr "Record sales"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Rekodi mauzo, fuatilia bidhaa na stoo, simamia wateja na madeni, andika matumizi na angalia ripoti katika sehemu moja."
+msgstr "Record sales, track products and stock, manage customers and debts, record expenses and view reports in one place."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Ripoti zako ziko karibu"
+msgstr "Your reports are within reach"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Samani na vifaa vya nyumbani"
+msgstr "Furniture and home goods"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Sasisha tathmini yako"
+msgstr "Update your rating"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Sehemu ya maoni inapatikana ukiwa ndani ya demo ya saa 24."
+msgstr "Feedback is available while your 24-hour trial is active."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Simu na vifaa vyake"
+msgstr "Phones and accessories"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "TAARIFA ZA MFANO"
+msgstr "SAMPLE DATA"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Taarifa za jaribio huhifadhiwa kwa muda gani?"
+msgstr "How long is trial information kept?"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Tafuta bidhaa kwa jina au msimbo pau, hifadhi mauzo ya kusubiri, andaa risiti na fuatilia miamala."
+msgstr "Find products by name or barcode, hold sales, prepare receipts and track transactions."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Tathmini hii itahusishwa na jina lako la mtumiaji; halitaoneshwa hadharani."
+msgstr "This rating is linked to your username; your username will not be shown publicly."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Tathmini za majaribio"
+msgstr "Trial ratings"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Tazama jinsi ya kutumia mauzo, stoo na ripoti katika sehemu moja."
+msgstr "See how to manage sales, stock and reports in one place."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "TradeCore home"
+msgstr "TradeCore home"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "TradeCore hufanya nini"
+msgstr "What TradeCore Does"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "TradeCore huleta mauzo, bidhaa na stoo, madeni, matumizi na ripoti pamoja. Simamia biashara yako kwenye kompyuta au simu kupitia mfumo mmoja."
+msgstr "TradeCore brings sales, products and stock, debts, expenses and reports together. Manage your business from a computer or phone in one system."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "TradeCore inanisaidia kufanya nini?"
+msgstr "What can TradeCore help me do?"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "TradeCore kwa vitendo"
+msgstr "TradeCore in action"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "TradeCore ni mfumo wa Meron Tech unaokusaidia kurekodi mauzo, kusimamia bidhaa na stoo, kufuatilia madeni na matumizi, na kuona ripoti sehemu moja."
+msgstr "TradeCore from Meron Tech helps you record sales, manage products and stock, track debts and expenses, and view reports in one place."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "TradeCore ni mfumo wa biashara unaounganisha mauzo, bidhaa na stoo, madeni ya wateja, matumizi na ripoti."
+msgstr "TradeCore is a business system that brings together sales, products and stock, customer debts, expenses and reports."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "TradeCore ni mfumo wa mauzo na usimamizi wa biashara unaounganisha bidhaa na stoo, madeni, matumizi na ripoti."
+msgstr "TradeCore brings sales, products and stock, debts, expenses and reports together in one business management system."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "TradeCore ni mfumo wa usimamizi wa biashara Tanzania. Rekodi mauzo, simamia bidhaa na stoo, fuatilia madeni na matumizi, na angalia ripoti sehemu moja."
+msgstr "TradeCore is a business management system for Tanzania. Record sales, manage products and stock, track debts and expenses, and view reports in one place."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "TradeCore | Mfumo wa mauzo na usimamizi wa biashara Tanzania"
+msgstr "TradeCore | Sales and Business Management in Tanzania"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "TradeCore: Mauzo na usimamizi wa biashara"
+msgstr "TradeCore: Sales and Business Management"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Tuma tathmini"
+msgstr "Submit rating"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Tumia TradeCore kwenye kompyuta, kompyuta mpakato, kompyuta kibao au simu kupitia kivinjari. Unaweza pia kusakinisha programu ya wavuti kwenye vifaa vinavyoruhusu."
+msgstr "Use TradeCore on a desktop, laptop, tablet or phone in a browser. You can also install the web app on supported devices."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Tusaidie kuiboresha TradeCore"
+msgstr "Help us improve TradeCore"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Umeingia tayari. Fungua dashibodi yako kuendelea."
+msgstr "You are already signed in. Open your dashboard to continue."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Umejaribu TradeCore?"
+msgstr "Have you tried TradeCore?"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Unda akaunti yako, weka taarifa za biashara na uanze kutumia mfumo."
+msgstr "Create your account, add your business details and start using the system."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Ungeipa TradeCore alama ngapi?"
+msgstr "How many stars would you give TradeCore?"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Usimamizi wa bidhaa na stoo"
+msgstr "Product and stock management"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Uwezo wa mfumo"
+msgstr "System features"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Video inakuja hivi karibuni"
+msgstr "Video coming soon"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Video ya TradeCore"
+msgstr "TradeCore video"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Vifaa vya shule na ofisi"
+msgstr "School and office supplies"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Vifaa vya ujenzi"
+msgstr "Building supplies"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Vipodozi na urembo"
+msgstr "Cosmetics and beauty"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Vipuri vya magari"
+msgstr "Car parts"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Wastani"
+msgstr "Average"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Weka jina la biashara lenye herufi zisizozidi 150."
+msgstr "Enter a business name of no more than 150 characters."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "tathmini zimewasilishwa"
+msgstr "ratings submitted"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Ingia kwenye akaunti yako ya jaribio ili kutuma maoni."
+msgstr "Sign in to your trial account to submit feedback."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Jaribio halikuweza kufunguliwa sasa hivi. Jaribu tena baada ya muda mfupi."
+msgstr "The trial could not be opened right now. Please try again shortly."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Jaribu TradeCore bila kujisajili"
+msgstr "Try TradeCore without signing up"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Sehemu ya maoni inapatikana ukiwa ndani ya jaribio lako la saa 24."
+msgstr "Feedback is available while your 24-hour trial is active."
+
+#: pos_app/templates/public/tradecore_landing.html
+msgid "Je, mfumo una msimbo pau na uhamisho wa bidhaa?"
+msgstr "Can I scan barcodes and transfer stock?"
+
+#: pos_app/templates/public/tradecore_landing.html
+msgid "Ndiyo. Unaweza kutumia msimbo pau kwenye bidhaa, kupokea bidhaa stoo, kufanya hesabu ya stoo na kuhamisha bidhaa kati ya maeneo ya stoo."
+msgstr "Yes. You can scan product barcodes, receive stock, count inventory and transfer products between stock locations."
+
+#: pos_app/templates/public/tradecore_landing.html
+msgid "Fungua akaunti, jaza taarifa za biashara yako, kisha sajili bidhaa na uanze kurekodi mauzo."
+msgstr "Create an account, add your business details, then register products and start recording sales."
+
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "TradeCore BMS: Mauzo na usimamizi wa biashara"
+msgstr "TradeCore BMS: Sales and Business Management"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "TradeCore BMS | Mfumo wa mauzo na usimamizi wa biashara Tanzania"
+msgstr "TradeCore BMS | Sales and Business Management in Tanzania"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "TradeCore inakuunganisha na zana za mauzo, usimamizi wa bidhaa na stoo, ufuatiliaji wa wateja na madeni, matumizi ya biashara, pamoja na ripoti za kila siku."
+msgstr "TradeCore brings together sales tools, product and stock management, customer and debt tracking, business expenses, and daily reports."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Dashibodi huonesha mwenendo wa biashara yako, risiti huweka mauzo katika mpangilio, na taarifa za stoo hukusaidia kujua kilichopo."
+msgstr "The dashboard shows business trends, receipts keep sales organized, and stock information helps you see what is available."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Toa maoni yako kuhusu TradeCore"
+msgstr "Share your feedback about TradeCore"
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Andika tathmini yako hapa. Tutaifunga na jina lako la demo baada ya kufungua jaribio la saa 24."
+msgstr "Write your rating here. We will link it to your demo username once you start the 24-hour trial."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Fungua jaribio la saa 24 ili tutunze maoni yako pamoja na jina la mtumiaji ulilochagua."
+msgstr "Start the 24-hour trial so we can save your feedback with the username you chose."
+
+#: pos_app/templates/public/tradecore_landing.html pos_app/views.py
+msgid "Maoni haya yanahitaji akaunti ya jaribio la saa 24."
+msgstr "This feedback requires a 24-hour trial account."
+
+#: pos_app/templates/public/tradecore_landing.html
+msgid "Tafuta bidhaa kwa msimbo pau"
+msgstr "Find products by barcode"
+
+#: pos_app/templates/public/tradecore_landing.html
+msgid "Soma msimbo pau ili kupata bidhaa haraka na kuendelea na mauzo."
+msgstr "Scan a barcode to find a product quickly and continue with the sale."
+
+#: pos_app/templates/public/tradecore_landing.html
+msgid "Scanner iko tayari"
+msgstr "Scanner ready"
+
+#: pos_app/templates/public/tradecore_landing.html
+msgid "Elekeza kamera kwenye msimbo pau"
+msgstr "Point the camera at a barcode"
+
+#: pos_app/templates/public/tradecore_landing.html
+msgid "Mfano wa kisomaji cha msimbo pau"
+msgstr "Barcode scanner example"

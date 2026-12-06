@@ -47,6 +47,7 @@ from django.contrib.sessions.backends.db import SessionStore
 from django.contrib.sessions.models import Session
 from django.db import IntegrityError, transaction
 from django.db.models import (
+    Avg,
     Count,
     DecimalField,
     ExpressionWrapper,
@@ -89,6 +90,8 @@ from .models import (
     CommunicationLog,
     DailyReportSettings,
     PaymentTransaction,
+    DemoSession,
+    DemoFeedback,
     ProductImportReceipt,
     ProductStock,
     StockLocation,
@@ -106,6 +109,8 @@ from .inventory_services import (
     perform_stock_take,
     get_last_verified,
 )
+from .demo_services import cleanup_expired_demo_sessions, create_guided_demo
+from .tanzania_locations import TANZANIA_LOCATIONS
 
 from .tenant import reset_current_duka, set_current_duka_id
 from .control_room_security import (
@@ -449,6 +454,128 @@ def smart_category_suggestion(name, business_type="GENERAL"):
             if category:
                 return {"id":category.id,"name":category.jina,"confidence":"high"}
     return None
+
+
+@require_POST
+def quick_demo_start(request):
+    """Create a temporary, isolated demo store from the short landing form."""
+    if request.user.is_authenticated:
+        messages.info(request, _("Umeingia tayari. Fungua dashibodi yako kuendelea."))
+        return redirect("dashboard")
+
+    values = {
+        "username": (request.POST.get("username") or "").strip().lower(),
+        "business_name": (request.POST.get("business_name") or "").strip(),
+        "business_type": (request.POST.get("business_type") or "").strip().upper(),
+    }
+    errors = []
+    if not re.fullmatch(r"[a-z0-9_.-]{3,30}", values["username"]):
+        errors.append(_("Jina la mtumiaji liwe na herufi ndogo, namba, nukta, alama ya chini au kistari; herufi 3 hadi 30."))
+    if not values["business_name"] or len(values["business_name"]) > 150:
+        errors.append(_("Weka jina la biashara lenye herufi zisizozidi 150."))
+    if values["business_type"] not in dict(BUSINESS_TYPE_CHOICES):
+        errors.append(_("Chagua aina sahihi ya biashara."))
+
+    if errors:
+        request.session["quick_demo_form_values"] = values
+        request.session["quick_demo_form_open"] = True
+        for error in errors:
+            messages.error(request, error)
+        return redirect("tradecore_public_alias")
+
+    cleanup_expired_demo_sessions()
+    try:
+        user, demo = create_guided_demo(
+            username=values["username"],
+            business_name=values["business_name"],
+            business_type=values["business_type"],
+            language=getattr(request, "LANGUAGE_CODE", "sw"),
+        )
+        login(request, user)
+        request.session["demo_username"] = demo.username
+        request.session["demo_business_name"] = demo.business_name
+        request.session["demo_business_type"] = demo.business_type
+        request.session["tradecore_demo_token"] = str(demo.token)
+        request.session.set_expiry(demo.expires_at)
+        pending_feedback = request.session.pop("pending_demo_feedback_values", None)
+        if pending_feedback:
+            request.session["feedback_form_values"] = pending_feedback
+            request.session["feedback_form_open"] = True
+        return redirect("dashboard")
+    except Exception:
+        logger.exception("Guided 24-hour TradeCore demo could not be created")
+        request.session["quick_demo_form_values"] = values
+        request.session["quick_demo_form_open"] = True
+        messages.error(request, _("Jaribio halikuweza kufunguliwa sasa hivi. Jaribu tena baada ya muda mfupi."))
+        return redirect("tradecore_public_alias")
+
+
+@require_POST
+def submit_demo_feedback(request):
+    """Save one private rating per active guided-demo session."""
+    try:
+        rating = int(request.POST.get("rating", ""))
+    except (TypeError, ValueError):
+        rating = 0
+    comment = (request.POST.get("comment") or "").strip()
+    region = (request.POST.get("region") or "").strip()[:80]
+    district = (request.POST.get("district") or "").strip()[:100]
+    values = {
+        "rating": request.POST.get("rating", ""),
+        "region": region,
+        "district": district,
+        "comment": comment[:2000],
+        "allow_public_display": request.POST.get("allow_public_display") == "on",
+    }
+    if (region or district) and district not in TANZANIA_LOCATIONS.get(region, ()):
+        request.session["feedback_form_open"] = True
+        request.session["feedback_form_values"] = values
+        messages.error(request, _("Chagua mkoa na wilaya sahihi."))
+        return redirect("tradecore_public_alias")
+    if rating not in range(1, 6):
+        request.session["feedback_form_open"] = True
+        request.session["feedback_form_values"] = values
+        messages.error(request, _("Chagua alama kuanzia nyota 1 hadi 5."))
+        return redirect("tradecore_public_alias")
+    if len(comment) > 2000:
+        request.session["feedback_form_open"] = True
+        values["rating"] = str(rating)
+        request.session["feedback_form_values"] = values
+        messages.error(request, _("Maoni yasizidi herufi 2,000."))
+        return redirect("tradecore_public_alias")
+
+    token = request.session.get("tradecore_demo_token")
+    demo = DemoSession.objects.filter(
+        token=token,
+        user=request.user,
+        expires_at__gt=timezone.now(),
+    ).first() if token and request.user.is_authenticated else None
+    if not demo:
+        request.session["feedback_form_values"] = values
+        request.session["feedback_form_open"] = True
+        if not request.user.is_authenticated:
+            request.session["pending_demo_feedback_values"] = values
+            request.session["quick_demo_form_open"] = True
+            messages.info(request, _("Fungua jaribio la saa 24 ili tutunze maoni yako pamoja na jina la mtumiaji ulilochagua."))
+        else:
+            messages.info(request, _("Maoni haya yanahitaji akaunti ya jaribio la saa 24."))
+        return redirect("tradecore_public_alias")
+
+    DemoFeedback.objects.update_or_create(
+        demo_session=demo,
+        defaults={
+            "rating": rating,
+            "region": region,
+            "district": district,
+            "comment": comment,
+            "allow_public_display": request.POST.get("allow_public_display") == "on" and bool(comment),
+        },
+    )
+    request.session.pop("pending_demo_feedback_values", None)
+    request.session.pop("feedback_form_values", None)
+    request.session.pop("feedback_form_open", None)
+    messages.success(request, _("Asante kwa kutathmini TradeCore. Maoni yako yamehifadhiwa."))
+    return redirect("tradecore_public_alias")
 
 def _is_ajax(request):
     return request.headers.get("X-Requested-With")=="XMLHttpRequest" or "application/json" in request.headers.get("Accept","")

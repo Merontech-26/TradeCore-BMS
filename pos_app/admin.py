@@ -16,7 +16,33 @@ from .models import (
     Matumizi,
     SaleReturn,
     CustomerCampaign,
+    DemoFeedback,
+    DemoSession,
 )
+
+
+@admin.register(DemoSession)
+class DemoSessionAdmin(admin.ModelAdmin):
+    list_display = ("username", "business_name", "business_type", "language_code", "created_at", "expires_at", "user")
+    list_filter = ("business_type", "language_code", "created_at", "expires_at")
+    search_fields = ("username", "business_name", "user__username")
+    readonly_fields = ("token", "created_at", "expires_at")
+    show_full_result_count = False
+    list_per_page = 50
+
+
+@admin.register(DemoFeedback)
+class DemoFeedbackAdmin(admin.ModelAdmin):
+    list_display = ("rating", "business_name_display", "region", "district", "allow_public_display", "created_at")
+    list_filter = ("rating", "region", "allow_public_display", "created_at")
+    search_fields = ("demo_session__username", "demo_session__business_name", "comment")
+    readonly_fields = ("demo_session", "created_at", "updated_at")
+    show_full_result_count = False
+    list_per_page = 50
+
+    @admin.display(description="Biashara")
+    def business_name_display(self, obj):
+        return obj.demo_session.business_name
 
 
 # =========================================================

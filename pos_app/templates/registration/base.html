@@ -1154,7 +1154,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
     </div>
 </div>
 {% if request.user.is_authenticated %}
-<div id="tradecoreIdleLock" class="tradecore-lock-overlay{% if request.session.is_locked %} is-active{% endif %} has-wallpaper" data-wallpaper-preset="{% if request.user.profile.ui_preferences.lock_screensaver_preset %}{{ request.user.profile.ui_preferences.lock_screensaver_preset }}{% elif request.user.profile.lock_screensaver %}custom{% else %}aurora{% endif %}" data-wallpaper-fallback="{{ request.user.profile.ui_preferences.lock_screensaver_fallback|default:'aurora' }}" data-wallpaper-custom-url="{% if request.user.profile.lock_screensaver %}{{ request.user.profile.lock_screensaver.url }}{% endif %}" data-wallpaper-aurora="{% static 'wallpapers/aurora.svg' %}" data-wallpaper-dawn="{% static 'wallpapers/dawn.svg' %}" data-wallpaper-forest="{% static 'wallpapers/forest.svg' %}" data-wallpaper-video="{% static 'wallpapers/wallpaper-video.mp4' %}" data-wallpaper-custom-type="{{ request.user.profile.ui_preferences.lock_screensaver_type|default:'image' }}" data-lock-url="{% url 'lock_session' %}" data-unlock-url="{% url 'auth_unlock_session' %}" data-lock-timeout-minutes="{{ request.user.profile.ui_preferences.lock_timeout_minutes|default:'5' }}" data-server-locked="{% if request.session.is_locked %}true{% else %}false{% endif %}" aria-hidden="{% if request.session.is_locked %}false{% else %}true{% endif %}" role="dialog" aria-modal="true" aria-label="{% trans 'Session locked' %}">
+<div id="tradecoreIdleLock" class="tradecore-lock-overlay{% if request.session.is_locked %} is-active{% endif %} has-wallpaper" data-wallpaper-preset="{% if request.user.profile.ui_preferences.lock_screensaver_preset %}{{ request.user.profile.ui_preferences.lock_screensaver_preset }}{% elif request.user.profile.lock_screensaver %}custom{% else %}aurora{% endif %}" data-wallpaper-fallback="{{ request.user.profile.ui_preferences.lock_screensaver_fallback|default:'aurora' }}" data-wallpaper-custom-url="{% if request.user.profile.lock_screensaver %}{% url 'lock_screensaver_asset' %}{% if request.user.profile.ui_preferences.lock_screensaver_custom_id %}?id={{ request.user.profile.ui_preferences.lock_screensaver_custom_id }}{% endif %}{% endif %}" data-wallpaper-custom-id="{{ request.user.profile.ui_preferences.lock_screensaver_custom_id|default:'' }}" data-wallpaper-aurora="{% static 'wallpapers/aurora.svg' %}" data-wallpaper-dawn="{% static 'wallpapers/dawn.svg' %}" data-wallpaper-forest="{% static 'wallpapers/forest.svg' %}" data-wallpaper-video="{% static 'wallpapers/wallpaper-video.mp4' %}" data-wallpaper-custom-type="{{ request.user.profile.ui_preferences.lock_screensaver_type|default:'image' }}" data-lock-url="{% url 'lock_session' %}" data-unlock-url="{% url 'auth_unlock_session' %}" data-lock-timeout-minutes="{{ request.user.profile.ui_preferences.lock_timeout_minutes|default:'5' }}" data-server-locked="{% if request.session.is_locked %}true{% else %}false{% endif %}" aria-hidden="{% if request.session.is_locked %}false{% else %}true{% endif %}" role="dialog" aria-modal="true" aria-label="{% trans 'Session locked' %}">
   <video id="tradecoreIdleLockVideo" class="tradecore-lock-wallpaper-video" muted loop playsinline preload="none" aria-hidden="true"></video>
   <div id="tradecoreUnlockLaunchScreen" class="tradecore-lock-opening" aria-hidden="true" hidden role="status" aria-live="polite">
     <div class="tradecore-launch-content">
@@ -1998,6 +1998,17 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
               <span class="flex aspect-video w-full items-center justify-center gap-2 bg-gradient-to-br from-sky-900 via-teal-700 to-emerald-500 text-white"><span class="flex h-8 w-8 items-center justify-center rounded-full bg-white/25 text-lg">▶</span><span class="text-[10px] font-bold">MP4</span></span><span class="block px-2 py-2 text-[10px] font-bold text-slate-700 sm:text-xs">{% trans "Video wallpaper" %}</span>
             </button>
           </div>
+          <div class="mt-4">
+            <h4 class="mb-2 text-xs font-black text-slate-700">{% trans "Your uploaded wallpapers" %}</h4>
+            <div id="tradecoreCustomWallpaperChoices" class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3" role="group" aria-label="{% trans 'Choose an uploaded wallpaper' %}">
+              {% for wallpaper in request.user.profile.ui_preferences.lock_screensaver_gallery %}
+              <button type="button" data-wallpaper-custom-id="{{ wallpaper.id }}" data-wallpaper-name="{{ wallpaper.name }}" data-wallpaper-url="{% url 'lock_screensaver_asset' %}?id={{ wallpaper.id }}" data-wallpaper-type="{{ wallpaper.type|default:'image' }}" aria-pressed="false" class="overflow-hidden rounded-xl border-2 border-transparent text-left transition hover:border-purple-300">
+                {% if wallpaper.type == 'video' %}<span class="flex aspect-video w-full items-center justify-center gap-2 bg-gradient-to-br from-sky-900 via-teal-700 to-emerald-500 text-white"><span class="text-lg">▶</span><span class="text-[10px] font-bold">MP4</span></span>{% else %}<img src="{% url 'lock_screensaver_asset' %}?id={{ wallpaper.id }}" alt="" class="aspect-video w-full object-cover">{% endif %}
+                <span class="block truncate px-2 py-2 text-[10px] font-bold text-slate-700 sm:text-xs">{{ wallpaper.name }}</span>
+              </button>
+              {% endfor %}
+            </div>
+          </div>
         </div>
       </div>
       <aside class="space-y-4">
@@ -2006,7 +2017,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
           <p class="mt-1 text-[11px] leading-relaxed text-slate-500">{% trans "Choose a JPG, PNG or WebP image (up to 8 MB), or an MP4 video (up to 25 MB). Videos play silently and loop while the screen is locked." %}</p>
           <input id="tradecoreLockWallpaperFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,.jpg,.jpeg,.png,.webp,.mp4" class="mt-3 block w-full text-xs text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-2 file:text-xs file:font-bold file:text-purple-800">
           <button id="tradecoreLockWallpaperUpload" type="button" class="mt-3 w-full rounded-xl bg-purple-800 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-60">{% trans "Upload and use wallpaper" %}</button>
-          <button id="tradecoreLockWallpaperRemove" type="button" class="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 disabled:cursor-not-allowed disabled:opacity-50" {% if not request.user.profile.lock_screensaver %}disabled{% endif %}>{% trans "Remove uploaded image or video" %}</button>
+          <button id="tradecoreLockWallpaperRemove" type="button" class="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 disabled:cursor-not-allowed disabled:opacity-50" {% if not request.user.profile.lock_screensaver and not request.user.profile.ui_preferences.lock_screensaver_gallery %}disabled{% endif %}>{% trans "Remove selected uploaded wallpaper" %}</button>
         </div>
         <div class="rounded-2xl border border-purple-100 bg-purple-50 p-4">
           <p class="text-xs font-bold text-purple-900">{% trans "Privacy when locked" %}</p>
@@ -2020,11 +2031,11 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
     </footer>
   </section>
   <div id="tradecoreWallpaperSuccessToast" class="pointer-events-none fixed bottom-6 left-1/2 z-[300] hidden -translate-x-1/2 items-center gap-3 rounded-full border border-emerald-200 bg-white px-5 py-3 text-sm font-bold text-slate-800 shadow-2xl" role="status" aria-live="polite">
-    <span class="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-white"><svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" aria-hidden="true"><path d="m4 10 4 4 8-8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span data-wallpaper-toast-icon class="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-white"><svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" aria-hidden="true"><path d="m4 10 4 4 8-8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     <span id="tradecoreWallpaperSuccessToastMessage"></span>
   </div>
 </div>
-<script src="{% static 'tradecore_lock_wallpaper.js' %}?v=1.3.9-wallpaper-confirm3" defer></script>
+<script src="{% static 'tradecore_lock_wallpaper.js' %}?v=1.3.9-wallpaper-gallery1" defer></script>
 
 <div id="tradecorePrinterSettingsModal" class="fixed inset-0 z-[260] hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="tradecorePrinterSettingsTitle" onclick="if(event.target===this)tradeCoreClosePrinterSettings()">
   <div class="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl">
