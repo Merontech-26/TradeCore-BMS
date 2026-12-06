@@ -15,6 +15,8 @@
   const applyButton = document.getElementById("tradecoreLockWallpaperApply");
   const defaultButton = document.getElementById("tradecoreLockWallpaperDefault");
   const status = document.getElementById("tradecoreLockWallpaperStatus");
+  const successToast = document.getElementById("tradecoreWallpaperSuccessToast");
+  const successToastMessage = document.getElementById("tradecoreWallpaperSuccessToastMessage");
   const timeoutSelect = document.getElementById("tradecoreLockTimeoutSelect");
   const timeoutSaveButton = document.getElementById("tradecoreLockTimeoutSave");
   const timeoutOptions = [5, 10, 15, 30, 60];
@@ -33,6 +35,7 @@
   let pendingPreviewType = "";
   let activePreset = normalizePreset(overlay.dataset.wallpaperPreset);
   let selectedPreset = activePreset;
+  let successToastTimer = null;
   const currentTimeout = Number(overlay.dataset.lockTimeoutMinutes || 5);
   if (timeoutSelect) timeoutSelect.value = String(timeoutOptions.includes(currentTimeout) ? currentTimeout : 5);
 
@@ -152,12 +155,21 @@
       button.classList.toggle("ring-2", selected);
       button.classList.toggle("ring-purple-100", selected);
     });
-    if (applyButton) applyButton.disabled = selectedPreset === "custom" && (!customUrl || Boolean(pendingPreviewUrl));
+    if (applyButton) applyButton.disabled = selectedPreset === "custom" && !customUrl && !pendingPreviewUrl;
     if (removeButton) removeButton.disabled = !customUrl;
   }
 
   function setStatus(message) {
     if (status) status.textContent = message || "";
+  }
+
+  function showSuccess(message) {
+    setStatus(message);
+    if (!successToast || !successToastMessage) return;
+    successToastMessage.textContent = message;
+    successToast.classList.remove("hidden");
+    if (successToastTimer) window.clearTimeout(successToastTimer);
+    successToastTimer = window.setTimeout(() => successToast.classList.add("hidden"), 3200);
   }
 
   async function saveIdleTimeout() {
@@ -177,7 +189,7 @@
       overlay.dataset.lockTimeoutMinutes = String(data.minutes);
       window.tradeCoreSetIdleLockTimeout?.(data.minutes);
       try { localStorage.setItem(`tradecore_lock_timeout_${document.body.dataset.tradecoreUser || "session"}`, String(data.minutes)); } catch (error) {}
-      setStatus(`${settings.dataset.timeoutSaved || "Screen lock time saved."} (${data.minutes} min)`);
+      showSuccess(`${settings.dataset.timeoutSaved || "Screen lock time saved."} (${data.minutes} min)`);
     } catch (error) {
       setStatus(error.message || settings.dataset.timeoutFailed || "Could not save screen lock time.");
     } finally {
@@ -212,6 +224,11 @@
   }
 
   async function applySelection() {
+    const pendingFile = fileInput?.files?.[0];
+    if (selectedPreset === "custom" && pendingPreviewUrl && pendingFile) {
+      await uploadWallpaper(pendingFile);
+      return;
+    }
     if (selectedPreset === "custom" && !customUrl) return;
     applyButton.disabled = true;
     setStatus(settings.dataset.applying || "Applying wallpaper…");
@@ -232,11 +249,11 @@
       const applied = setOverlayWallpaper(activePreset);
       setSelected(activePreset);
       if (!applied) throw new Error(settings.dataset.applyFailed || "The selected wallpaper could not be displayed.");
-      setStatus(settings.dataset.applySuccess || "Wallpaper saved to your account.");
+      showSuccess(settings.dataset.applySuccess || "Wallpaper saved to your account.");
     } catch (error) {
       setStatus(error.message || settings.dataset.uploadFailed || "Could not apply wallpaper.");
     } finally {
-      if (applyButton) applyButton.disabled = selectedPreset === "custom" && !customUrl;
+      if (applyButton) applyButton.disabled = selectedPreset === "custom" && !customUrl && !pendingPreviewUrl;
     }
   }
 
@@ -266,18 +283,11 @@
     pendingPreviewType = isMp4 ? "video" : "image";
     pendingPreviewUrl = URL.createObjectURL(file);
     setSelected("custom", pendingPreviewUrl);
-    if (applyButton) applyButton.disabled = true;
     setStatus(settings.dataset.fileReady || "File selected. Click Upload and use wallpaper to save it.");
   });
 
-  uploadButton?.addEventListener("click", async () => {
-    const file = fileInput?.files?.[0];
-    if (!file) {
-      setStatus(settings.dataset.noFile || "Choose an image or MP4 video first.");
-      fileInput?.focus();
-      fileInput?.click();
-      return;
-    }
+  async function uploadWallpaper(file) {
+    if (!file) return;
     const isMp4 = file.type === "video/mp4" || /\.mp4$/i.test(file.name);
     const maxSize = isMp4 ? 25 * 1024 * 1024 : 8 * 1024 * 1024;
     if (file.size > maxSize) {
@@ -285,6 +295,7 @@
       return;
     }
     uploadButton.disabled = true;
+    if (applyButton) applyButton.disabled = true;
     setStatus(settings.dataset.uploading || "Uploading your wallpaper…");
     try {
       const body = new FormData();
@@ -307,12 +318,24 @@
       if (fileInput) fileInput.value = "";
       setSelected("custom");
       if (!applied) throw new Error(settings.dataset.applyFailed || "The uploaded wallpaper could not be displayed.");
-      setStatus(settings.dataset.uploadSuccess || "Your wallpaper is now active on the lock screen.");
+      showSuccess(settings.dataset.uploadSuccess || "Your wallpaper is now active on the lock screen.");
     } catch (error) {
       setStatus(error.message || settings.dataset.uploadFailed || "Could not save wallpaper.");
     } finally {
       uploadButton.disabled = false;
+      if (applyButton) applyButton.disabled = selectedPreset === "custom" && !customUrl && !pendingPreviewUrl;
     }
+  }
+
+  uploadButton?.addEventListener("click", async () => {
+    const file = fileInput?.files?.[0];
+    if (!file) {
+      setStatus(settings.dataset.noFile || "Choose an image or MP4 video first.");
+      fileInput?.focus();
+      fileInput?.click();
+      return;
+    }
+    await uploadWallpaper(file);
   });
 
   removeButton?.addEventListener("click", async () => {
@@ -336,7 +359,7 @@
       const applied = setOverlayWallpaper(activePreset);
       setSelected(activePreset);
       if (!applied) throw new Error(settings.dataset.applyFailed || "The fallback wallpaper could not be displayed.");
-      setStatus(settings.dataset.removeSuccess || "Uploaded wallpaper removed.");
+      showSuccess(settings.dataset.removeSuccess || "Uploaded wallpaper removed.");
     } catch (error) {
       setStatus(error.message || settings.dataset.uploadFailed || "Could not remove wallpaper.");
       removeButton.disabled = !customUrl;

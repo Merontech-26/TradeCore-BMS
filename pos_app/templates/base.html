@@ -2058,8 +2058,12 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
       <div class="flex items-center gap-2"><button type="button" id="tradecoreLockWallpaperDefault" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700">{% trans "Use system default" %}</button><button type="button" id="tradecoreLockWallpaperApply" class="rounded-xl bg-purple-900 px-4 py-2 text-xs font-black text-white">{% trans "Apply wallpaper" %}</button></div>
     </footer>
   </section>
+  <div id="tradecoreWallpaperSuccessToast" class="pointer-events-none fixed bottom-6 left-1/2 z-[300] hidden -translate-x-1/2 items-center gap-3 rounded-full border border-emerald-200 bg-white px-5 py-3 text-sm font-bold text-slate-800 shadow-2xl" role="status" aria-live="polite">
+    <span class="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-white"><svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" aria-hidden="true"><path d="m4 10 4 4 8-8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span id="tradecoreWallpaperSuccessToastMessage"></span>
+  </div>
 </div>
-<script src="{% static 'tradecore_lock_wallpaper.js' %}?v=1.3.9-wallpaperfix1" defer></script>
+<script src="{% static 'tradecore_lock_wallpaper.js' %}?v=1.3.9-wallpaper-confirm3" defer></script>
 
 <div id="tradecorePrinterSettingsModal" class="fixed inset-0 z-[260] hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="tradecorePrinterSettingsTitle" onclick="if(event.target===this)tradeCoreClosePrinterSettings()">
   <div class="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl">
