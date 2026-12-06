@@ -461,7 +461,7 @@ def smart_category_suggestion(name, business_type="GENERAL"):
 def quick_demo_start(request):
     """Create a temporary, isolated demo store from the short landing form."""
     values = {
-        "username": (request.POST.get("username") or "").strip().lower(),
+        "username": re.sub(r"\s+", "_", (request.POST.get("username") or "").strip()).lower(),
         "business_name": (request.POST.get("business_name") or "").strip(),
         "business_type": (request.POST.get("business_type") or "").strip().upper(),
     }
