@@ -10,6 +10,7 @@ urlpatterns = [
     path('login/', views.login_view, name='login'),
     path('register/', views.register_view, name='register'),
     path('logout/', views.logout_view, name='logout'),
+    path('api/user/lock-screensaver/asset/', views.lock_screensaver_asset, name='lock_screensaver_asset'),
     
     # --- WAFANYAKAZI ---
     path('wafanyakazi/', views.wafanyakazi_view, name='wafanyakazi'),

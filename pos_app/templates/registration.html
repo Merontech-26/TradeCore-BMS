@@ -1363,11 +1363,8 @@
         .tc-register-language-button, .tc-register-language-menu { transition: none !important; }
     }
 </style>
-{% if show_auth_launch %}{% include 'partials/tradecore_auth_launch_head.html' %}{% endif %}
-
 </head>
 <body>
-{% if show_auth_launch %}{% include 'partials/tradecore_auth_launch_screen.html' %}{% endif %}
 <div class="tc-page-shell">
     <div class="tc-topbar">
         <a href="{% url 'login' %}" class="tc-brand" aria-label="TradeCore">

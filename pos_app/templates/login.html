@@ -23,7 +23,7 @@
             if (meta) meta.setAttribute('content', '#ffffff');
         })();
     </script>
-    {% if show_auth_launch %}{% include 'partials/tradecore_auth_launch_head.html' %}{% endif %}
+    {% include 'partials/tradecore_auth_launch_head.html' %}
     <title>TradeCore BMS | {% trans 'Secure Login' %}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -328,7 +328,7 @@ body > .bg-white.rounded-\[28px\] .bg-white {
 
 </head>
 <body class="bg-white min-h-screen flex flex-col items-center justify-center p-4">
-    {% if show_auth_launch %}{% include 'partials/tradecore_auth_launch_screen.html' %}{% endif %}
+    {% include 'partials/tradecore_auth_launch_screen.html' %}
 
     <div id="tradecoreLoginLanguageSwitcher" class="notranslate" translate="no">
         {% get_current_language as LOGIN_LANGUAGE_CODE %}

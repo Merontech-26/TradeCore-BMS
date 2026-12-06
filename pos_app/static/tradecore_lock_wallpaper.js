@@ -100,11 +100,13 @@
       overlay.dataset.wallpaperFallback = fallbackPreset;
       activePreset = normalized;
       if (overlay.classList.contains("is-active")) playLockWallpaper();
+      return true;
     } catch (error) {
       overlay.classList.remove("uses-wallpaper-video");
       pauseLockWallpaper();
       overlay.style.removeProperty("--tradecore-lock-wallpaper");
       overlay.classList.remove("has-wallpaper");
+      return false;
     }
   }
 
@@ -227,8 +229,9 @@
       if (presets[activePreset]) fallbackPreset = activePreset;
       customUrl = data.custom_url || customUrl;
       customType = data.custom_type === "video" ? "video" : customType;
-      setOverlayWallpaper(activePreset);
+      const applied = setOverlayWallpaper(activePreset);
       setSelected(activePreset);
+      if (!applied) throw new Error(settings.dataset.applyFailed || "The selected wallpaper could not be displayed.");
       setStatus(settings.dataset.applySuccess || "Wallpaper saved to your account.");
     } catch (error) {
       setStatus(error.message || settings.dataset.uploadFailed || "Could not apply wallpaper.");
@@ -300,9 +303,10 @@
       overlay.dataset.wallpaperCustomUrl = customUrl;
       overlay.dataset.wallpaperCustomType = customType;
       clearPendingPreview();
-      setOverlayWallpaper("custom");
+      const applied = setOverlayWallpaper("custom");
       if (fileInput) fileInput.value = "";
       setSelected("custom");
+      if (!applied) throw new Error(settings.dataset.applyFailed || "The uploaded wallpaper could not be displayed.");
       setStatus(settings.dataset.uploadSuccess || "Your wallpaper is now active on the lock screen.");
     } catch (error) {
       setStatus(error.message || settings.dataset.uploadFailed || "Could not save wallpaper.");
@@ -329,8 +333,9 @@
       if (presets[activePreset]) fallbackPreset = activePreset;
       overlay.dataset.wallpaperCustomUrl = "";
       overlay.dataset.wallpaperCustomType = "image";
-      setOverlayWallpaper(activePreset);
+      const applied = setOverlayWallpaper(activePreset);
       setSelected(activePreset);
+      if (!applied) throw new Error(settings.dataset.applyFailed || "The fallback wallpaper could not be displayed.");
       setStatus(settings.dataset.removeSuccess || "Uploaded wallpaper removed.");
     } catch (error) {
       setStatus(error.message || settings.dataset.uploadFailed || "Could not remove wallpaper.");

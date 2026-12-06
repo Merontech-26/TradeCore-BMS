@@ -17,7 +17,7 @@ import requests
 from io import BytesIO
 from zipfile import BadZipFile
 from django.core.files.base import ContentFile
-from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from django.views.decorators.csrf import csrf_exempt
 from django.views.csrf import csrf_failure as django_csrf_failure
@@ -9517,7 +9517,6 @@ def register_view(request):
             "registration_values": values,
             "registration_step": step,
             "registration_submitted": request.method == "POST",
-            "show_auth_launch": request.method != "POST",
         }
 
     if request.method != "POST":
@@ -10565,6 +10564,34 @@ def business_profile_settings_api(request):
 
 
 @login_required(login_url="login")
+@require_GET
+def lock_screensaver_asset(request):
+    """Stream only the signed-in user's uploaded lock-screen media."""
+    profile = Profile.objects.filter(user=request.user).only("lock_screensaver").first()
+    if not profile or not profile.lock_screensaver:
+        raise Http404
+
+    extension = os.path.splitext(profile.lock_screensaver.name)[1].lower()
+    content_type = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp",
+        ".mp4": "video/mp4",
+    }.get(extension, "application/octet-stream")
+    try:
+        media_file = profile.lock_screensaver.open("rb")
+    except (OSError, ValueError):
+        raise Http404
+
+    response = FileResponse(media_file, content_type=content_type)
+    response["Cache-Control"] = "private, no-store, max-age=0"
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Content-Disposition"] = f'inline; filename="{os.path.basename(profile.lock_screensaver.name)}"'
+    return response
+
+
+@login_required(login_url="login")
 @require_POST
 def lock_screensaver_api(request):
     """Select a built-in wallpaper or store/remove a validated user image."""
@@ -10609,7 +10636,7 @@ def lock_screensaver_api(request):
             preferences["lock_screensaver_fallback"] = preset
         profile.ui_preferences = preferences
         profile.save(update_fields=["ui_preferences"])
-        custom_url = profile.lock_screensaver.url if profile.lock_screensaver else ""
+        custom_url = reverse("lock_screensaver_asset") if profile.lock_screensaver else ""
         custom_type = preferences.get("lock_screensaver_type", "image")
         return JsonResponse({"ok": True, "active_preset": preset, "fallback_preset": fallback_preset, "custom_url": custom_url, "custom_type": custom_type})
 
@@ -10682,7 +10709,7 @@ def lock_screensaver_api(request):
     profile.save(update_fields=["lock_screensaver", "ui_preferences"])
     if old_name and old_name != profile.lock_screensaver.name:
         storage.delete(old_name)
-    return JsonResponse({"ok": True, "active_preset": "custom", "fallback_preset": fallback_preset, "custom_url": profile.lock_screensaver.url, "custom_type": media_type})
+    return JsonResponse({"ok": True, "active_preset": "custom", "fallback_preset": fallback_preset, "custom_url": reverse("lock_screensaver_asset"), "custom_type": media_type})
 
 
 @login_required(login_url="login")
