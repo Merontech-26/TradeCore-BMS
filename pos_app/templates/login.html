@@ -601,6 +601,14 @@ body > .bg-white.rounded-\[28px\] .bg-white {
                 event.preventDefault();
                 return;
             }
+
+            // The login-page splash marks this tab as already launched. Clear
+            // that marker before posting credentials so the authenticated app
+            // can show its own launch splash after the redirect.
+            try {
+                sessionStorage.removeItem('tradecore-launch-window-active');
+                sessionStorage.removeItem('tradecore-launch-hidden-at');
+            } catch (storageError) {}
             
             btn.disabled = true;
             btn.classList.remove('hover:-translate-y-0.5', 'hover:bg-[#6421a1]'); 
