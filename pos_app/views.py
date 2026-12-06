@@ -460,10 +460,6 @@ def smart_category_suggestion(name, business_type="GENERAL"):
 @require_POST
 def quick_demo_start(request):
     """Create a temporary, isolated demo store from the short landing form."""
-    if request.user.is_authenticated:
-        messages.info(request, _("Umeingia tayari. Fungua dashibodi yako kuendelea."))
-        return redirect("dashboard")
-
     values = {
         "username": (request.POST.get("username") or "").strip().lower(),
         "business_name": (request.POST.get("business_name") or "").strip(),
@@ -485,6 +481,12 @@ def quick_demo_start(request):
         return redirect("tradecore_public_alias")
 
     cleanup_expired_demo_sessions()
+    # Keep only the feedback a visitor intentionally deferred until after the
+    # demo. The demo must never inherit another account's session identity or
+    # business-specific session state, including when opened from an installed
+    # PWA that still has a live authenticated session.
+    pending_feedback = request.session.get("pending_demo_feedback_values")
+    language_preference = request.session.get("_language")
     try:
         user, demo = create_guided_demo(
             username=values["username"],
@@ -492,13 +494,15 @@ def quick_demo_start(request):
             business_type=values["business_type"],
             language=getattr(request, "LANGUAGE_CODE", "sw"),
         )
+        request.session.flush()
+        if language_preference:
+            request.session["_language"] = language_preference
         login(request, user)
         request.session["demo_username"] = demo.username
         request.session["demo_business_name"] = demo.business_name
         request.session["demo_business_type"] = demo.business_type
         request.session["tradecore_demo_token"] = str(demo.token)
         request.session.set_expiry(demo.expires_at)
-        pending_feedback = request.session.pop("pending_demo_feedback_values", None)
         if pending_feedback:
             request.session["feedback_form_values"] = pending_feedback
             request.session["feedback_form_open"] = True
