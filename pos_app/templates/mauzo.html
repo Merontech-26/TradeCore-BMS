@@ -101,8 +101,29 @@ body:has(#posContainer) #productGridContainer,
     }
 
     @media (max-width: 1023px){
+        html:has(#posContainer),
         body:has(#posContainer){
-            overflow-x:hidden;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            height: auto !important;
+            min-height: 100dvh !important;
+            -webkit-overflow-scrolling: touch !important;
+            touch-action: pan-y !important;
+        }
+        body:has(#posContainer) .app-main,
+        body:has(#posContainer) .content-wrapper,
+        body:has(#posContainer) #posContainer,
+        body:has(#posContainer) #productsSection{
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible !important;
+        }
+        body:has(#posContainer) #productGridContainer{
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+            padding-bottom: 120px !important;
+            touch-action: pan-y !important;
         }
     }
 </style>
