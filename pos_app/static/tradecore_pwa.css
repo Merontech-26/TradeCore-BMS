@@ -3721,3 +3721,159 @@ body:has(#tradecoreMobileHeader) *::-webkit-scrollbar {
         flex: 0 0 auto !important;
     }
 }
+
+/* Sales PWA gets one explicit mobile scroll surface. The old layout mixed a
+   body scroller with a clipped POS grid, which could trap touch scroll. */
+@media (max-width: 1023px) {
+    html:has(#posContainer) {
+        height: auto !important;
+        min-height: 100% !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        overscroll-behavior-y: auto !important;
+    }
+
+    body:has(#posContainer) {
+        height: auto !important;
+        min-height: 100dvh !important;
+        max-height: none !important;
+        overflow: visible !important;
+        overscroll-behavior-y: auto !important;
+    }
+
+    body:has(#posContainer) > main {
+        flex: 0 0 auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        touch-action: pan-y !important;
+    }
+
+    body:has(#posContainer) #posContainer,
+    body:has(#posContainer) #productsSection {
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+        touch-action: pan-y !important;
+    }
+
+    body:has(#posContainer) #productsSection {
+        display: flex !important;
+        flex: 0 0 auto !important;
+        flex-direction: column !important;
+    }
+
+    body:has(#posContainer) #productGridContainer {
+        flex: 0 0 auto !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+        overscroll-behavior-y: auto !important;
+        touch-action: pan-y !important;
+        padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)) !important;
+        scroll-padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+}
+
+/* On phones, make the main app frame the only vertical scroller. This avoids
+   the installed PWA's viewport/body flex sizing trap and keeps the cart and
+   bottom bar fixed over the page. */
+@media (max-width: 767px) {
+    html:has(#posContainer) {
+        width: 100% !important;
+        height: 100% !important;
+        min-height: 100% !important;
+        overflow: hidden !important;
+        overscroll-behavior: none !important;
+    }
+
+    body:has(#posContainer) {
+        display: block !important;
+        width: 100% !important;
+        height: 100dvh !important;
+        min-height: 0 !important;
+        max-height: 100dvh !important;
+        overflow: hidden !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        gap: 0 !important;
+        overscroll-behavior: none !important;
+    }
+
+    body:has(#posContainer) > main {
+        position: fixed !important;
+        inset: 0 !important;
+        display: block !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        height: 100dvh !important;
+        min-height: 0 !important;
+        max-height: 100dvh !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        /* Match Inventory PWA's 6px left/right content gutter. */
+        padding: 10px 6px calc(120px + env(safe-area-inset-bottom, 0px)) !important;
+        overscroll-behavior-y: contain !important;
+        -webkit-overflow-scrolling: touch !important;
+        touch-action: pan-y !important;
+        scrollbar-width: none !important;
+    }
+
+    body:has(#posContainer).overflow-hidden > main,
+    body:has(#posContainer)[style*="overflow: hidden"] > main {
+        overflow-y: hidden !important;
+    }
+
+    body:has(#posContainer) #posContainer,
+    body:has(#posContainer) #productsSection,
+    body:has(#posContainer) #productGridContainer {
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+        touch-action: pan-y !important;
+    }
+
+    body:has(#posContainer) #productsSection {
+        display: flex !important;
+        flex: 0 0 auto !important;
+        flex-direction: column !important;
+    }
+
+    body:has(#posContainer) #productGridContainer {
+        flex: 0 0 auto !important;
+        padding-right: 0 !important;
+        padding-bottom: 12px !important;
+        overscroll-behavior-y: auto !important;
+        -webkit-overflow-scrolling: auto !important;
+    }
+
+    body:has(#posContainer) #productGridContainer > .grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        grid-auto-rows: max-content !important;
+        align-content: start !important;
+        gap: 6px !important;
+        touch-action: pan-y !important;
+    }
+
+    body:has(#posContainer) #productGridContainer .product-card {
+        min-width: 0 !important;
+        padding: 6px !important;
+        border-radius: 12px !important;
+        touch-action: pan-y !important;
+    }
+
+    body:has(#posContainer) #productGridContainer .pos-product-media {
+        height: 48px !important;
+        min-height: 48px !important;
+    }
+
+    body:has(#posContainer) #productGridContainer .product-name {
+        font-size: 8.5px !important;
+        line-height: 1.15 !important;
+    }
+}
