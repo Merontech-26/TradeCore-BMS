@@ -6,6 +6,7 @@ from datetime import timedelta
 
 from django.contrib.auth.models import User
 from django.db import transaction
+from django.db.models.deletion import ProtectedError
 from django.utils import timezone
 
 from .inventory_services import ensure_inventory_locations
@@ -89,25 +90,42 @@ _DEMO_PRICE_BASE = {
 
 
 def cleanup_expired_demo_sessions(now=None):
-    """Delete expired demo tenants while retaining rating/comment snapshots."""
+    """Expire demo logins while preserving any business data still referenced."""
     now = now or timezone.now()
     expired = DemoSession.objects.filter(
         expires_at__lte=now,
         user__isnull=False,
     ).only("pk", "user_id")
     for row in expired.iterator(chunk_size=100):
-        with transaction.atomic():
-            demo = (
-                DemoSession.objects.select_for_update()
-                .filter(pk=row.pk, expires_at__lte=now, user__isnull=False)
-                .first()
-            )
-            if not demo:
-                continue
-            user_id = demo.user_id
-            demo.user = None
-            demo.save(update_fields=["user"])
-            User.objects.filter(pk=user_id).delete()
+        try:
+            with transaction.atomic():
+                demo = (
+                    DemoSession.objects.select_for_update()
+                    .filter(pk=row.pk, expires_at__lte=now, user__isnull=False)
+                    .first()
+                )
+                if not demo:
+                    continue
+                user_id = demo.user_id
+                demo.user = None
+                demo.save(update_fields=["user"])
+                User.objects.filter(pk=user_id).delete()
+        except ProtectedError:
+            # Keep linked sales, stock, and other business history intact.
+            # The demo session is still detached so it cannot block every
+            # landing-page request on the next cleanup pass.
+            with transaction.atomic():
+                demo = (
+                    DemoSession.objects.select_for_update()
+                    .filter(pk=row.pk, expires_at__lte=now, user__isnull=False)
+                    .first()
+                )
+                if not demo:
+                    continue
+                user_id = demo.user_id
+                demo.user = None
+                demo.save(update_fields=["user"])
+                User.objects.filter(pk=user_id).update(is_active=False)
 
 
 def create_guided_demo(username, business_name, business_type, language="sw"):
