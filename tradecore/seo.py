@@ -12,6 +12,7 @@ from django.shortcuts import render
 from django.templatetags.static import static
 from django.db.models import Avg, Count
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
 from pos_app.demo_services import cleanup_expired_demo_sessions
@@ -27,6 +28,7 @@ def _public_landing_url():
     return f"{_site_origin()}/tradecore/"
 
 
+@never_cache
 @require_GET
 def tradecore_public_home(request):
     """Public, server-rendered page intended for visitors and search engines."""
