@@ -231,6 +231,7 @@
         @keyframes report-pop{from{opacity:0;transform:translate(14px,calc(-50% + 12px)) scale(.96)}70%{opacity:1;transform:translate(0,-50%) scale(1.015)}to{opacity:1;transform:translate(0,-50%) scale(1)}}
         footer{padding:36px 0;color:var(--muted);font-size:12px;line-height:1.8;letter-spacing:.015em;word-spacing:.025em;text-align:center}
         .footer-inner{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:15px}
+        .footer-language{display:flex;justify-content:center;width:100%}
         .footer-brand{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--ink);font-size:17px;font-weight:750}
         .footer-brand img{width:54px;height:36px;object-fit:contain}
         .footer-links{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
@@ -344,7 +345,7 @@
     <a class="brand" href="{{ canonical_url }}" aria-label="{% if LANGUAGE_CODE == 'en' %}TradeCore home{% else %}Ukurasa wa mwanzo wa TradeCore{% endif %}"><img src="{% static 'tradecore_brand_logo.png' %}" width="52" height="36" alt=""><span>TradeCore</span></a>
     <nav class="nav-links" aria-label="{% if LANGUAGE_CODE == 'en' %}Main navigation{% else %}Menyu kuu{% endif %}">
         <a href="#features">{% trans "TradeCore hufanya nini" %}</a><a href="#screen-preview">{% trans "Muhtasari wa mfumo" %}</a><a href="#ripoti-kwenye-simu">{% trans "Ripoti" %}</a><a href="#workflow">{% trans "Hatua za kuanza" %}</a><a href="#faq">{% trans "Maswali" %}</a>
-    </nav><div class="nav-actions"><form method="post" action="{% url 'set_language' %}" class="language-switch-form">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="language" value="{% if LANGUAGE_CODE == 'en' %}sw{% else %}en{% endif %}"><button class="language-switch-button" type="submit" aria-label="{% if LANGUAGE_CODE == 'en' %}Switch to Kiswahili{% else %}Badili lugha iwe Kiingereza{% endif %}" title="{% if LANGUAGE_CODE == 'en' %}Switch to Kiswahili{% else %}Badili lugha iwe Kiingereza{% endif %}"><span class="language-flag" aria-hidden="true">{% if LANGUAGE_CODE == 'en' %}🇹🇿{% else %}🇬🇧{% endif %}</span><span>{% if LANGUAGE_CODE == 'en' %}SW{% else %}EN{% endif %}</span></button></form><a class="button button-secondary" href="{% url 'login' %}">{% trans "Ingia" %}</a><button class="button button-primary button-gold" type="button" data-open-demo>{% trans "Jaribu TradeCore" %}</button></div>
+    </nav><div class="nav-actions"><a class="button button-secondary" href="{% url 'login' %}">{% trans "Ingia" %}</a><button class="button button-primary button-gold" type="button" data-open-demo>{% trans "Jaribu TradeCore" %}</button></div>
 </div></header>
 
 {% if messages and not quick_demo_form_open %}<div class="wrap site-messages" role="status" aria-live="polite">{% for message in messages %}<p class="site-message">{{ message }}</p>{% endfor %}</div>{% endif %}
@@ -644,6 +645,9 @@
 <footer>
     <div class="wrap footer-inner">
         <div class="footer-brand"><img src="{% static 'tradecore_brand_logo.png' %}" width="54" height="36" alt=""><span>TradeCore</span></div>
+        <div class="footer-language">
+            <form method="post" action="{% url 'set_language' %}" class="language-switch-form">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="language" value="{% if LANGUAGE_CODE == 'en' %}sw{% else %}en{% endif %}"><button class="language-switch-button" type="submit" aria-label="{% if LANGUAGE_CODE == 'en' %}Switch to Kiswahili{% else %}Badili lugha iwe Kiingereza{% endif %}" title="{% if LANGUAGE_CODE == 'en' %}Switch to Kiswahili{% else %}Badili lugha iwe Kiingereza{% endif %}"><span class="language-flag" aria-hidden="true">{% if LANGUAGE_CODE == 'en' %}🇹🇿{% else %}🇬🇧{% endif %}</span><span>{% if LANGUAGE_CODE == 'en' %}SW{% else %}EN{% endif %}</span></button></form>
+        </div>
         <div class="footer-links">
             <a href="tel:+255764734523">+255 764 734 523</a>
             <a href="tel:+255623777290">+255 623 777 290</a>
