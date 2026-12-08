@@ -518,24 +518,44 @@ class DemoSession(models.Model):
 class DemoFeedback(models.Model):
     demo_session = models.OneToOneField(
         DemoSession,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name="feedback",
     )
+    display_name = models.CharField(max_length=80, blank=True, default="")
+    business_name = models.CharField(max_length=150, blank=True, default="")
+    language_code = models.CharField(max_length=2, default="sw")
     rating = models.PositiveSmallIntegerField()
     region = models.CharField(max_length=80, blank=True, default="")
     district = models.CharField(max_length=100, blank=True, default="")
     comment = models.TextField(blank=True, default="")
     allow_public_display = models.BooleanField(default=False)
+    official_reply = models.TextField(blank=True, default="")
+    official_reply_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="tradecore_feedback_replies",
+    )
+    official_reply_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-created_at"]
-        verbose_name = _("Demo feedback")
-        verbose_name_plural = _("Demo feedback")
+        verbose_name = _("Customer review")
+        verbose_name_plural = _("Customer reviews")
 
     def __str__(self):
-        return f"{self.rating}/5 — {self.demo_session.business_name}"
+        name = self.business_name or (self.demo_session.business_name if self.demo_session_id else self.display_name)
+        return f"{self.rating}/5 — {name or 'TradeCore feedback'}"
+
+    @property
+    def public_name(self):
+        # Older reviews only consented to showing their comment, not their identity.
+        return self.display_name or "TradeCore customer"
 
 
 # =========================================================

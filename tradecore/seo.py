@@ -55,8 +55,8 @@ def tradecore_public_home(request):
     feedback_comments = list(
         DemoFeedback.objects.filter(
             allow_public_display=True,
-            demo_session__language_code=language_code,
-        ).exclude(comment="").order_by("-created_at").values_list("comment", flat=True)[:3]
+            language_code=language_code,
+        ).exclude(comment="").select_related("demo_session").order_by("-created_at")[:6]
     )
     demo_feedback = DemoFeedback.objects.filter(demo_session=active_demo).first() if active_demo else None
     quick_demo_values = request.session.pop("quick_demo_form_values", {})
@@ -70,6 +70,8 @@ def tradecore_public_home(request):
             feedback_form_open = True
     if not feedback_form_values and demo_feedback:
         feedback_form_values = {
+            "display_name": demo_feedback.display_name or active_demo.username,
+            "business_name": demo_feedback.business_name or active_demo.business_name,
             "rating": str(demo_feedback.rating),
             "region": demo_feedback.region,
             "district": demo_feedback.district,

@@ -264,6 +264,19 @@
     .mini .t { font-size: 11px; color: var(--muted); margin-top: 4px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
 
     .foot { margin-top: 24px; color: var(--muted); font-size: 12px; text-align: center; font-weight: 600; }
+    .feedback-console { margin-top: 22px; scroll-margin-top: 20px; }
+    .feedback-review-list { display: grid; gap: 12px; }
+    .feedback-review { padding: 16px; border: 1px solid var(--border); border-radius: 18px; background: #fcfcfe; }
+    .feedback-review-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+    .feedback-review-meta { color:var(--muted); font-size:12px; line-height:1.7; }
+    .feedback-review-comment { margin:12px 0; color:var(--ink); font-size:14px; line-height:1.7; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .feedback-review-reply { margin:10px 0; padding:12px 14px; border-radius:14px; background:var(--purple-light); color:var(--purple-dark); font-size:13px; line-height:1.7; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .feedback-reply-form { display:grid; gap:9px; margin-top:12px; }
+    .feedback-reply-form textarea { width:100%; min-height:86px; padding:12px 14px; border:1px solid var(--border); border-radius:14px; background:#fff; color:var(--ink); font:inherit; font-size:13px; resize:vertical; }
+    .feedback-reply-form textarea:focus { outline:3px solid var(--purple-light); border-color:var(--purple-main); }
+    .feedback-reply-form button { justify-self:start; padding:10px 15px; border:0; border-radius:12px; background:var(--purple-main); color:#fff; font:inherit; font-size:12px; font-weight:800; cursor:pointer; }
+    .feedback-reply-form button:hover { background:var(--purple-dark); }
+    .control-messages { margin:0 0 12px; padding:11px 14px; border-radius:12px; background:#ecfdf5; color:#047857; font-size:13px; }
 
     /* --- CUSTOM MODAL CSS --- */
     .modal-overlay {
@@ -487,6 +500,41 @@
         </div>
       </div>
 
+    </section>
+
+    <section class="card feedback-console" id="feedback-reviews">
+      <div class="section-head">
+        <div>
+          <h2>{% if LANGUAGE_CODE == 'en' %}Customer reviews{% else %}Maoni ya wateja{% endif %}</h2>
+          <div class="secondary">{% if LANGUAGE_CODE == 'en' %}Reply here; approved public reviews show your response on the landing page.{% else %}Jibu hapa; tathmini zilizoidhinishwa kuonekana zitaonyesha jibu lako kwenye landing page.{% endif %}</div>
+        </div>
+        <span class="pill">{{ recent_feedback|length }}</span>
+      </div>
+      {% if messages %}<div class="control-messages" role="status">{% for message in messages %}{{ message }}{% endfor %}</div>{% endif %}
+      <div class="feedback-review-list">
+        {% for review in recent_feedback %}
+        <article class="feedback-review">
+          <div class="feedback-review-head">
+            <div>
+              <div class="primary">{% if review.display_name %}{{ review.display_name }}{% elif review.demo_session_id %}{{ review.demo_session.username }}{% else %}{% if LANGUAGE_CODE == 'en' %}Visitor{% else %}Mgeni{% endif %}{% endif %}</div>
+              <div class="feedback-review-meta">{% if review.business_name %}{{ review.business_name }} · {% elif review.demo_session_id %}{{ review.demo_session.business_name }} · {% endif %}{{ review.region|default:"—" }}{% if review.district %}, {{ review.district }}{% endif %} · {{ review.created_at|date:"d M Y H:i" }}</div>
+            </div>
+            <span class="pill">{{ review.rating }}/5 ★</span>
+          </div>
+          <p class="feedback-review-comment">{{ review.comment }}</p>
+          <div class="feedback-review-meta">{% if review.allow_public_display %}{% if LANGUAGE_CODE == 'en' %}Public display approved{% else %}Ameidhinisha kuoneshwa hadharani{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}Private feedback{% else %}Maoni ya faragha{% endif %}{% endif %}</div>
+          {% if review.official_reply %}<div class="feedback-review-reply"><strong>{% if LANGUAGE_CODE == 'en' %}TradeCore reply{% else %}Jibu la TradeCore{% endif %}</strong><br>{{ review.official_reply }}</div>{% endif %}
+          <form class="feedback-reply-form" method="post" action="{% url 'control_room_feedback_reply' review.pk %}">
+            {% csrf_token %}
+            <label class="feedback-review-meta" for="reply-{{ review.pk }}">{% if LANGUAGE_CODE == 'en' %}Write or update the official reply{% else %}Andika au sasisha jibu rasmi{% endif %}</label>
+            <textarea id="reply-{{ review.pk }}" name="official_reply" maxlength="2000" placeholder="{% if LANGUAGE_CODE == 'en' %}Write a helpful response…{% else %}Andika jibu lenye msaada…{% endif %}">{{ review.official_reply }}</textarea>
+            <button type="submit">{% if LANGUAGE_CODE == 'en' %}Save reply{% else %}Hifadhi jibu{% endif %}</button>
+          </form>
+        </article>
+        {% empty %}
+        <p class="secondary">{% if LANGUAGE_CODE == 'en' %}No customer reviews have been submitted yet.{% else %}Bado hakuna tathmini iliyowasilishwa.{% endif %}</p>
+        {% endfor %}
+      </div>
     </section>
 
     <!-- FOOTER -->

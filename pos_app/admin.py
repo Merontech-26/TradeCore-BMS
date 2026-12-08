@@ -33,16 +33,20 @@ class DemoSessionAdmin(admin.ModelAdmin):
 
 @admin.register(DemoFeedback)
 class DemoFeedbackAdmin(admin.ModelAdmin):
-    list_display = ("rating", "business_name_display", "region", "district", "allow_public_display", "created_at")
+    list_display = ("rating", "reviewer_display", "business_name_display", "region", "district", "allow_public_display", "created_at")
     list_filter = ("rating", "region", "allow_public_display", "created_at")
-    search_fields = ("demo_session__username", "demo_session__business_name", "comment")
-    readonly_fields = ("demo_session", "created_at", "updated_at")
+    search_fields = ("display_name", "business_name", "demo_session__username", "demo_session__business_name", "comment", "official_reply")
+    readonly_fields = ("demo_session", "created_at", "updated_at", "official_reply_by", "official_reply_at")
     show_full_result_count = False
     list_per_page = 50
 
+    @admin.display(description="Mtoa tathmini")
+    def reviewer_display(self, obj):
+        return obj.display_name or (obj.demo_session.username if obj.demo_session_id else "—")
+
     @admin.display(description="Biashara")
     def business_name_display(self, obj):
-        return obj.demo_session.business_name
+        return obj.business_name or (obj.demo_session.business_name if obj.demo_session_id else "—")
 
 
 # =========================================================

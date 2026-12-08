@@ -12672,3 +12672,39 @@ msgstr "Ndiyo. Unaweza kutumia msimbo pau kwenye bidhaa, kupokea bidhaa stoo, ku
 #: pos_app/templates/public/tradecore_landing.html
 msgid "Fungua akaunti, jaza taarifa za biashara yako, kisha sajili bidhaa na uanze kurekodi mauzo."
 msgstr "Fungua akaunti, jaza taarifa za biashara yako, kisha sajili bidhaa na uanze kurekodi mauzo."
+
+#: pos_app/views.py
+msgid "Jaza jina lako ili kuwasilisha tathmini."
+msgstr "Jaza jina lako ili kuwasilisha tathmini."
+
+#: pos_app/views.py
+msgid "Jina lisizidi herufi 80."
+msgstr "Jina lisizidi herufi 80."
+
+#: pos_app/views.py
+msgid "Jina la biashara lisizidi herufi 150."
+msgstr "Jina la biashara lisizidi herufi 150."
+
+#: pos_app/views.py
+msgid "Andika maoni yako kabla ya kutuma."
+msgstr "Andika maoni yako kabla ya kutuma."
+
+#: pos_app/views.py
+msgid "Asante kwa tathmini yako. Imehifadhiwa kwa mafanikio."
+msgstr "Asante kwa tathmini yako. Imehifadhiwa kwa mafanikio."
+
+#: pos_app/views.py
+msgid "Jibu lisizidi herufi 2,000."
+msgstr "Jibu lisizidi herufi 2,000."
+
+#: pos_app/views.py
+msgid "Jibu rasmi limehifadhiwa."
+msgstr "Jibu rasmi limehifadhiwa."
+
+#: pos_app/models.py
+msgid "Customer review"
+msgstr "Tathmini ya mteja"
+
+#: pos_app/models.py
+msgid "Customer reviews"
+msgstr "Tathmini za wateja"

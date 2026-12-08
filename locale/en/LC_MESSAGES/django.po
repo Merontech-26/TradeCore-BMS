@@ -13396,3 +13396,39 @@ msgstr "Barcode scanner example"
 #: pos_app/views.py:538
 msgid "Chagua mkoa na wilaya sahihi."
 msgstr "Choose a valid region and district."
+
+#: pos_app/views.py
+msgid "Jaza jina lako ili kuwasilisha tathmini."
+msgstr "Enter your name to submit a review."
+
+#: pos_app/views.py
+msgid "Jina lisizidi herufi 80."
+msgstr "Your name must be 80 characters or fewer."
+
+#: pos_app/views.py
+msgid "Jina la biashara lisizidi herufi 150."
+msgstr "Your business name must be 150 characters or fewer."
+
+#: pos_app/views.py
+msgid "Andika maoni yako kabla ya kutuma."
+msgstr "Write your review before submitting it."
+
+#: pos_app/views.py
+msgid "Asante kwa tathmini yako. Imehifadhiwa kwa mafanikio."
+msgstr "Thank you for your review. It has been saved."
+
+#: pos_app/views.py
+msgid "Jibu lisizidi herufi 2,000."
+msgstr "Your reply must be 2,000 characters or fewer."
+
+#: pos_app/views.py
+msgid "Jibu rasmi limehifadhiwa."
+msgstr "The official reply has been saved."
+
+#: pos_app/models.py
+msgid "Customer review"
+msgstr "Customer review"
+
+#: pos_app/models.py
+msgid "Customer reviews"
+msgstr "Customer reviews"

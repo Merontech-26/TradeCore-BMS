@@ -328,6 +328,14 @@
         .demo-modal-messages .site-message{margin:0;padding:0;background:transparent;color:#922d23}
         @media(max-width:560px){.nav-actions{gap:6px}.language-switch-button{min-height:40px;padding:0 10px;font-size:11px}.nav-actions [data-open-demo]{min-height:40px;padding-inline:12px;font-size:11px}}
     </style>
+    <style>
+        .review-card{margin:11px 0;padding:15px;border:1px solid #eee8f5;border-radius:16px;background:linear-gradient(145deg,#fff 0%,#fcfaff 100%)}
+        .review-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--ink);font-size:12px}.review-card-head span{color:#9a6b00;font-size:11px;font-weight:800;white-space:nowrap}
+        .review-business{display:block;margin-top:5px;color:var(--muted);font-size:11px}.feedback-quotes .review-card blockquote{margin:10px 0 0;padding:10px 12px;border-left:2px solid var(--gold);background:#faf8fc}
+        .review-reply{margin-top:11px;padding:11px 12px;border-radius:12px;background:#f5f1fb;color:var(--purple-dark);font-size:11px;line-height:1.7}.review-reply p{margin:4px 0 0;color:var(--muted)}
+        .feedback-form input[type=text]{width:100%;border:1px solid #e4ddec;border-radius:13px;padding:13px 14px;background:#fff;color:var(--ink);font:inherit;font-size:13px;outline:none}
+        .feedback-form input[type=text]:focus,.feedback-form select:focus,.feedback-form textarea:focus{border-color:var(--purple);box-shadow:0 0 0 3px #6b35b51a}
+    </style>
 </head>
 <body>
 <header class="site-header"><div class="wrap nav">
@@ -566,29 +574,32 @@
         </div>
     </section>
     <section class="section section-white" id="feedback" aria-labelledby="feedback-title"><div class="wrap">
-        <div class="section-heading reveal"><span class="eyebrow">{% trans "Maoni ya watumiaji" %}</span><h2 id="feedback-title">{% trans "Tusaidie kuiboresha TradeCore" %}</h2><p>{% trans "Pima uzoefu wako baada ya kujaribu mfumo. Maoni yako yatatusaidia kuboresha huduma." %}</p></div>
+        <div class="section-heading reveal"><span class="eyebrow">{% trans "Maoni ya watumiaji" %}</span><h2 id="feedback-title">{% trans "Tusaidie kuiboresha TradeCore" %}</h2><p>{% if LANGUAGE_CODE == 'en' %}Rate and review TradeCore whether you have tried the demo or not. Your feedback helps us improve.{% else %}Toa alama na maoni kuhusu TradeCore hata kama hujajaribu demo. Maoni yako yanatusaidia kuboresha mfumo.{% endif %}</p></div>
         <div class="feedback-layout">
             <aside class="feedback-stats reveal"><div class="feedback-stat-grid">
                 <article class="feedback-stat"><span>{% trans "Biashara zinazotumia TradeCore" %}</span><strong>{{ business_count }}</strong><small>{% trans "Akaunti za biashara zilizosajiliwa" %}</small></article>
-                <article class="feedback-stat"><span>{% trans "Tathmini za majaribio" %}</span><strong>{% if rating_average %}{{ rating_average|floatformat:1 }}{% else %}—{% endif %} <small>★</small></strong><small>{{ rating_count }} {% trans "tathmini zimewasilishwa" %}</small></article>
-            </div><div class="feedback-quotes"><h3>{% trans "Maoni ya watumiaji" %}</h3>{% for comment in feedback_comments %}<blockquote>“{{ comment }}”</blockquote>{% empty %}<p>{% trans "Maoni yaliyothibitishwa yataonekana hapa baada ya mtumiaji kuridhia yashirikishwe." %}</p>{% endfor %}</div></aside>
+                <article class="feedback-stat"><span>{% if LANGUAGE_CODE == 'en' %}Customer reviews{% else %}Tathmini za watumiaji{% endif %}</span><strong>{% if rating_average %}{{ rating_average|floatformat:1 }}{% else %}—{% endif %} <small>★</small></strong><small>{{ rating_count }} {% if LANGUAGE_CODE == 'en' %}ratings received{% else %}tathmini zimewasilishwa{% endif %}</small></article>
+            </div><div class="feedback-quotes"><h3>{% if LANGUAGE_CODE == 'en' %}What users say{% else %}Maoni ya watumiaji{% endif %}</h3>{% for review in feedback_comments %}<article class="review-card"><div class="review-card-head"><strong>{{ review.display_name|default:review.public_name }}</strong><span>{{ review.rating }}/5 ★</span></div>{% if review.business_name %}<small class="review-business">{{ review.business_name }}</small>{% endif %}<blockquote>“{{ review.comment }}”</blockquote>{% if review.official_reply %}<div class="review-reply"><strong>{% if LANGUAGE_CODE == 'en' %}TradeCore reply{% else %}Jibu la TradeCore{% endif %}</strong><p>{{ review.official_reply }}</p></div>{% endif %}</article>{% empty %}<p>{% if LANGUAGE_CODE == 'en' %}Approved customer reviews will appear here.{% else %}Maoni ya watumiaji waliokubali kuchapishwa yataonekana hapa.{% endif %}</p>{% endfor %}</div></aside>
             <div class="feedback-panel reveal">
                 {% if active_demo %}
-                    <h3>{% if demo_has_feedback %}{% trans "Sasisha tathmini yako" %}{% else %}{% trans "Umejaribu TradeCore?" %}{% endif %}</h3>
-                    <p>{% trans "Tathmini hii itahusishwa na jina lako la mtumiaji; halitaoneshwa hadharani." %}</p>
-                    <div class="demo-identity"><strong>{{ demo_username }}</strong><span>{{ demo_business_name }}</span></div>
+                    <h3>{% if demo_has_feedback %}{% if LANGUAGE_CODE == 'en' %}Update your review{% else %}Sasisha tathmini yako{% endif %}{% else %}{% if LANGUAGE_CODE == 'en' %}Rate TradeCore{% else %}Tathmini TradeCore{% endif %}{% endif %}</h3>
+                    <p>{% if LANGUAGE_CODE == 'en' %}You can leave a review here without returning to the demo. A demo account is not required.{% else %}Unaweza kuandika tathmini hapa bila kurudi kwenye demo. Akaunti ya demo haihitajiki.{% endif %}</p>
                 {% else %}
-                    <h3>{% trans "Toa maoni yako kuhusu TradeCore" %}</h3>
-                    <p>{% trans "Andika tathmini yako hapa. Tutaifunga na jina lako la demo baada ya kufungua jaribio la saa 24." %}</p>
+                    <h3>{% if LANGUAGE_CODE == 'en' %}Rate and review TradeCore{% else %}Toa alama na maoni kuhusu TradeCore{% endif %}</h3>
+                    <p>{% if LANGUAGE_CODE == 'en' %}Share your experience in a few seconds. You do not need to register or start the 24-hour demo.{% else %}Shiriki uzoefu wako kwa muda mfupi. Huhitaji kujisajili wala kuanza demo ya saa 24.{% endif %}</p>
                 {% endif %}
                 <form method="post" action="{% url 'submit_demo_feedback' %}" class="feedback-form">{% csrf_token %}
-                    <label for="demo-rating">{% trans "Ungeipa TradeCore alama ngapi?" %}</label>
-                    <select id="demo-rating" name="rating" required><option value="">{% trans "Chagua alama" %}</option>
-                        <option value="5" {% if feedback_form_values.rating == '5' %}selected{% endif %}>★★★★★ — {% trans "Bora sana" %}</option>
-                        <option value="4" {% if feedback_form_values.rating == '4' %}selected{% endif %}>★★★★☆ — {% trans "Nzuri" %}</option>
-                        <option value="3" {% if feedback_form_values.rating == '3' %}selected{% endif %}>★★★☆☆ — {% trans "Wastani" %}</option>
-                        <option value="2" {% if feedback_form_values.rating == '2' %}selected{% endif %}>★★☆☆☆ — {% trans "Inahitaji kuboreshwa" %}</option>
-                        <option value="1" {% if feedback_form_values.rating == '1' %}selected{% endif %}>★☆☆☆☆ — {% trans "Haijanifaa" %}</option>
+                    <label for="feedback-name">{% if LANGUAGE_CODE == 'en' %}Your name (optional){% else %}Jina lako (hiari){% endif %}</label>
+                    <input id="feedback-name" name="display_name" type="text" maxlength="80" autocomplete="name" value="{{ feedback_form_values.display_name|default:demo_username }}" placeholder="{% if LANGUAGE_CODE == 'en' %}Example: Juma Said{% else %}Mfano: Juma Said{% endif %}">
+                    <label for="feedback-business">{% if LANGUAGE_CODE == 'en' %}Business name (optional){% else %}Jina la biashara (hiari){% endif %}</label>
+                    <input id="feedback-business" name="business_name" type="text" maxlength="150" value="{{ feedback_form_values.business_name|default:demo_business_name }}" placeholder="{% if LANGUAGE_CODE == 'en' %}Your business{% else %}Biashara yako{% endif %}">
+                    <label for="demo-rating">{% if LANGUAGE_CODE == 'en' %}How would you rate TradeCore?{% else %}Ungeipa TradeCore alama ngapi?{% endif %}</label>
+                    <select id="demo-rating" name="rating" required><option value="">{% if LANGUAGE_CODE == 'en' %}Choose a rating{% else %}Chagua alama{% endif %}</option>
+                        <option value="5" {% if feedback_form_values.rating == '5' %}selected{% endif %}>★★★★★ — {% if LANGUAGE_CODE == 'en' %}Excellent{% else %}Bora sana{% endif %}</option>
+                        <option value="4" {% if feedback_form_values.rating == '4' %}selected{% endif %}>★★★★☆ — {% if LANGUAGE_CODE == 'en' %}Good{% else %}Nzuri{% endif %}</option>
+                        <option value="3" {% if feedback_form_values.rating == '3' %}selected{% endif %}>★★★☆☆ — {% if LANGUAGE_CODE == 'en' %}Average{% else %}Wastani{% endif %}</option>
+                        <option value="2" {% if feedback_form_values.rating == '2' %}selected{% endif %}>★★☆☆☆ — {% if LANGUAGE_CODE == 'en' %}Needs improvement{% else %}Inahitaji kuboreshwa{% endif %}</option>
+                        <option value="1" {% if feedback_form_values.rating == '1' %}selected{% endif %}>★☆☆☆☆ — {% if LANGUAGE_CODE == 'en' %}Not for me{% else %}Haijanifaa{% endif %}</option>
                     </select>
                     <div class="feedback-location">
                         <label for="feedback-region">{% if LANGUAGE_CODE == 'en' %}Region (optional){% else %}Mkoa (hiari){% endif %}
@@ -599,10 +610,10 @@
                         </label>
                         <p class="feedback-location-note">{% if LANGUAGE_CODE == 'en' %}Location helps us understand where users are based and is not shown publicly.{% else %}Eneo hili hutusaidia kuelewa watumiaji walipo na halitaoneshwa hadharani.{% endif %}</p>
                     </div>
-                    <label for="demo-comment">{% trans "Maoni yako" %}</label>
-                    <textarea id="demo-comment" name="comment" maxlength="2000" rows="4" placeholder="{% trans 'Andika maoni yako hapa…' %}">{{ feedback_form_values.comment }}</textarea>
-                    <label class="consent-line"><input type="checkbox" name="allow_public_display" {% if feedback_form_values.allow_public_display %}checked{% endif %}><span>{% trans "Ninaridhia maoni yangu yaoneshwe hadharani bila jina langu." %}</span></label>
-                    <button type="submit" class="button button-primary">{% trans "Tuma tathmini" %} <span aria-hidden="true">→</span></button>
+                    <label for="demo-comment">{% if LANGUAGE_CODE == 'en' %}Your review{% else %}Maoni yako{% endif %}</label>
+                    <textarea id="demo-comment" name="comment" required maxlength="2000" rows="4" placeholder="{% if LANGUAGE_CODE == 'en' %}Write your review here…{% else %}Andika maoni yako hapa…{% endif %}">{{ feedback_form_values.comment }}</textarea>
+                    <label class="consent-line"><input type="checkbox" name="allow_public_display" {% if feedback_form_values.allow_public_display %}checked{% endif %}><span>{% if LANGUAGE_CODE == 'en' %}I agree that my name and review may be shown publicly. My location will remain private.{% else %}Ninaridhia jina langu na maoni yangu vionyeshwe hadharani. Eneo langu litabaki siri.{% endif %}</span></label>
+                    <button type="submit" class="button button-primary">{% if LANGUAGE_CODE == 'en' %}Submit review{% else %}Tuma tathmini{% endif %} <span aria-hidden="true">→</span></button>
                 </form>
             </div>
         </div>

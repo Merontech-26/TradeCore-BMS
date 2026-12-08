@@ -129,6 +129,7 @@ urlpatterns = [
     path('control/login/', views.control_room_login, name='control_room_login'),
     path('control/logout/', views.control_room_logout, name='control_room_logout'),
     path('control/', views.control_room, name='control_room'),
+    path('control/feedback/<int:feedback_id>/reply/', views.control_room_feedback_reply, name='control_room_feedback_reply'),
     path('billing/', views.billing_page, name='billing'),
     path('billing/mobile/initiate/', views.initiate_mobile_payment, name='initiate_mobile_payment'),
     path('billing/mobile/status/', views.mobile_payment_status, name='mobile_payment_status'),

@@ -517,37 +517,48 @@ def quick_demo_start(request):
 
 @require_POST
 def submit_demo_feedback(request):
-    """Save one private rating per active guided-demo session."""
+    """Save a public-page review with or without an active demo session."""
     try:
         rating = int(request.POST.get("rating", ""))
     except (TypeError, ValueError):
         rating = 0
+    # Demo users get a convenient name prefill, but public visitors may leave
+    # the name blank and submit feedback without creating a demo account.
+    display_name = (
+        request.POST.get("display_name") or request.session.get("demo_username") or ""
+    ).strip()[:80]
+    business_name = (request.POST.get("business_name") or "").strip()[:150]
     comment = (request.POST.get("comment") or "").strip()
     region = (request.POST.get("region") or "").strip()[:80]
     district = (request.POST.get("district") or "").strip()[:100]
     values = {
+        "display_name": display_name,
+        "business_name": business_name,
         "rating": request.POST.get("rating", ""),
         "region": region,
         "district": district,
         "comment": comment[:2000],
         "allow_public_display": request.POST.get("allow_public_display") == "on",
     }
-    if (region or district) and district not in TANZANIA_LOCATIONS.get(region, ()):
+
+    def return_to_feedback(error_message):
         request.session["feedback_form_open"] = True
         request.session["feedback_form_values"] = values
-        messages.error(request, _("Chagua mkoa na wilaya sahihi."))
+        messages.error(request, error_message)
         return redirect("tradecore_public_alias")
+
+    if len((request.POST.get("display_name") or "").strip()) > 80:
+        return return_to_feedback(_("Jina lisizidi herufi 80."))
+    if len((request.POST.get("business_name") or "").strip()) > 150:
+        return return_to_feedback(_("Jina la biashara lisizidi herufi 150."))
+    if (region and region not in TANZANIA_LOCATIONS) or (district and district not in TANZANIA_LOCATIONS.get(region, ())):
+        return return_to_feedback(_("Chagua mkoa na wilaya sahihi."))
     if rating not in range(1, 6):
-        request.session["feedback_form_open"] = True
-        request.session["feedback_form_values"] = values
-        messages.error(request, _("Chagua alama kuanzia nyota 1 hadi 5."))
-        return redirect("tradecore_public_alias")
+        return return_to_feedback(_("Chagua alama kuanzia nyota 1 hadi 5."))
+    if not comment:
+        return return_to_feedback(_("Andika maoni yako kabla ya kutuma."))
     if len(comment) > 2000:
-        request.session["feedback_form_open"] = True
-        values["rating"] = str(rating)
-        request.session["feedback_form_values"] = values
-        messages.error(request, _("Maoni yasizidi herufi 2,000."))
-        return redirect("tradecore_public_alias")
+        return return_to_feedback(_("Maoni yasizidi herufi 2,000."))
 
     token = request.session.get("tradecore_demo_token")
     demo = DemoSession.objects.filter(
@@ -555,31 +566,25 @@ def submit_demo_feedback(request):
         user=request.user,
         expires_at__gt=timezone.now(),
     ).first() if token and request.user.is_authenticated else None
-    if not demo:
-        request.session["feedback_form_values"] = values
-        request.session["feedback_form_open"] = True
-        if not request.user.is_authenticated:
-            request.session["pending_demo_feedback_values"] = values
-            request.session["quick_demo_form_open"] = True
-            messages.info(request, _("Fungua jaribio la saa 24 ili tutunze maoni yako pamoja na jina la mtumiaji ulilochagua."))
-        else:
-            messages.info(request, _("Maoni haya yanahitaji akaunti ya jaribio la saa 24."))
-        return redirect("tradecore_public_alias")
+    feedback_defaults = {
+        "display_name": display_name,
+        "business_name": business_name,
+        "language_code": "en" if str(getattr(request, "LANGUAGE_CODE", "sw")).lower().startswith("en") else "sw",
+        "rating": rating,
+        "region": region,
+        "district": district,
+        "comment": comment,
+        "allow_public_display": request.POST.get("allow_public_display") == "on",
+    }
+    if demo:
+        DemoFeedback.objects.update_or_create(demo_session=demo, defaults=feedback_defaults)
+    else:
+        DemoFeedback.objects.create(**feedback_defaults)
 
-    DemoFeedback.objects.update_or_create(
-        demo_session=demo,
-        defaults={
-            "rating": rating,
-            "region": region,
-            "district": district,
-            "comment": comment,
-            "allow_public_display": request.POST.get("allow_public_display") == "on" and bool(comment),
-        },
-    )
     request.session.pop("pending_demo_feedback_values", None)
     request.session.pop("feedback_form_values", None)
     request.session.pop("feedback_form_open", None)
-    messages.success(request, _("Asante kwa kutathmini TradeCore. Maoni yako yamehifadhiwa."))
+    messages.success(request, _("Asante kwa tathmini yako. Imehifadhiwa kwa mafanikio."))
     return redirect("tradecore_public_alias")
 
 def _is_ajax(request):
@@ -12651,6 +12656,27 @@ def control_room_logout(request):
     return response
 
 
+@require_POST
+def control_room_feedback_reply(request, feedback_id):
+    """Save an official public reply from the separately authenticated owner console."""
+    control_user = getattr(request, "control_room_user", None)
+    if not control_user or not control_user.is_superuser:
+        return HttpResponseForbidden("Access denied.")
+
+    feedback = get_object_or_404(DemoFeedback, pk=feedback_id)
+    reply = (request.POST.get("official_reply") or "").strip()
+    if len(reply) > 2000:
+        messages.error(request, _("Jibu lisizidi herufi 2,000."))
+        return redirect(f"{reverse('control_room')}#feedback-reviews")
+
+    feedback.official_reply = reply
+    feedback.official_reply_by = control_user if reply else None
+    feedback.official_reply_at = timezone.now() if reply else None
+    feedback.save(update_fields=("official_reply", "official_reply_by", "official_reply_at", "updated_at"))
+    messages.success(request, _("Jibu rasmi limehifadhiwa."))
+    return redirect(f"{reverse('control_room')}#feedback-reviews")
+
+
 @require_GET
 def control_room(request):
     """Private owner-only operational dashboard for TradeCore."""
@@ -12725,6 +12751,10 @@ def control_room(request):
         .filter(user__is_superuser=False, muda_wa_mwisho__gte=five_minutes_ago)
         .order_by("-muda_wa_mwisho")[:20]
     )
+    recent_feedback = list(
+        DemoFeedback.objects.select_related("demo_session", "official_reply_by")
+        .order_by("-created_at")[:40]
+    )
 
     for business in recent_businesses:
         owner = business.mwenye_duka
@@ -12761,6 +12791,7 @@ def control_room(request):
         "recent_businesses": recent_businesses,
         "recent_payments": recent_payments,
         "live_users": live_users,
+        "recent_feedback": recent_feedback,
         "last_refresh": timezone.localtime(now),
     }
     return render(request, "control_room.html", context)
