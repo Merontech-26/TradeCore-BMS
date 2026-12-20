@@ -3641,7 +3641,7 @@ def mauzo_view(request):
                     prepared_items.append((bidhaa, quantity, gross_line, unit_price))
 
                 order_subtotal = sum(
-                    (gross for _, _, gross, _unit_price in prepared_items),
+                    (gross for _product, _quantity, gross, _unit_price in prepared_items),
                     Decimal("0.00"),
                 )
 
@@ -3685,7 +3685,7 @@ def mauzo_view(request):
                 # lines so stored line totals sum exactly to JUMLA KUU.
                 allocated_totals = []
                 remaining = order_total
-                for index, (_, _, gross_line, _unit_price) in enumerate(prepared_items):
+                for index, (_product, _quantity, gross_line, _unit_price) in enumerate(prepared_items):
                     if index == len(prepared_items) - 1:
                         line_total = remaining
                     elif order_subtotal > 0:
@@ -9974,7 +9974,7 @@ def register_view(request):
 
             # The post_save signal normally creates Profile. Get-or-create
             # keeps this safe even if the signal is changed later.
-            profile, _ = Profile.objects.get_or_create(user=user)
+            profile = Profile.objects.get_or_create(user=user)[0]
             profile.ni_admin = True
             profile.ni_cashier = False
             profile.ni_stoo = False
