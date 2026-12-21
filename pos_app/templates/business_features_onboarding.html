@@ -1,0 +1,38 @@
+{% load static i18n %}
+<!doctype html>
+<html lang="{{ LANGUAGE_CODE|default:'sw' }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>TradeCore | {% trans "Business Features" %}</title>
+  <link rel="stylesheet" href="{% static 'tradecore_feature_setup.css' %}">
+</head>
+<body class="tc-setup-page">
+  <main class="tc-setup-shell">
+    <header class="tc-setup-brand">
+      <img src="{% static 'tradecore-icon-512.png' %}" alt="" width="40" height="40">
+      <strong>TradeCore</strong>
+    </header>
+    <section class="tc-setup-card">
+      <div class="tc-setup-progress">{% trans "Step" %} 4 / 4</div>
+      <div class="tc-setup-steps" aria-label="{% trans 'Registration progress' %}">
+        <span><b>1</b>{% trans "Account" %}</span>
+        <span><b>2</b>{% trans "Business" %}</span>
+        <span><b>3</b>{% trans "Workspace" %}</span>
+        <span class="active" aria-current="step"><b>4</b>{% trans "Business Features" %}</span>
+      </div>
+      <h1>{% trans "Choose business features" %}</h1>
+      <p class="tc-setup-intro">{{ business.jina_la_duka }} · {% trans "Choose the optional features you need. You can change them later in Settings." %}</p>
+      <form method="post">
+        {% csrf_token %}
+        {% include 'partials/business_feature_choices.html' %}
+        <div class="tc-setup-actions">
+          <button type="submit" name="skip" value="1" class="tc-setup-secondary">{% trans "Continue without optional features" %}</button>
+          <button type="submit" class="tc-setup-primary">{% trans "Save and open TradeCore" %} →</button>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

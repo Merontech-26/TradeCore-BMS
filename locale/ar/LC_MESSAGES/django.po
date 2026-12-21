@@ -152,7 +152,7 @@ msgstr "النوع"
 
 #: pos_app/templates/inventory.html:750 pos_app/templates/registration.html:1495
 msgid "Aina ya Biashara"
-msgstr "النشاط التجاري النوع"
+msgstr "نوع النشاط التجاري"
 
 #: pos_app/templates/dashboard.html:1174
 msgid "Aina za shughuli"
@@ -286,7 +286,7 @@ msgstr "ابدأ التجربة"
 
 #: pos_app/templates/registration.html:1370
 msgid "Anza bila kuhitaji setup ndefu ya kwanza."
-msgstr "ابدأ دون الحاجة إلى إعداد أولي طويل."
+msgstr "ابدأ دون إعداد أولي طويل."
 
 #: pos_app/templates/dashboard.html:1250
 msgid "Approve & Order"
@@ -565,7 +565,7 @@ msgstr "ذكاء الأعمال"
 
 #: pos_app/templates/registration.html:1376
 msgid "Business profile iliyo kamili"
-msgstr "إكمال النشاط التجاري الملف الشخصي"
+msgstr "ملف تجاري متكامل"
 
 #: pos_app/templates/registration.html:1629
 msgid "Business type"
@@ -775,11 +775,11 @@ msgstr "تصحيح للمخزون مع ذكر السبب."
 
 #: pos_app/templates/registration.html:1502 pos_app/templates/registration.html:1817
 msgid "Cosmetics & Beauty"
-msgstr "مستحضرات التجميل والجمال"
+msgstr "مستحضرات التجميل والعناية بالجمال"
 
 #: pos_app/templates/registration.html:1397 pos_app/templates/registration.html:1705
 msgid "Create Your TradeCore Account"
-msgstr "أنشئ حساب TradeCore الخاص بك"
+msgstr "أنشئ حسابك في TradeCore"
 
 #: pos_app/templates/login.html:290
 msgid "Create an account"
@@ -852,7 +852,7 @@ msgstr "سجل لوحة التحكم"
 
 #: pos_app/templates/registration.html:1382
 msgid "Dashboard tayari kwa biashara"
-msgstr "لوحة تحكم جاهزة لأعمالك"
+msgstr "لوحة تحكم جاهزة للعمل"
 
 #: pos_app/templates/base.html:444 pos_app/templates/base.html:520
 msgid "Dashibodi"
@@ -1074,9 +1074,7 @@ msgstr "فتح المخزون & المنتجات"
 msgid ""
 "Fungua account yako na upate mazingira yako mwenyewe ya biashara. Bidhaa, wateja, mauzo, stoo na ripoti vitabaki "
 "ndani ya Duka lako."
-msgstr ""
-"أنشئ حسابك واحصل على مساحة العمل الخاصة بنشاطك التجاري. ستبقى المنتجات والعملاء والمبيعات والمخزون والتقارير داخل "
-"متجرك."
+msgstr "أنشئ حسابك ومساحة نشاطك التجاري. تبقى منتجاتك وعملاؤك ومبيعاتك ومخزونك وتقاريرك داخل متجرك."
 
 #: pos_app/templates/mauzo.html:394
 msgid "Fungua cart"
@@ -1092,7 +1090,7 @@ msgstr "افتح كامل إمكانات TradeCore. إدارة بلا حدود."
 
 #: pos_app/templates/registration.html:1509 pos_app/templates/registration.html:1819
 msgid "Furniture & Home"
-msgstr "الأثاث والمنزل"
+msgstr "الأثاث ومستلزمات المنزل"
 
 #: pos_app/templates/wafanyakazi.html:183 pos_app/templates/wateja.html:1304
 msgid "Futa"
@@ -1132,7 +1130,7 @@ msgstr "احذف بالكامل أو اضبط مخزون جميع المنتجا
 
 #: pos_app/templates/registration.html:1510 pos_app/templates/registration.html:1819
 msgid "General Retail"
-msgstr "تجزئة عامة"
+msgstr "تجارة التجزئة العامة"
 
 #: pos_app/templates/inventory.html:667 pos_app/templates/inventory.html:714 pos_app/templates/inventory.html:867
 #: pos_app/templates/inventory.html:884 pos_app/templates/inventory.html:898 pos_app/templates/inventory.html:911
@@ -1752,7 +1750,7 @@ msgstr "في المخزون"
 
 #: pos_app/templates/registration.html:1611 pos_app/templates/registration.html:1832
 msgid "Itatumia simu ya biashara"
-msgstr "سيستخدم هاتف النشاط التجاري"
+msgstr "سيُستخدم هاتف النشاط التجاري"
 
 #: pos_app/templates/wateja.html:1992
 msgid "Items Bought"
@@ -1800,7 +1798,7 @@ msgstr "المنتج الاسم *"
 
 #: pos_app/templates/base.html:690 pos_app/templates/registration.html:1487
 msgid "Jina la Duka / Biashara"
-msgstr "المستودع / النشاط التجاري الاسم"
+msgstr "اسم المتجر أو النشاط التجاري"
 
 #: pos_app/templates/wafanyakazi.html:214
 msgid "Jina la Mtumiaji (Username)"
@@ -1820,7 +1818,7 @@ msgstr "المورد الاسم مطلوب."
 
 #: pos_app/templates/registration.html:1376
 msgid "Jina, location, simu, TIN, logo na receipt details."
-msgstr "الاسم والموقع والهاتف وTIN والشعار وتفاصيل الإيصال."
+msgstr "الاسم والموقع والهاتف والرقم الضريبي والشعار وبيانات الإيصال."
 
 #: pos_app/templates/base.html:795
 msgid "Jioni Njema"
@@ -2094,7 +2092,7 @@ msgstr "تم الوصول إلى هدف اليوم."
 
 #: pos_app/templates/registration.html:1707
 msgid "Let's Set Up Your TradeCore Workspace"
-msgstr "لنُعد مساحة عمل TradeCore الخاصة بك"
+msgstr "لنُعِد مساحة عملك في TradeCore"
 
 #: pos_app/templates/dashboard.html:981 pos_app/templates/ripoti.html:458 pos_app/templates/ripoti.html:1069
 msgid "Line"
@@ -2677,11 +2675,11 @@ msgstr "طلب جديد"
 
 #: pos_app/templates/registration.html:1609
 msgid "Namba itakayoonekana kwenye receipt"
-msgstr "الرقم الذي سيظهر على الإيصال"
+msgstr "الرقم الظاهر على الإيصال"
 
 #: pos_app/templates/registration.html:1440 pos_app/templates/wateja.html:1709
 msgid "Namba ya Simu"
-msgstr "الهاتف الرقم"
+msgstr "رقم الهاتف"
 
 #: pos_app/templates/wafanyakazi.html:467
 msgid "Namba ya Simu:"
@@ -2725,7 +2723,7 @@ msgstr "يجب أن تتكون كلمة المرور من 8 أحرف على ال
 
 #: pos_app/templates/registration.html:1729
 msgid "Nenosiri na confirmation hazilingani."
-msgstr "كلمة المرور والتأكيد غير متطابقين."
+msgstr "كلمتا المرور غير متطابقتين."
 
 #: pos_app/templates/ripoti.html:388 pos_app/templates/ripoti.html:795
 msgid "Net Profit"
@@ -2889,7 +2887,7 @@ msgstr "فشلت العملية."
 
 #: pos_app/templates/registration.html:1551
 msgid "Optional — mfano 123456789"
-msgstr "اختياري — مثال 123456789"
+msgstr "اختياري — مثل 123456789"
 
 #: pos_app/templates/dashboard.html:1019 pos_app/templates/dashboard.html:1202
 msgid "Order History"
@@ -2929,7 +2927,7 @@ msgstr "PNG أو JPG أو WEBP. اختياري، ويمكنك إضافته لا�
 
 #: pos_app/templates/registration.html:1382
 msgid "POS, Inventory, Customers, Reports na Communication."
-msgstr "نقاط البيع والمخزون والعملاء والتقارير والاتصالات."
+msgstr "نقاط البيع والمخزون والعملاء والتقارير والتواصل."
 
 #: pos_app/templates/dashboard.html:708 pos_app/templates/wateja.html:792
 msgid "Page scroll iko ON"
@@ -3093,7 +3091,7 @@ msgstr "الإيصال"
 
 #: pos_app/templates/registration.html:1561
 msgid "Receipt & business identity"
-msgstr "هوية الإيصال والنشاط التجاري"
+msgstr "هوية النشاط التجاري والإيصالات"
 
 #: pos_app/templates/registration.html:1593
 msgid "Receipt Footer"
@@ -3197,7 +3195,7 @@ msgstr "إعادة تعيين it هنا"
 
 #: pos_app/templates/registration.html:1505 pos_app/templates/registration.html:1818
 msgid "Restaurant / Food"
-msgstr "مطعم / طعام"
+msgstr "مطعم / أطعمة"
 
 #: pos_app/templates/dashboard.html:1097
 msgid "Review Order"
@@ -3246,11 +3244,11 @@ msgstr "رجوع"
 
 #: pos_app/templates/registration.html:1472
 msgid "Rudia Nenosiri"
-msgstr "أعد كلمة المرور"
+msgstr "تأكيد كلمة المرور"
 
 #: pos_app/templates/registration.html:1474
 msgid "Rudia nenosiri"
-msgstr "أعد كلمة المرور"
+msgstr "أعد إدخال كلمة المرور"
 
 #: pos_app/templates/wafanyakazi.html:298
 msgid "SMS"
@@ -3459,7 +3457,7 @@ msgstr "أعاد الخادم خطأ في المعاملة."
 
 #: pos_app/templates/registration.html:1706
 msgid "Set Up Your Business"
-msgstr "تعيين Up نشاطك التجاري"
+msgstr "أعدّ نشاطك التجاري"
 
 #: pos_app/templates/inventory.html:729
 msgid "Shipment Import"
@@ -3479,7 +3477,7 @@ msgstr "اليوم"
 
 #: pos_app/templates/registration.html:1347
 msgid "Simamia"
-msgstr "إدارة"
+msgstr "أدر"
 
 #: pos_app/templates/registration.html:1333 pos_app/templates/registration.html:1354
 msgid "Simamia biashara yako"
@@ -3556,7 +3554,7 @@ msgstr "تم إنشاء إعادة الطلب الذكية من بيانات ا�
 
 #: pos_app/templates/registration.html:1506 pos_app/templates/registration.html:1818
 msgid "Stationery & Bookshop"
-msgstr "القرطاسية والمكتبة"
+msgstr "قرطاسية ومكتبة"
 
 #: pos_app/templates/dashboard.html:1070 pos_app/templates/dashboard.html:1215 pos_app/templates/matumizi.html:991
 #: pos_app/templates/matumizi.html:1476 pos_app/templates/wafanyakazi.html:116
@@ -3674,7 +3672,7 @@ msgstr "رقم TIN"
 
 #: pos_app/templates/registration.html:1549
 msgid "TIN Number"
-msgstr "TIN الرقم"
+msgstr "رقم التعريف الضريبي"
 
 #: pos_app/templates/registration.html:1556
 msgid "TIN ni optional kwa demo. Location, jina la biashara na simu ya biashara ni muhimu kwa profile na receipt."
@@ -3784,7 +3782,7 @@ msgstr "بحث by الفاتورة, العميل, أو المبلغ..."
 
 #: pos_app/templates/registration.html:1577
 msgid "Tagline"
-msgstr "الشعار التعريفي"
+msgstr "الشعار النصي"
 
 #: pos_app/templates/receipt.html:766
 msgid "Tagline (optional)"
@@ -3874,7 +3872,7 @@ msgstr "عرض العميل التقرير"
 
 #: pos_app/templates/registration.html:1585
 msgid "Terminal Name"
-msgstr "اسم الجهاز"
+msgstr "اسم نقطة البيع"
 
 #: pos_app/templates/registration.html:1636
 msgid "Terms"
@@ -4102,7 +4100,7 @@ msgstr "الرائج:"
 
 #: pos_app/templates/registration.html:1398
 msgid "Tujulishe wewe ni nani, biashara yako ni ipi, kisha tuitengeneze receipt identity yako."
-msgstr "أخبرنا من أنت وما هو نشاطك التجاري، ثم سنجهز هوية إيصالاتك."
+msgstr "أخبرنا من أنت وما هو نشاطك التجاري لنجهز بيانات إيصالاتك."
 
 #: pos_app/templates/login.html:326
 msgid "Tuma Link ya Reset"
@@ -4323,7 +4321,7 @@ msgstr "أدخل رقم WhatsApp للعميل (مثال 0712345678):"
 
 #: pos_app/templates/registration.html:1724
 msgid "Weka namba ya simu."
-msgstr "أدخل الخاص بك الهاتف الرقم."
+msgstr "أدخل رقم هاتفك."
 
 #: pos_app/templates/registration.html:1735
 msgid "Weka simu ya biashara."
@@ -4331,7 +4329,7 @@ msgstr "أدخل هاتف النشاط التجاري."
 
 #: pos_app/templates/registration.html:1725
 msgid "Weka username ya account."
-msgstr "أدخل اسم مستخدم الحساب."
+msgstr "أدخل اسم المستخدم."
 
 #: pos_app/templates/login.html:241
 msgid "Welcome to Trade"
@@ -5418,3 +5416,146 @@ msgstr "اختر فترة لتحليل المبيعات والمصروفات و�
 #: pos_app/templates/partials/season_greeting.html
 msgid "Merry Christmas and Happy New Year"
 msgstr "عيد ميلاد مجيد وعام جديد سعيد"
+
+
+msgid "Choose business features"
+msgstr "اختر ميزات نشاطك التجاري"
+
+
+msgid "Choose the optional features you need. You can change them later in Settings."
+msgstr "اختر الميزات الاختيارية التي تحتاجها. يمكنك تغييرها لاحقًا من الإعدادات."
+
+
+msgid "Recommended for your business"
+msgstr "موصى به لنشاطك التجاري"
+
+
+msgid "Continue without optional features"
+msgstr "المتابعة دون الميزات الاختيارية"
+
+
+msgid "Save and open TradeCore"
+msgstr "احفظ وافتح TradeCore"
+
+
+msgid "Continue to business features"
+msgstr "انتقل إلى ميزات النشاط التجاري"
+
+
+msgid "Choose which features your business uses."
+msgstr "اختر الميزات التي يستخدمها نشاطك التجاري."
+
+msgid "Jina la kwanza"
+msgstr "الاسم الأول"
+
+msgid "Jina la kati"
+msgstr "الاسم الأوسط"
+
+msgid "Jina la mwisho"
+msgstr "اسم العائلة"
+
+msgid "Product variants"
+msgstr "تنويعات المنتجات"
+
+msgid "Track colour, size and material for each SKU."
+msgstr "تتبع اللون والحجم والمادة لكل صنف."
+
+msgid "Unit conversion"
+msgstr "تحويل الوحدات"
+
+msgid "Sell cartons, packs and pieces from the same stock."
+msgstr "بع الكراتين والعبوات والقطع من المخزون نفسه."
+
+msgid "Batch and expiry"
+msgstr "الدفعات وتواريخ الصلاحية"
+
+msgid "Track lots and expiry dates."
+msgstr "تتبع الدفعات وتواريخ انتهاء الصلاحية."
+
+msgid "Serial and IMEI"
+msgstr "الرقم التسلسلي وIMEI"
+
+msgid "Track each device and its sales history."
+msgstr "تتبع كل جهاز وسجل مبيعاته."
+
+msgid "Warranty"
+msgstr "الضمان"
+
+msgid "Record warranty periods for sold devices."
+msgstr "سجل فترات ضمان الأجهزة المباعة."
+
+msgid "Wholesale pricing"
+msgstr "أسعار الجملة"
+
+msgid "Set prices based on quantity."
+msgstr "حدد الأسعار حسب الكمية."
+
+msgid "Quick keys"
+msgstr "المفاتيح السريعة"
+
+msgid "Select frequently sold products quickly at the till."
+msgstr "اختر المنتجات كثيرة البيع بسرعة."
+
+msgid "Hold and resume"
+msgstr "تعليق البيع واستئنافه"
+
+msgid "Save and resume a sales cart across sessions."
+msgstr "احفظ سلة البيع واستأنفها لاحقًا."
+
+msgid "Blind cash count"
+msgstr "عد النقدية دون إظهار الرصيد"
+
+msgid "Count cash before closing a shift."
+msgstr "عد النقدية قبل إغلاق الوردية."
+
+msgid "Part numbers and shelves"
+msgstr "أرقام القطع والرفوف"
+
+msgid "Search by part number and shelf location."
+msgstr "ابحث برقم القطعة وموقعها على الرف."
+
+msgid "Damage tracking"
+msgstr "تتبع التلف"
+
+msgid "Record damaged goods and the reason."
+msgstr "سجل البضائع التالفة والسبب."
+
+msgid "Next step"
+msgstr "الخطوة التالية"
+
+msgid "Your account information and password are protected."
+msgstr "معلومات حسابك وكلمة مرورك محمية."
+
+msgid "TIN is optional. You can add it later."
+msgstr "رقم التعريف الضريبي اختياري ويمكنك إضافته لاحقًا."
+
+msgid "You can add your logo and receipt details later."
+msgstr "يمكنك إضافة شعارك وتفاصيل الإيصال لاحقًا."
+
+msgid "Business Features"
+msgstr "ميزات النشاط التجاري"
+
+
+msgid "Username"
+msgstr "اسم المستخدم"
+
+msgid "Chagua mkoa"
+msgstr "اختر المنطقة"
+
+msgid "Chagua wilaya"
+msgstr "اختر المقاطعة"
+
+msgid "Chagua kata"
+msgstr "اختر الناحية"
+
+msgid "Chagua mtaa au kijiji"
+msgstr "اختر الشارع أو القرية"
+
+msgid "Andika mtaa au kijiji ikiwa hakipo kwenye orodha"
+msgstr "اكتب الشارع أو القرية إن لم يظهرا في القائمة"
+
+msgid "Building, plot or landmark (optional)"
+msgstr "المبنى أو قطعة الأرض أو معلم قريب (اختياري)"
+
+msgid "Paint Shop"
+msgstr "متجر الدهانات"

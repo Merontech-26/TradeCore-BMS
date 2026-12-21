@@ -22,6 +22,8 @@ class TrialAndSubscriptionMiddleware:
             reverse("register"),
             reverse("password_reset"),
             self._billing_url(),
+            reverse("business_features_onboarding"),
+            "/i18n/",
         )
 
         path = request.path
@@ -29,6 +31,11 @@ class TrialAndSubscriptionMiddleware:
             path == url or path.startswith(url)
             for url in allowed_urls
         )
+
+        if request.user.is_authenticated and not request.user.is_superuser and not is_allowed_path:
+            from .models import Duka
+            if Duka.objects.filter(mwenye_duka_id=request.user.pk, feature_setup_pending=True).exists():
+                return redirect("business_features_onboarding")
 
         request.tradecore_read_only = False
 

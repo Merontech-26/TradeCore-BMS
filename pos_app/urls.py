@@ -14,6 +14,7 @@ urlpatterns = [
     path("stoo/product/<int:product_id>/tracking/", retail_views.tracking_register, name="retail_tracking"),
     path("api/product-options/<int:product_id>/", retail_views.product_options, name="product_options"),
     path("api/address-options/", retail_views.address_options, name="address_options"),
+    path("setup/business-features/", retail_views.business_features_onboarding, name="business_features_onboarding"),
     path("settings/business-features/", retail_views.business_features_view, name="business_features"),
     path("api/held-carts/", retail_views.held_carts_api, name="held_carts_api"),
     path("api/held-carts/<int:cart_id>/", retail_views.held_carts_api, name="held_cart_detail"),

@@ -113,7 +113,7 @@ from .inventory_services import (
 from .demo_services import cleanup_expired_demo_sessions, create_guided_demo
 from .tanzania_locations import TANZANIA_LOCATIONS
 from .retail_views import parse_address, address_text
-from .retail_features import FEATURES, SUGGESTED, enabled
+from .retail_features import enabled
 from .retail_catalog import sale_units, sale_quantity
 
 from .tenant import reset_current_duka, set_current_duka_id
@@ -290,6 +290,8 @@ def get_client_ip(request):
 
 
 def redirect_by_role(user):
+    if not user.is_superuser and Duka.objects.filter(mwenye_duka_id=user.pk, feature_setup_pending=True).exists():
+        return redirect("business_features_onboarding")
     if user.is_superuser:
         return redirect("dashboard")
 
@@ -9858,7 +9860,7 @@ def register_view(request):
         # Preserve only non-secret form values after a validation error.
         # Passwords and uploaded files must be entered/selected again.
         value_names = (
-            "full_name", "phone", "email", "username", "business_name",
+            "full_name", "first_name", "middle_name", "last_name", "phone", "email", "username", "business_name",
             "business_type", "location", "business_address", "address_region", "address_district", "address_ward", "address_street", "business_phone",
             "business_email", "tin", "tagline", "terminal_name",
             "receipt_footer", "currency",
@@ -9870,9 +9872,6 @@ def register_view(request):
         values["agree"] = request.method == "POST" and request.POST.get("agree") == "on"
         return {
             "business_type_choices": [(k, v) for k, v in BUSINESS_TYPE_CHOICES if k not in {"PHARMACY", "RESTAURANT"}],
-            "retail_features": FEATURES,
-            "feature_suggestions": SUGGESTED,
-            "selected_features": [k for k in FEATURES if request.POST.get("feature_" + k) == "on"] if request.method == "POST" else [],
             "registration_values": values,
             "registration_step": step,
             "registration_submitted": request.method == "POST",
@@ -9893,7 +9892,10 @@ def register_view(request):
     # ---------------------------------------------------------
     # ACCOUNT
     # ---------------------------------------------------------
-    full_name = (request.POST.get("full_name") or "").strip()
+    first_name = (request.POST.get("first_name") or "").strip()
+    middle_name = (request.POST.get("middle_name") or "").strip()
+    last_name = (request.POST.get("last_name") or "").strip()
+    full_name = " ".join(part for part in (first_name, middle_name, last_name) if part) or (request.POST.get("full_name") or "").strip()
     phone = (request.POST.get("phone") or "").strip()
     email = (request.POST.get("email") or "").strip().lower()
     username = (request.POST.get("username") or "").strip().lower()
@@ -9944,7 +9946,9 @@ def register_view(request):
         errors.append(message)
         registration_step = min(registration_step, step)
 
-    if not full_name:
+    if not full_name or ((first_name or middle_name or last_name) and not (first_name and last_name)):
+        add_registration_error(_("Jaza jina lako kamili."), 1)
+    if any(len(part) > 70 for part in (first_name, middle_name, last_name)):
         add_registration_error(_("Jaza jina lako kamili."), 1)
 
     # Personal phone is collected by the current UI. The current Profile
@@ -9954,9 +9958,7 @@ def register_view(request):
     if not phone or len(phone_digits) < 7:
         add_registration_error(_("Weka namba sahihi ya simu."), 1)
 
-    if not email:
-        add_registration_error(_("Email ni lazima kwa login ya account."), 1)
-    elif not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+    if email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         add_registration_error(_("Weka email sahihi."), 1)
 
     if not username:
@@ -10018,7 +10020,7 @@ def register_view(request):
             registration_context(1),
         )
 
-    if User.objects.filter(email__iexact=email).exists():
+    if email and User.objects.filter(email__iexact=email).exists():
         messages.error(request, _("Email hiyo tayari imesajiliwa. Tumia email nyingine au ingia kwenye account iliyopo."))
         return render(
             request,
@@ -10044,9 +10046,13 @@ def register_view(request):
 
             # Full name is account/profile identity. Avatar/header can keep
             # using user.username without exposing the full legal name.
-            name_parts = full_name.split()
-            user.first_name = name_parts[0] if name_parts else ""
-            user.last_name = " ".join(name_parts[1:]) if len(name_parts) > 1 else ""
+            if first_name and last_name:
+                user.first_name = " ".join(part for part in (first_name, middle_name) if part)
+                user.last_name = last_name
+            else:
+                name_parts = full_name.split()
+                user.first_name = name_parts[0][:150] if name_parts else ""
+                user.last_name = " ".join(name_parts[1:])[:150] if len(name_parts) > 1 else ""
             user.save(update_fields=["first_name", "last_name", "email"])
 
             # The post_save signal normally creates Profile. Get-or-create
@@ -10084,7 +10090,8 @@ def register_view(request):
                 jina_la_duka=business_name,
                 anwani_au_mahali=store_address,
                 business_location=structured_address,
-                business_features={k: True for k in FEATURES if request.POST.get("feature_" + k) == "on"},
+                business_features={},
+                feature_setup_pending=True,
                 simu=business_phone,
                 tin=tin or None,
                 email=business_email or None,
@@ -10119,7 +10126,7 @@ def register_view(request):
 
         LoginHistory.objects.create(
             user=user,
-            username_attempt=email,
+            username_attempt=email or username,
             ip_address=get_client_ip(request),
             user_agent=(request.META.get("HTTP_USER_AGENT") or "")[:255],
             status="SUCCESS",

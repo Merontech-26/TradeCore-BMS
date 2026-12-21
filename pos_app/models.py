@@ -813,6 +813,7 @@ class Duka(models.Model):
     # Structured address supplements the existing receipt address.
     business_location = models.JSONField(default=dict, blank=True)
     business_features = models.JSONField(default=dict, blank=True)
+    feature_setup_pending = models.BooleanField(default=False)
 
     # Additive inventory switch: legacy aggregate stock remains supported.
     inventory_location_mode = models.BooleanField(

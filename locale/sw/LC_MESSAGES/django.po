@@ -12719,25 +12719,25 @@ msgid "Unit conversion"
 msgstr "Ubadilishaji wa vipimo"
 
 msgid "Sell cartons, packs and pieces from the same stock."
-msgstr "Uza katoni, pakiti na vipande kutoka stoo moja."
+msgstr "Uza katoni, pakiti na vipande kutoka kwenye stoo ileile."
 
 msgid "Batch and expiry"
-msgstr "Batch na muda wa matumizi"
+msgstr "Makundi na muda wa kuisha"
 
 msgid "Track lots and expiry dates."
-msgstr "Fuatilia batch na tarehe za mwisho wa matumizi."
+msgstr "Fuatilia makundi na tarehe za mwisho wa matumizi."
 
 msgid "Serial and IMEI"
-msgstr "Serial na IMEI"
+msgstr "Namba za mfululizo na IMEI"
 
 msgid "Track each device and its sales history."
-msgstr "Tambua kila kifaa na historia yake ya mauzo."
+msgstr "Fuatilia kila kifaa na historia yake ya mauzo."
 
 msgid "Warranty"
-msgstr "Udhamini"
+msgstr "Dhamana"
 
 msgid "Record warranty periods for sold devices."
-msgstr "Rekodi muda wa dhamana kwa vifaa vilivyouzwa."
+msgstr "Hifadhi muda wa dhamana ya vifaa vilivyouzwa."
 
 msgid "Wholesale pricing"
 msgstr "Bei za jumla"
@@ -12749,16 +12749,16 @@ msgid "Quick keys"
 msgstr "Vifungo vya haraka"
 
 msgid "Select frequently sold products quickly at the till."
-msgstr "Chagua bidhaa zinazouzwa mara nyingi kwa haraka."
+msgstr "Chagua haraka bidhaa zinazouzwa mara nyingi."
 
 msgid "Hold and resume"
 msgstr "Hifadhi na endelea na kikapu"
 
 msgid "Save and resume a sales cart across sessions."
-msgstr "Hifadhi kikapu cha mauzo na uendelee baadaye."
+msgstr "Hifadhi kikapu cha mauzo na uendelee nacho baadaye."
 
 msgid "Blind cash count"
-msgstr "Hesabu ya fedha bila kuona salio"
+msgstr "Uhesabuji wa fedha bila kuonyesha salio"
 
 msgid "Count cash before closing a shift."
 msgstr "Hesabu fedha kabla ya kufunga zamu."
@@ -12767,7 +12767,7 @@ msgid "Part numbers and shelves"
 msgstr "Namba za vipuri na rafu"
 
 msgid "Search by part number and shelf location."
-msgstr "Tafuta kwa namba ya kipuri na mahali kilipo."
+msgstr "Tafuta kwa namba ya kipuri na mahali kilipo kwenye rafu."
 
 msgid "Damage tracking"
 msgstr "Ufuatiliaji wa uharibifu"
@@ -13328,3 +13328,52 @@ msgstr "Andika sababu ya marekebisho kabla ya kuendelea."
 #: pos_app/templates/partials/season_greeting.html
 msgid "Merry Christmas and Happy New Year"
 msgstr "Krismasi Njema na Heri ya Mwaka Mpya"
+
+
+msgid "Choose business features"
+msgstr "Chagua vipengele vya biashara"
+
+
+msgid "Choose the optional features you need. You can change them later in Settings."
+msgstr "Chagua vipengele vya hiari unavyohitaji. Unaweza kuvibadili baadaye kwenye Mipangilio."
+
+
+msgid "Recommended for your business"
+msgstr "Inapendekezwa kwa biashara yako"
+
+
+msgid "Continue without optional features"
+msgstr "Endelea bila vipengele vya hiari"
+
+
+msgid "Save and open TradeCore"
+msgstr "Hifadhi na ufungue TradeCore"
+
+
+msgid "Continue to business features"
+msgstr "Endelea kwenye vipengele vya biashara"
+
+
+msgid "Choose which features your business uses."
+msgstr "Chagua vipengele vinavyotumiwa na biashara yako."
+
+msgid "Jina la kwanza"
+msgstr "Jina la kwanza"
+
+msgid "Jina la kati"
+msgstr "Jina la kati"
+
+msgid "Jina la mwisho"
+msgstr "Jina la mwisho"
+
+msgid "Next step"
+msgstr "Hatua inayofuata"
+
+msgid "Your account information and password are protected."
+msgstr "Taarifa za akaunti yako na nenosiri zinalindwa."
+
+msgid "TIN is optional. You can add it later."
+msgstr "Namba ya TIN si lazima. Unaweza kuiweka baadaye."
+
+msgid "You can add your logo and receipt details later."
+msgstr "Unaweza kuongeza nembo na taarifa za risiti baadaye."

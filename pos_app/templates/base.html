@@ -1901,6 +1901,12 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                     <span class="flex items-center justify-between gap-3"><span><span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">{% trans "Biashara" %}</span><span id="tradecoreBusinessProfileName" class="mt-1 block text-sm font-bold text-slate-900">{{ business_duka.jina_la_duka|default:"TradeCore" }}</span><span class="mt-1 block text-[11px] text-slate-500">{% if request.user.profile.ni_admin %}{% trans "Hariri maelezo yote ya biashara na yanayoonekana kwenye mfumo." %}{% else %}{% trans "Wasifu wa biashara." %}{% endif %}</span></span>{% if request.user.profile.ni_admin %}<span class="shrink-0 rounded-xl bg-white px-3 py-2 text-[11px] font-bold text-purple-800 shadow-sm">{% trans "Hariri" %} ›</span>{% endif %}</span>
                 </button>
                 {% endwith %}
+                {% if request.user.is_superuser or request.user.profile.ni_admin %}
+                <a href="{% url 'business_features' %}" class="flex items-center justify-between gap-3 rounded-2xl border border-purple-200 bg-purple-50 p-4 text-left text-purple-950 hover:bg-purple-100">
+                    <span><strong class="block text-sm">{% trans "Business Features" %}</strong><span class="mt-1 block text-xs">{% trans "Choose which features your business uses." %}</span></span>
+                    <span aria-hidden="true">›</span>
+                </a>
+                {% endif %}
                 <div class="flex items-center justify-between gap-4">
                     <div><label for="tradecoreSoundEnabled" class="text-sm font-bold text-slate-800">{% trans "Sauti za mfumo" %}</label><p class="mt-1 text-xs text-slate-500">{% trans "Mlio mfupi kwa vitendo vya mfumo, mauzo na taarifa." %}</p></div>
                     <input type="checkbox" id="tradecoreSoundEnabled" class="h-5 w-5 rounded accent-purple-900">

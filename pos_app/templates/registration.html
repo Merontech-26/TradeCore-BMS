@@ -1319,6 +1319,8 @@
 
 
 <style id="tradecore-register-language-style">
+    .tc-register-topbar-actions .tc-top-link { gap: 6px; }
+    .tc-register-topbar-actions .tc-top-link strong { display: inline-block; }
     #tradecoreRegisterLanguageSwitcher { position: relative; z-index: 1000; flex: 0 0 auto; font-family: inherit; }
     .tc-register-language-shell { position: relative; }
     .tc-register-language-button {
@@ -1363,6 +1365,123 @@
         .tc-register-language-button, .tc-register-language-menu { transition: none !important; }
     }
 </style>
+<style id="registration-focused-layout">
+    .tc-page-shell .tc-layout {
+        display: grid !important;
+        grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr) !important;
+        gap: clamp(18px, 2.5vw, 32px) !important;
+        width: min(1320px, 100%) !important;
+    }
+    .tc-page-shell .tc-hero {
+        min-width: 0; min-height: 0 !important;
+        padding: clamp(24px, 3vw, 42px) !important;
+        display: flex !important; flex-direction: column;
+        justify-content: space-between;
+    }
+    .tc-page-shell .tc-ad-stage { height: clamp(230px, 25vw, 360px); }
+    .tc-page-shell .tc-name-grid {
+        grid-column: 1 / -1; display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+    }
+    .tc-page-shell .tc-password-stack {
+        grid-column: 1 / -1; display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
+    }
+    @media (max-width: 900px) {
+        .tc-page-shell .tc-layout { grid-template-columns: minmax(0, 1fr) !important; }
+        .tc-page-shell .tc-form-card { grid-row: 1; }
+    }
+    @media (max-width: 600px) {
+        .tc-page-shell .tc-name-grid,
+        .tc-page-shell .tc-password-stack { grid-template-columns: minmax(0, 1fr); }
+    }
+    .tc-page-shell .tc-progress { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+    .tc-page-shell .tc-form-card {
+        display: block !important; min-height: 0 !important;
+        padding: clamp(20px, 4vw, 36px) !important;
+        border-radius: 24px !important; overflow: visible !important;
+    }
+    @media (min-width: 901px) {
+        .tc-page-shell .tc-form-card { display: flex !important; flex-direction: column !important; }
+        .tc-page-shell #tradecoreRegisterForm { flex: 1 1 auto !important; }
+        .tc-page-shell .tc-step-panel.active { flex: 1 1 auto !important; justify-content: center !important; }
+        .tc-page-shell .tc-actions { margin-top: auto !important; padding-top: 20px !important; }
+    }
+    .tc-page-shell .tc-form-card::after { display: none !important; }
+    .tc-page-shell #tradecoreRegisterForm { min-height: 0 !important; padding-bottom: 0 !important; }
+    .tc-page-shell .tc-step-panel.active { min-height: 0 !important; padding-top: 14px !important; }
+    .tc-page-shell .tc-form-head { margin-bottom: 26px; text-align: center; }
+    .tc-page-shell .tc-form-head p { margin-inline: auto; color: #81788b; }
+    .tc-page-shell .tc-progress-step.active .tc-progress-dot {
+        animation: registration-current 2.4s ease-in-out infinite;
+    }
+    @keyframes registration-current {
+        0%, 100% { box-shadow: 0 0 0 3px #d4af3733; }
+        50% { box-shadow: 0 0 0 6px #d4af371c; }
+    }
+    .tc-page-shell .tc-next-guide {
+        text-align: center; border: 1px solid #eee8f3;
+        background: #faf8fd; border-radius: 14px; padding: 12px 16px;
+        margin-top: 16px; color: #74697e;
+    }
+    .tc-page-shell .tc-next-guide[hidden] { display: none !important; }
+    .tc-page-shell .tc-next-guide strong { color: #62408c; font-size: 11px; font-weight: 700; }
+    .tc-page-shell .tc-next-guide p { margin: 4px 0 0; font-size: 10px; line-height: 1.5; }
+    @media (prefers-reduced-motion: reduce) {
+        .tc-page-shell .tc-progress-step.active .tc-progress-dot { animation: none; }
+    }
+    .tc-page-shell .tc-form-head::after { left: 50%; transform: translateX(-50%); }
+    .tc-page-shell .tc-progress { margin-bottom: 22px !important; }
+    .tc-page-shell .tc-grid { gap: 16px 14px; }
+    .tc-page-shell .tc-address-grid {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px 14px; align-items: start;
+    }
+    .tc-page-shell .tc-address-grid #addressStatus:empty { display: none; }
+    .tc-page-shell .tc-address-grid .tc-select { min-width: 0; }
+    @media (max-width: 480px) {
+        .tc-page-shell .tc-address-grid { gap: 10px 8px; }
+        .tc-page-shell .tc-address-grid .tc-select { padding-inline: 8px; font-size: 11px; }
+        .tc-page-shell .tc-address-grid .tc-full { grid-column: 1 / -1; }
+    }
+    .tc-page-shell .tc-label { line-height: 1.4; }
+    .tc-page-shell .tc-section-title {
+        color: #674393; letter-spacing: .09em; margin-bottom: 16px;
+    }
+    .tc-page-shell .tc-input, .tc-page-shell .tc-select {
+        height: 48px; border-radius: 13px;
+    }
+    .tc-page-shell .tc-input,
+    .tc-page-shell .tc-select,
+    .tc-page-shell .tc-textarea {
+        background: #fff;
+        border: 1px solid #e3ddeb;
+        box-shadow: -4px 2px 9px rgba(67, 35, 97, .08),
+                     4px 3px 10px rgba(67, 35, 97, .11),
+                     0 2px 3px rgba(67, 35, 97, .04);
+        transition: border-color .18s ease, box-shadow .18s ease;
+    }
+    .tc-page-shell .tc-input:focus,
+    .tc-page-shell .tc-select:focus,
+    .tc-page-shell .tc-textarea:focus {
+        border-color: #8965bb;
+        box-shadow: -4px 2px 10px rgba(91, 33, 182, .12),
+                     4px 3px 12px rgba(91, 33, 182, .15),
+                     0 0 0 3px rgba(91, 33, 182, .09);
+        outline: none;
+    }
+    .tc-page-shell .tc-select:disabled {
+        background: #faf9fc;
+        box-shadow: 0 2px 5px rgba(67, 35, 97, .05);
+    }
+    .tc-page-shell .tc-progress-dot { width: 34px; height: 34px; }
+    .tc-page-shell .tc-progress::before { top: 16px; }
+    .tc-page-shell .tc-progress-step.active .tc-progress-label,
+    .tc-page-shell .tc-progress-step.done .tc-progress-label { color: #592695; font-weight: 750; }
+    @media (max-width: 520px) {
+        .tc-page-shell .tc-form-card { padding: 16px !important; }
+    }
+</style>
 </head>
 <body>
 <div class="tc-page-shell">
@@ -1381,6 +1500,7 @@
             </span>
         </a>
         <div class="tc-register-topbar-actions" style="display:flex;align-items:center;gap:12px;flex:0 0 auto;">
+            <a href="{% url 'login' %}" class="tc-top-link"><span>{% trans 'Tayari una akaunti?' %}</span><strong>{% trans 'Ingia' %}</strong></a>
             <div id="tradecoreRegisterLanguageSwitcher" class="notranslate" translate="no">
                 {% get_current_language as REGISTER_LANGUAGE_CODE %}
                 {% get_available_languages as REGISTER_LANGUAGES %}
@@ -1406,7 +1526,6 @@
                     </div>
                 </form>
             </div>
-            <a href="{% url 'login' %}" class="tc-top-link">{% trans 'Tayari una akaunti?' %} <strong>{% trans 'Ingia' %}</strong></a>
         </div>
     </div>
 
@@ -1477,7 +1596,7 @@
                     <h2 id="formStepTitle">{% trans 'Create Your TradeCore Account' %}</h2>
                     <p>{% trans 'Tujulishe wewe ni nani, biashara yako ni ipi, kisha tuitengeneze receipt identity yako.' %}</p>
                 </div>
-                <span class="tc-step-badge" id="stepBadge">{% trans 'Step 1 / 3' %}</span>
+                <span class="tc-step-badge" id="stepBadge">{% trans 'Step 1 / 4' %}</span>
             </div>
 
             {% if messages %}
@@ -1502,33 +1621,41 @@
                         <div class="tc-progress-dot">3</div>
                         <div class="tc-progress-label">{% trans 'Workspace' %}</div>
                     </div>
+                    <div class="tc-progress-step" data-step-indicator="4">
+                        <div class="tc-progress-dot">4</div>
+                        <div class="tc-progress-label">{% trans "Business Features" %}</div>
+                    </div>
                 </div>
 
                 <!-- STEP 1 -->
                 <section class="tc-step-panel active" data-step-panel="1">
                     <p class="tc-section-title">{% trans 'Taarifa za account' %}</p>
                     <div class="tc-grid">
-                        <div class="tc-field tc-full">
-                            <label class="tc-label" for="full_name">{% trans 'Jina Kamili' %} <span class="tc-required">*</span></label>
-                            <div class="tc-input-wrap">
-                                <input class="tc-input" id="full_name" name="full_name" type="text" autocomplete="name" placeholder="{% trans 'Mfano: Juma Khamis' %}" value="{{ registration_values.full_name }}" required>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21a8 8 0 0 0-16 0"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        <div class="tc-name-grid">
+                            <div class="tc-field">
+                                <label class="tc-label" for="first_name">{% trans 'Jina la kwanza' %} <span class="tc-required">*</span></label>
+                                <div class="tc-input-wrap">
+                                    <input class="tc-input" id="first_name" name="first_name" type="text" autocomplete="given-name" maxlength="70" value="{{ registration_values.first_name }}" required>
+                                </div>
+                            </div>
+                            <div class="tc-field">
+                                <label class="tc-label" for="middle_name">{% trans 'Jina la kati' %}</label>
+                                <div class="tc-input-wrap">
+                                    <input class="tc-input" id="middle_name" name="middle_name" type="text" autocomplete="additional-name" maxlength="70" value="{{ registration_values.middle_name }}" >
+                                </div>
+                            </div>
+                            <div class="tc-field">
+                                <label class="tc-label" for="last_name">{% trans 'Jina la mwisho' %} <span class="tc-required">*</span></label>
+                                <div class="tc-input-wrap">
+                                    <input class="tc-input" id="last_name" name="last_name" type="text" autocomplete="family-name" maxlength="70" value="{{ registration_values.last_name }}" required>
+                                </div>
                             </div>
                         </div>
-
                         <div class="tc-field">
                             <label class="tc-label" for="phone">{% trans 'Namba ya Simu' %} <span class="tc-required">*</span></label>
                             <div class="tc-input-wrap">
                                 <input class="tc-input" id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="{% trans '07XXXXXXXX' %}" value="{{ registration_values.phone }}" required>
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4h3l1.2 4-2 1.3a14 14 0 0 0 5.5 5.5L16 13l4 1.2v3c0 1-.8 1.8-1.8 1.8C10.4 19 5 13.6 5 5.8 5 4.8 5.8 4 7 4Z"></path></svg>
-                            </div>
-                        </div>
-
-                        <div class="tc-field">
-                            <label class="tc-label" for="email">{% trans "Email" %} <span class="tc-required">*</span></label>
-                            <div class="tc-input-wrap">
-                                <input class="tc-input" id="email" name="email" type="email" autocomplete="email" placeholder="{% trans 'you@example.com' %}" value="{{ registration_values.email }}" required>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16v12H4z"></path><path d="m4 7 8 6 8-6"></path></svg>
                             </div>
                         </div>
 
@@ -1540,6 +1667,7 @@
                             </div>
                         </div>
 
+                        <div class="tc-password-stack">
                         <div class="tc-field">
                             <label class="tc-label" for="password">{% trans 'Nenosiri' %} <span class="tc-required">*</span></label>
                             <div class="tc-input-wrap password">
@@ -1555,15 +1683,15 @@
                                 <svg id="toggleConfirmPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12s3.2-6 9-6 9 6 9 6-3.2 6-9 6-9-6-9-6Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>
                             </div>
                         </div>
+                        </div>
                     </div>
-                    <div class="tc-help">{% trans 'Taarifa hizi zinahusu account yako. Password itahifadhiwa na Django kwa usalama; hatuombi uiweke sehemu nyingine.' %}</div>
                 </section>
 
                 <!-- STEP 2 -->
                 <section class="tc-step-panel" data-step-panel="2">
                     <p class="tc-section-title">{% trans 'Taarifa za biashara' %}</p>
                     <div class="tc-grid">
-                        <div class="tc-field tc-full">
+                        <div class="tc-field">
                             <label class="tc-label" for="business_name">{% trans 'Jina la Duka / Biashara' %} <span class="tc-required">*</span></label>
                             <div class="tc-input-wrap">
                                 <input class="tc-input" id="business_name" name="business_name" type="text" placeholder="{% trans 'Mfano: Meron Electro' %}" value="{{ registration_values.business_name }}" required>
@@ -1584,56 +1712,39 @@
                             </div>
                         </div>
 
-                        <div class="tc-field tc-full" id="businessAddressPicker"
+                        <div class="tc-address-grid tc-full" id="businessAddressPicker"
                              data-url="{% url 'address_options' %}"
                              data-region="{{ registration_values.address_region }}"
                              data-district="{{ registration_values.address_district }}"
                              data-ward="{{ registration_values.address_ward }}"
                              data-street="{{ registration_values.address_street }}">
-                            <label class="tc-label" for="address_region">{% trans "Region" %} *</label>
-                            <select class="tc-select" id="address_region" name="address_region" required><option value="">{% trans "Chagua mkoa" %}</option></select>
-                            <label class="tc-label mt-3" for="address_district">{% trans "District" %} *</label>
-                            <select class="tc-select" id="address_district" name="address_district" required disabled><option value="">{% trans "Chagua wilaya" %}</option></select>
-                            <label class="tc-label mt-3" for="address_ward">{% trans "Ward" %}</label>
-                            <select class="tc-select" id="address_ward" name="address_ward" disabled><option value="">{% trans "Chagua kata" %}</option></select>
-                            <label class="tc-label mt-3" for="street_select">{% trans "Street or village" %}</label>
-                            <select class="tc-select" id="street_select" disabled><option value="">{% trans "Chagua mtaa au kijiji" %}</option></select>
-                            <input class="tc-input mt-2" id="address_street" name="address_street" maxlength="100" placeholder="{% trans 'Andika mtaa au kijiji ikiwa hakipo kwenye orodha' %}" value="{{ registration_values.address_street }}">
+                            <div class="tc-field">
+                                <label class="tc-label" for="address_region">{% trans "Region" %} *</label>
+                                <select class="tc-select" id="address_region" name="address_region" required><option value="">{% trans "Chagua mkoa" %}</option></select>
+                            </div>
+                            <div class="tc-field">
+                                <label class="tc-label" for="address_district">{% trans "District" %} *</label>
+                                <select class="tc-select" id="address_district" name="address_district" required disabled><option value="">{% trans "Chagua wilaya" %}</option></select>
+                            </div>
+                            <div class="tc-field">
+                                <label class="tc-label" for="address_ward">{% trans "Ward" %}</label>
+                                <select class="tc-select" id="address_ward" name="address_ward" disabled><option value="">{% trans "Chagua kata" %}</option></select>
+                            </div>
+                            <div class="tc-field">
+                                <label class="tc-label" for="street_select">{% trans "Street or village" %}</label>
+                                <select class="tc-select" id="street_select" disabled><option value="">{% trans "Chagua mtaa au kijiji" %}</option></select>
+                            </div>
+                            <div class="tc-field tc-full">
+                                <input class="tc-input" id="address_street" name="address_street" maxlength="100" placeholder="{% trans 'Andika mtaa au kijiji ikiwa hakipo kwenye orodha' %}" value="{{ registration_values.address_street }}">
+                            </div>
                             <input type="hidden" id="location" name="location" value="{{ registration_values.location }}">
-                            <p id="addressStatus" class="tc-help" role="status"></p>
+                            <p id="addressStatus" class="tc-help tc-full" role="status"></p>
                         </div>
-                        <div class="tc-field tc-full">
+
+                        <div class="tc-field">
                             <label class="tc-label" for="business_address">{% trans 'Building, plot or landmark (optional)' %}</label>
                             <input class="tc-input" id="business_address" name="business_address" maxlength="70" value="{{ registration_values.business_address }}">
                         </div>
-                        <fieldset class="tc-field tc-full" id="featureChoices">
-                            <legend class="tc-label">{% trans "Optional business features" %}</legend>
-                            <p class="tc-help">{% trans "Chagua vipengele unavyohitaji. Unaweza kuvibadili kwenye Settings." %}</p>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            {% for key, feature in retail_features.items %}
-                            <label class="flex items-start gap-2 rounded-xl border border-purple-100 p-3">
-                                <input type="checkbox" name="feature_{{ key }}" value="on" data-feature="{{ key }}" {% if key in selected_features %}checked{% endif %}>
-                                <span><strong>{% trans feature.0 %}</strong><small class="block">{% trans feature.1 %}</small></span>
-                            </label>
-                            {% endfor %}
-                            </div>
-                        </fieldset>
-                        <div class="tc-field">
-                            <label class="tc-label" for="business_phone">{% trans 'Simu ya Biashara' %} <span class="tc-required">*</span></label>
-                            <div class="tc-input-wrap">
-                                <input class="tc-input" id="business_phone" name="business_phone" type="tel" inputmode="tel" placeholder="{% trans '07XXXXXXXX' %}" value="{{ registration_values.business_phone }}" required>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4h3l1.2 4-2 1.3a14 14 0 0 0 5.5 5.5L16 13l4 1.2v3c0 1-.8 1.8-1.8 1.8C10.4 19 5 13.6 5 5.8 5 4.8 5.8 4 7 4Z"></path></svg>
-                            </div>
-                        </div>
-
-                        <div class="tc-field">
-                            <label class="tc-label" for="business_email">{% trans 'Email ya Biashara' %}</label>
-                            <div class="tc-input-wrap">
-                                <input class="tc-input" id="business_email" name="business_email" type="email" placeholder="{% trans 'info@business.com' %}" value="{{ registration_values.business_email }}">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16v12H4z"></path><path d="m4 7 8 6 8-6"></path></svg>
-                            </div>
-                        </div>
-
                         <div class="tc-field">
                             <label class="tc-label" for="tin">{% trans 'TIN Number' %}</label>
                             <div class="tc-input-wrap">
@@ -1641,8 +1752,15 @@
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="4" width="14" height="16" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>
                             </div>
                         </div>
+                        <div class="tc-field tc-full">
+                            <label class="tc-label" for="business_phone">{% trans 'Simu ya Biashara' %} <span class="tc-required">*</span></label>
+                            <div class="tc-input-wrap">
+                                <input class="tc-input" id="business_phone" name="business_phone" type="tel" inputmode="tel" placeholder="{% trans '07XXXXXXXX' %}" value="{{ registration_values.business_phone }}" required>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4h3l1.2 4-2 1.3a14 14 0 0 0 5.5 5.5L16 13l4 1.2v3c0 1-.8 1.8-1.8 1.8C10.4 19 5 13.6 5 5.8 5 4.8 5.8 4 7 4Z"></path></svg>
+                            </div>
+                        </div>
+
                     </div>
-                    <div class="tc-help">{% trans 'TIN ni optional kwa demo. Location, jina la biashara na simu ya biashara ni muhimu kwa profile na receipt.' %}</div>
                 </section>
 
                 <!-- STEP 3 -->
@@ -1703,10 +1821,6 @@
                         </div>
                     </div>
 
-                    <div class="tc-mini-note" style="margin-top: 12px;">
-                        <strong>{% trans 'Demo note:' %}</strong> {% trans 'TIN, logo, tagline na email ya biashara ni optional. Unaweza kuendelea bila hayo na kuyakamilisha baada ya kuingia.' %}
-                    </div>
-
                     <div class="tc-review" style="margin-top: 14px;">
                         <div class="tc-review-top">
                             <div><h3 id="reviewBusinessName">{% trans 'Jina la biashara' %}</h3><p id="reviewLocation">{% trans 'Location ya biashara' %}</p></div>
@@ -1726,59 +1840,37 @@
                     </label>
                 </section>
 
+                <div class="tc-next-guide" data-guide-step="1">
+                    <strong>{% trans "Next step" %} · {% trans "Business" %}</strong>
+                    <p>{% trans "Your account information and password are protected." %}</p>
+                </div>
+                <div class="tc-next-guide" data-guide-step="2" hidden>
+                    <strong>{% trans "Next step" %} · {% trans "Workspace" %}</strong>
+                    <p>{% trans "TIN is optional. You can add it later." %}</p>
+                </div>
+                <div class="tc-next-guide" data-guide-step="3" hidden>
+                    <strong>{% trans "Next step" %} · {% trans "Business Features" %}</strong>
+                    <p>{% trans "You can add your logo and receipt details later." %}</p>
+                </div>
+
                 <div id="validationMessage" class="tc-error" role="alert" aria-live="polite"></div>
 
                 <div class="tc-actions">
                     <button type="button" class="tc-btn secondary" id="backBtn" style="display:none;">{% trans '← Rudi' %}</button>
                     <div class="tc-action-group">
                         <button type="button" class="tc-btn primary" id="nextBtn">{% trans 'Endelea →' %}</button>
-                        <button type="submit" class="tc-btn gold" id="submitBtn" style="display:none;">{% trans 'Tengeneza Duka ✓' %}</button>
+                        <button type="submit" class="tc-btn gold" id="submitBtn" style="display:none;">{% trans 'Continue to business features' %}</button>
                     </div>
                 </div>
 
             </form>
-
-            <div class="tc-feature-box" id="tcBottomAd" aria-label="{% trans 'TradeCore feature advertisements' %}">
-                <div class="tc-feature-box-slides">
-                    <div class="tc-feature-box-slide active" data-bottom-slide="0">
-                        <img src="{% if LANGUAGE_CODE == 'en' %}{% static 'registration_tradecore_bg.png' %}{% else %}{% static 'login_bg_1.jpg' %}{% endif %}" alt="{% trans 'TradeCore POS and business management' %}">
-                        <div class="tc-feature-box-copy">
-                            <span class="tc-feature-box-kicker">TRADECORE</span>
-                            <strong>{% trans 'Simamia biashara yako kwa urahisi.' %}</strong>
-                            <span>{% trans 'Mauzo, stoo, wateja na ripoti kwenye mfumo mmoja.' %}</span>
-                        </div>
-                    </div>
-                    <div class="tc-feature-box-slide" data-bottom-slide="1">
-                        <img src="{% if LANGUAGE_CODE == 'en' %}{% static 'registration_tradecore_bg.png' %}{% else %}{% static 'login_bg_2.jpg' %}{% endif %}" alt="{% trans 'TradeCore inventory and sales management' %}">
-                        <div class="tc-feature-box-copy">
-                            <span class="tc-feature-box-kicker">{% trans 'BUSINESS CONTROL' %}</span>
-                            <strong>{% trans 'Jua kinachoendelea kwenye biashara.' %}</strong>
-                            <span>{% trans 'Angalia mauzo, faida na activity bila kupoteza muda.' %}</span>
-                        </div>
-                    </div>
-                    <div class="tc-feature-box-slide" data-bottom-slide="2">
-                        <img src="{% if LANGUAGE_CODE == 'en' %}{% static 'registration_tradecore_bg.png' %}{% else %}{% static 'login_bg_3.jpg' %}{% endif %}" alt="{% trans 'TradeCore dashboard and reporting' %}">
-                        <div class="tc-feature-box-copy">
-                            <span class="tc-feature-box-kicker">{% trans 'ONE BUSINESS' %}</span>
-                            <strong>{% trans 'Data yako. Biashara yako.' %}</strong>
-                            <span>{% trans 'Account yako inabaki na mazingira yake ya biashara.' %}</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="tc-feature-box-controls" aria-label="{% trans 'Advertisement slides' %}">
-                    <button type="button" class="tc-feature-box-dot active" data-bottom-dot="0" aria-label="{% trans 'Tangazo 1' %}"></button>
-                    <button type="button" class="tc-feature-box-dot" data-bottom-dot="1" aria-label="{% trans 'Tangazo 2' %}"></button>
-                    <button type="button" class="tc-feature-box-dot" data-bottom-dot="2" aria-label="{% trans 'Tangazo 3' %}"></button>
-                </div>
-            </div>
-
 
             <div class="tc-footer-note">{% trans 'Powered by' %} <strong>Meron Tech</strong> · TradeCore</div>
         </main>
     </div>
 </div>
 
-{{ feature_suggestions|json_script:"feature-suggestions" }}
+
 <script src="{% static 'tradecore_address_picker.js' %}" defer></script>
 <script>
 (function(){
@@ -1793,9 +1885,9 @@
     let currentStep = 1;
 
     const stepTitles = {
-        1: "{% trans 'Create Your TradeCore Account' %}",
-        2: "{% trans 'Set Up Your Business' %}",
-        3: "{% trans "Let's Set Up Your TradeCore Workspace" %}"
+        1: "{% trans 'Create Your TradeCore Account' as reg_text_1 %}{{ reg_text_1|escapejs }}",
+        2: "{% trans 'Set Up Your Business' as reg_text_2 %}{{ reg_text_2|escapejs }}",
+        3: "{% trans "Let's Set Up Your TradeCore Workspace" as reg_text_3 %}{{ reg_text_3|escapejs }}"
     };
 
     function showMessage(message){
@@ -1811,36 +1903,39 @@
     function validateStep(step){
         showMessage('');
         if(step === 1){
-            if(!requiredValue('full_name')) return showMessage("{% trans 'Jaza jina lako kamili.' %}"), false;
-            if(!requiredValue('phone')) return showMessage("{% trans 'Weka namba ya simu.' %}"), false;
-            if(!requiredValue('username')) return showMessage("{% trans 'Weka username ya account.' %}"), false;
+            if(!requiredValue('first_name') || !requiredValue('last_name')) return showMessage("{% trans 'Jaza jina lako kamili.' as reg_text_4 %}{{ reg_text_4|escapejs }}"), false;
+            if(!requiredValue('phone')) return showMessage("{% trans 'Weka namba ya simu.' as reg_text_5 %}{{ reg_text_5|escapejs }}"), false;
+            if(!requiredValue('username')) return showMessage("{% trans 'Weka username ya account.' as reg_text_6 %}{{ reg_text_6|escapejs }}"), false;
             const pass = document.getElementById('password').value;
             const confirm = document.getElementById('confirm_password').value;
-            if(pass.length < 8) return showMessage("{% trans 'Nenosiri liwe angalau characters 8.' %}"), false;
-            if(pass !== confirm) return showMessage("{% trans 'Nenosiri na confirmation hazilingani.' %}"), false;
+            if(pass.length < 8) return showMessage("{% trans 'Nenosiri liwe angalau characters 8.' as reg_text_7 %}{{ reg_text_7|escapejs }}"), false;
+            if(pass !== confirm) return showMessage("{% trans 'Nenosiri na confirmation hazilingani.' as reg_text_8 %}{{ reg_text_8|escapejs }}"), false;
         }
         if(step === 2){
-            if(!requiredValue('business_name')) return showMessage("{% trans 'Weka jina la biashara.' %}"), false;
-            if(!requiredValue('business_type')) return showMessage("{% trans 'Chagua aina ya biashara.' %}"), false;
-            if(!requiredValue('location')) return showMessage("{% trans 'Weka location / eneo la biashara.' %}"), false;
-            if(!requiredValue('business_phone')) return showMessage("{% trans 'Weka simu ya biashara.' %}"), false;
+            if(!requiredValue('business_name')) return showMessage("{% trans 'Weka jina la biashara.' as reg_text_9 %}{{ reg_text_9|escapejs }}"), false;
+            if(!requiredValue('business_type')) return showMessage("{% trans 'Chagua aina ya biashara.' as reg_text_10 %}{{ reg_text_10|escapejs }}"), false;
+            if(!requiredValue('location')) return showMessage("{% trans 'Weka location / eneo la biashara.' as reg_text_11 %}{{ reg_text_11|escapejs }}"), false;
+            if(!requiredValue('business_phone')) return showMessage("{% trans 'Weka simu ya biashara.' as reg_text_12 %}{{ reg_text_12|escapejs }}"), false;
         }
         if(step === 3){
             const agree = document.getElementById('agree');
-            if(!agree.checked) return showMessage("{% trans 'Kubali masharti ya demo kabla ya kutengeneza account.' %}"), false;
+            if(!agree.checked) return showMessage("{% trans 'Kubali masharti ya demo kabla ya kutengeneza account.' as reg_text_13 %}{{ reg_text_13|escapejs }}"), false;
         }
         return true;
     }
 
     function renderStep(step){
         currentStep = step;
+        document.querySelectorAll('[data-guide-step]').forEach(guide => {
+            guide.hidden = Number(guide.dataset.guideStep) !== step;
+        });
         panels.forEach(panel => panel.classList.toggle('active', Number(panel.dataset.stepPanel) === step));
         indicators.forEach(ind => {
             const n = Number(ind.dataset.stepIndicator);
             ind.classList.toggle('active', n === step);
             ind.classList.toggle('done', n < step);
         });
-        stepBadge.textContent = `{% trans 'Step' %} ${step} / 3`;
+        stepBadge.textContent = `{% trans 'Step' as reg_text_14 %}{{ reg_text_14|escapejs }} ${step} / 4`;
         const formStepTitle = document.getElementById('formStepTitle');
         if (formStepTitle) {
             formStepTitle.textContent = stepTitles[step] || stepTitles[1];
@@ -1870,7 +1965,7 @@
             return;
         }
         submitBtn.disabled = true;
-        submitBtn.textContent = "{% trans 'Inaunda Duka…' %}";
+        submitBtn.textContent = "{% trans 'Inaunda Duka…' as reg_text_15 %}{{ reg_text_15|escapejs }}";
     });
 
     function bindToggle(inputId, iconId){
@@ -1906,41 +2001,30 @@
 
     function prettyType(value){
         const map = {
-            FASHION:"{% trans 'Fashion & Clothing' %}", COMPUTERS:"{% trans 'Computers & Electronics' %}", SUPERMARKET:"{% trans 'Supermarket / Grocery' %}",
-            COSMETICS:"{% trans 'Cosmetics & Beauty' %}", PHARMACY:"{% trans 'Pharmacy / Health Shop' %}", HARDWARE:"{% trans 'Hardware & Building Materials' %}",
-            RESTAURANT:"{% trans 'Restaurant / Food' %}", STATIONERY:"{% trans 'Stationery & Bookshop' %}", PHONES:"{% trans 'Mobile Phones & Accessories' %}",
-            PAINT:"{% trans 'Paint Shop' %}", AUTOPARTS:"{% trans 'Auto Parts' %}", FURNITURE:"{% trans 'Furniture & Home' %}", GENERAL:"{% trans 'General Retail' %}"
+            FASHION:"{% trans 'Fashion & Clothing' as reg_text_16 %}{{ reg_text_16|escapejs }}", COMPUTERS:"{% trans 'Computers & Electronics' as reg_text_17 %}{{ reg_text_17|escapejs }}", SUPERMARKET:"{% trans 'Supermarket / Grocery' as reg_text_18 %}{{ reg_text_18|escapejs }}",
+            COSMETICS:"{% trans 'Cosmetics & Beauty' as reg_text_19 %}{{ reg_text_19|escapejs }}", PHARMACY:"{% trans 'Pharmacy / Health Shop' as reg_text_20 %}{{ reg_text_20|escapejs }}", HARDWARE:"{% trans 'Hardware & Building Materials' as reg_text_21 %}{{ reg_text_21|escapejs }}",
+            RESTAURANT:"{% trans 'Restaurant / Food' as reg_text_22 %}{{ reg_text_22|escapejs }}", STATIONERY:"{% trans 'Stationery & Bookshop' as reg_text_23 %}{{ reg_text_23|escapejs }}", PHONES:"{% trans 'Mobile Phones & Accessories' as reg_text_24 %}{{ reg_text_24|escapejs }}",
+            PAINT:"{% trans 'Paint Shop' as reg_text_25 %}{{ reg_text_25|escapejs }}", AUTOPARTS:"{% trans 'Auto Parts' as reg_text_26 %}{{ reg_text_26|escapejs }}", FURNITURE:"{% trans 'Furniture & Home' as reg_text_27 %}{{ reg_text_27|escapejs }}", GENERAL:"{% trans 'General Retail' as reg_text_28 %}{{ reg_text_28|escapejs }}"
         };
         return map[value] || '—';
     }
 
     function syncReview(){
-        document.getElementById('reviewBusinessName').textContent = requiredValue('business_name') || "{% trans 'Jina la biashara' %}";
-        document.getElementById('reviewLocation').textContent = requiredValue('location') || "{% trans 'Location ya biashara' %}";
-        document.getElementById('reviewOwner').textContent = requiredValue('full_name') || '—';
+        document.getElementById('reviewBusinessName').textContent = requiredValue('business_name') || "{% trans 'Jina la biashara' as reg_text_29 %}{{ reg_text_29|escapejs }}";
+        document.getElementById('reviewLocation').textContent = requiredValue('location') || "{% trans 'Location ya biashara' as reg_text_30 %}{{ reg_text_30|escapejs }}";
+        document.getElementById('reviewOwner').textContent = ['first_name','middle_name','last_name'].map(requiredValue).filter(Boolean).join(' ') || '—';
         document.getElementById('reviewPhone').textContent = requiredValue('business_phone') || '—';
         document.getElementById('reviewType').textContent = prettyType(businessType.value);
-        document.getElementById('reviewTin').textContent = requiredValue('tin') || "{% trans 'Not provided' %}";
+        document.getElementById('reviewTin').textContent = requiredValue('tin') || "{% trans 'Not provided' as reg_text_31 %}{{ reg_text_31|escapejs }}";
         const receiptPhone = requiredValue('business_phone');
-        receiptPhonePreview.querySelector('span').textContent = receiptPhone || "{% trans 'Itatumia simu ya biashara' %}";
+        receiptPhonePreview.querySelector('span').textContent = receiptPhone || "{% trans 'Itatumia simu ya biashara' as reg_text_32 %}{{ reg_text_32|escapejs }}";
         receiptPhonePreview.classList.toggle('filled', !!receiptPhone);
     }
 
-    ['business_name','location','full_name','business_phone','tin'].forEach(id => {
+    ['business_name','location','first_name','middle_name','last_name','business_phone','tin'].forEach(id => {
         const el = document.getElementById(id);
         if(el) el.addEventListener('input', syncReview);
     });
-    const suggestions = JSON.parse(document.getElementById('feature-suggestions').textContent);
-    let touchedFeatures = false;
-    document.querySelectorAll('[data-feature]').forEach(el => el.addEventListener('change', () => { touchedFeatures = true; }));
-    businessType.addEventListener('change', () => {
-        if (!touchedFeatures) document.querySelectorAll('[data-feature]').forEach(el => {
-            el.checked = (suggestions[businessType.value] || []).includes(el.dataset.feature);
-        });
-    });
-    businessType.addEventListener('change', syncReview);
-    syncReview();
-
     // Lightweight registration-page ad carousel. Uses the existing TradeCore
     // marketing creatives already bundled in /static; no external image CDN.
     const adSlides = [...document.querySelectorAll('.tc-ad-slide')];
@@ -1967,33 +2051,10 @@
     }));
     restartAdTimer();
 
-    // Bottom horizontal feature carousel: image + copy change together.
-    const bottomSlides = [...document.querySelectorAll('.tc-feature-box-slide')];
-    const bottomDots = [...document.querySelectorAll('.tc-feature-box-dot')];
-    let bottomIndex = 0;
-    let bottomTimer = null;
 
-    function showBottomAd(index){
-        if(!bottomSlides.length) return;
-        bottomIndex = (index + bottomSlides.length) % bottomSlides.length;
-        bottomSlides.forEach((slide, i) => slide.classList.toggle('active', i === bottomIndex));
-        bottomDots.forEach((dot, i) => dot.classList.toggle('active', i === bottomIndex));
-    }
+    businessType.addEventListener('change', syncReview);
+    syncReview();
 
-    function restartBottomTimer(){
-        if(bottomTimer) clearInterval(bottomTimer);
-        if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        bottomTimer = setInterval(() => showBottomAd(bottomIndex + 1), 5600);
-    }
-
-    // Initialize the first slide immediately so refresh never leaves the carousel blank.
-    showBottomAd(0);
-
-    bottomDots.forEach((dot, i) => dot.addEventListener('click', () => {
-        showBottomAd(i);
-        restartBottomTimer();
-    }));
-    restartBottomTimer();
 })();
 </script>
 

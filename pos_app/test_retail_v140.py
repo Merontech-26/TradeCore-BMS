@@ -106,7 +106,7 @@ class RetailVersionTests(TestCase):
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.save().packs[0]["name"], "Box")
 
-    def test_registration_persists_address_and_selected_features(self):
+    def test_registration_persists_address_and_opens_feature_setup(self):
         self.client.logout()
         response = self.client.post(reverse("register"), {
             "full_name":"Juma Said", "phone":"0712345678", "email":"juma@example.test",
@@ -118,6 +118,13 @@ class RetailVersionTests(TestCase):
         self.assertEqual(response.status_code, 302, response.content[:500])
         shop = Duka.objects.get(jina_la_duka="Juma Stationery")
         self.assertEqual(shop.business_location["district"], "Dodoma City")
+        self.assertTrue(shop.feature_setup_pending)
+        self.assertEqual(shop.business_features, {})
+        self.assertTrue(response.url.startswith(reverse("business_features_onboarding")))
+        response = self.client.post(reverse("business_features_onboarding"), {"packs":"on", "hold":"on"})
+        self.assertEqual(response.status_code, 302)
+        shop.refresh_from_db()
+        self.assertFalse(shop.feature_setup_pending)
         self.assertEqual(shop.business_features, {"packs":True, "hold":True})
 
     def test_search_part_number_and_exact_pack_total(self):

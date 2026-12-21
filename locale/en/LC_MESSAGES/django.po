@@ -8704,7 +8704,7 @@ msgstr "Password"
 
 #: pos_app/templates/registration.html:1541
 msgid "Angalau characters 8"
-msgstr "Angalau characters 8"
+msgstr "At least 8 characters"
 
 #: pos_app/templates/registration.html:1547
 msgid "Rudia Nenosiri"
@@ -8886,11 +8886,7 @@ msgstr "Thank you for shopping with us!"
 
 #: pos_app/templates/registration.html:1670
 msgid "Ujumbe huu utaonekana chini ya receipt. Unaweza kuubadilisha baadaye."
-msgstr ""
-"This message will appear at the bottom of the receipt. You can change it "
-"later.This message will appear at the bottom of the receipt. You can edit it "
-"later.This message will appear at the bottom of the receipt. You can change "
-"it later."
+msgstr "This message will appear at the bottom of the receipt. You can change it later."
 
 #: pos_app/templates/registration.html:1674
 msgid "Currency"
@@ -14307,3 +14303,24 @@ msgstr "Closed at"
 #: pos_app/templates/partials/season_greeting.html
 msgid "Merry Christmas and Happy New Year"
 msgstr "Merry Christmas and Happy New Year"
+
+msgid "Jina la kwanza"
+msgstr "First name"
+
+msgid "Jina la kati"
+msgstr "Middle name"
+
+msgid "Jina la mwisho"
+msgstr "Last name"
+
+msgid "Next step"
+msgstr "Next step"
+
+msgid "Your account information and password are protected."
+msgstr "Your account information and password are protected."
+
+msgid "TIN is optional. You can add it later."
+msgstr "TIN is optional. You can add it later."
+
+msgid "You can add your logo and receipt details later."
+msgstr "You can add your logo and receipt details later."

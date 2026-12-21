@@ -2,8 +2,8 @@
 import json
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.http import JsonResponse
-from django.shortcuts import render
+from django.http import JsonResponse, HttpResponseForbidden
+from django.shortcuts import render, redirect
 from django.views.decorators.http import require_http_methods, require_GET
 from django.utils.translation import gettext as _
 from .business_locations import locations
@@ -47,6 +47,31 @@ def address_text(address, detail=""):
 
 @login_required(login_url="login")
 @require_http_methods(["GET", "POST"])
+def business_features_onboarding(request):
+    """Finish the owner's setup before entering the workspace."""
+    duka = Duka.objects.filter(mwenye_duka_id=request.user.pk).first()
+    if not duka:
+        return HttpResponseForbidden()
+    if not duka.feature_setup_pending:
+        return redirect("dashboard")
+    if request.method == "POST":
+        chosen = {} if "skip" in request.POST else {
+            key: True for key in FEATURES if request.POST.get(key) == "on"
+        }
+        duka.business_features = chosen
+        duka.feature_setup_pending = False
+        duka.save(update_fields=["business_features", "feature_setup_pending"])
+        return redirect("/?welcome=1")
+    return render(request, "business_features_onboarding.html", {
+        "features": FEATURES.items(),
+        "selected": duka.business_features or {},
+        "suggested": SUGGESTED.get(duka.business_type, []),
+        "business": duka,
+    })
+
+
+@login_required(login_url="login")
+@require_http_methods(["GET", "POST"])
 def business_features_view(request):
     from .views import user_can, get_store_profile
     if not user_can(request, "admin"):
@@ -59,9 +84,11 @@ def business_features_view(request):
         duka.save(update_fields=["business_features"])
         return render(request, "retail_features.html", {
             "features": FEATURES.items(), "selected": duka.business_features, "saved": True,
+            "suggested": SUGGESTED.get(duka.business_type, []),
         })
     return render(request, "retail_features.html", {
         "features": FEATURES.items(), "selected": duka.business_features,
+        "suggested": SUGGESTED.get(duka.business_type, []),
     })
 
 
