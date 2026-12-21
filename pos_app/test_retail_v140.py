@@ -94,6 +94,9 @@ class RetailVersionTests(TestCase):
                            ("cash_shift", [])]:
             response = self.client.get(reverse(name, args=args))
             self.assertEqual(response.status_code, 200, name)
+        self.shop.business_type = "FASHION"
+        self.shop.business_features = {}
+        self.shop.save(update_fields=["business_type", "business_features"])
         response = self.client.post(reverse("business_features"), {"hold":"on"})
         self.assertEqual(response.status_code, 200)
         self.shop.refresh_from_db()
@@ -125,7 +128,7 @@ class RetailVersionTests(TestCase):
         self.assertEqual(response.status_code, 302)
         shop.refresh_from_db()
         self.assertFalse(shop.feature_setup_pending)
-        self.assertEqual(shop.business_features, {"packs":True, "hold":True})
+        self.assertEqual(shop.business_features, {"packs":True})
 
     def test_search_part_number_and_exact_pack_total(self):
         ProductProfile.objects.create(product=self.product, part_number="PART-77", shelf="A4",

@@ -4,10 +4,11 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import JsonResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect
+from django.template.loader import render_to_string
 from django.views.decorators.http import require_http_methods, require_GET
 from django.utils.translation import gettext as _
 from .business_locations import locations
-from .retail_features import FEATURES, SUGGESTED
+from .retail_features import FEATURES, SUGGESTED, selected_features
 from .models import HeldCart, Duka
 
 
@@ -55,9 +56,7 @@ def business_features_onboarding(request):
     if not duka.feature_setup_pending:
         return redirect("dashboard")
     if request.method == "POST":
-        chosen = {} if "skip" in request.POST else {
-            key: True for key in FEATURES if request.POST.get(key) == "on"
-        }
+        chosen = {} if "skip" in request.POST else selected_features(request.POST, duka.business_type)
         duka.business_features = chosen
         duka.feature_setup_pending = False
         duka.save(update_fields=["business_features", "feature_setup_pending"])
@@ -74,22 +73,31 @@ def business_features_onboarding(request):
 @require_http_methods(["GET", "POST"])
 def business_features_view(request):
     from .views import user_can, get_store_profile
-    if not user_can(request, "admin"):
+    if not (user_can(request, "admin") or Duka.objects.filter(mwenye_duka=request.user).exists()):
         return JsonResponse({"error": _("Huna ruhusa.")}, status=403)
     duka = get_store_profile(request)
     if not duka:
         return JsonResponse({"error": _("Biashara haijapatikana.")}, status=404)
+    is_modal = request.headers.get("X-Requested-With") == "XMLHttpRequest"
     if request.method == "POST":
-        duka.business_features = {key: True for key in FEATURES if request.POST.get(key) == "on"}
+        # Keep historical settings outside the current selection list intact.
+        allowed = set(SUGGESTED.get(duka.business_type, ()))
+        preserved = {key: value for key, value in (duka.business_features or {}).items()
+                     if key in FEATURES and key not in allowed}
+        duka.business_features = {**preserved, **selected_features(request.POST, duka.business_type)}
         duka.save(update_fields=["business_features"])
-        return render(request, "retail_features.html", {
-            "features": FEATURES.items(), "selected": duka.business_features, "saved": True,
-            "suggested": SUGGESTED.get(duka.business_type, []),
-        })
-    return render(request, "retail_features.html", {
-        "features": FEATURES.items(), "selected": duka.business_features,
+        if is_modal:
+            return JsonResponse({"ok": True, "message": _("Uteuzi umehifadhiwa.")})
+    context = {
+        "features": FEATURES.items(), "selected": duka.business_features or {},
         "suggested": SUGGESTED.get(duka.business_type, []),
-    })
+        "saved": request.method == "POST",
+    }
+    if is_modal:
+        return JsonResponse({"html": render_to_string(
+            "partials/business_feature_choices.html", context, request=request
+        )})
+    return render(request, "retail_features.html", context)
 
 
 @login_required(login_url="login")

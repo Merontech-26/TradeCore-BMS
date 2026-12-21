@@ -1901,11 +1901,11 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                     <span class="flex items-center justify-between gap-3"><span><span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">{% trans "Biashara" %}</span><span id="tradecoreBusinessProfileName" class="mt-1 block text-sm font-bold text-slate-900">{{ business_duka.jina_la_duka|default:"TradeCore" }}</span><span class="mt-1 block text-[11px] text-slate-500">{% if request.user.profile.ni_admin %}{% trans "Hariri maelezo yote ya biashara na yanayoonekana kwenye mfumo." %}{% else %}{% trans "Wasifu wa biashara." %}{% endif %}</span></span>{% if request.user.profile.ni_admin %}<span class="shrink-0 rounded-xl bg-white px-3 py-2 text-[11px] font-bold text-purple-800 shadow-sm">{% trans "Hariri" %} ›</span>{% endif %}</span>
                 </button>
                 {% endwith %}
-                {% if request.user.is_superuser or request.user.profile.ni_admin %}
-                <a href="{% url 'business_features' %}" class="flex items-center justify-between gap-3 rounded-2xl border border-purple-200 bg-purple-50 p-4 text-left text-purple-950 hover:bg-purple-100">
+                {% if request.user.is_superuser or request.user.profile.ni_admin or request.user.duka %}
+                <button type="button" onclick="tradeCoreOpenBusinessFeatures(this)" class="flex w-full items-center justify-between gap-3 rounded-2xl border border-purple-200 bg-purple-50 p-4 text-left text-purple-950 hover:bg-purple-100">
                     <span><strong class="block text-sm">{% trans "Business Features" %}</strong><span class="mt-1 block text-xs">{% trans "Choose which features your business uses." %}</span></span>
                     <span aria-hidden="true">›</span>
-                </a>
+                </button>
                 {% endif %}
                 <div class="flex items-center justify-between gap-4">
                     <div><label for="tradecoreSoundEnabled" class="text-sm font-bold text-slate-800">{% trans "Sauti za mfumo" %}</label><p class="mt-1 text-xs text-slate-500">{% trans "Mlio mfupi kwa vitendo vya mfumo, mauzo na taarifa." %}</p></div>
@@ -1939,6 +1939,37 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
         </section>
     </div>
 
+    {% if request.user.is_superuser or request.user.profile.ni_admin or request.user.duka %}
+    <link rel="stylesheet" href="{% static 'tradecore_feature_setup.css' %}?v=features-modal-1">
+    <dialog id="businessFeaturesDialog" class="tc-features-dialog"
+            aria-labelledby="businessFeaturesTitle"
+            data-url="{% url 'business_features' %}"
+            data-loading="{% trans 'Inapakia...' %}"
+            data-error="{% trans 'Kuna tatizo la mtandao.' %}">
+        <header class="tc-features-dialog-header">
+            <div><h2 id="businessFeaturesTitle">{% trans "Business Features" %}</h2>
+                <p>{% trans "Choose which features your business uses." %}</p></div>
+            <button type="button" class="tc-features-close" aria-label="{% trans 'Funga' %}" onclick="tradeCoreCloseBusinessFeatures()">×</button>
+        </header>
+        <form id="businessFeaturesForm">
+            {% csrf_token %}
+            <div id="businessFeaturesChoices" class="tc-features-dialog-body"></div>
+            <section id="businessFeaturesComplete" class="tc-features-complete" hidden>
+                <span class="tc-features-complete-icon" aria-hidden="true">✓</span>
+                <h3 tabindex="-1">{% trans "Imekamilika" %}</h3>
+                <p id="businessFeaturesCompleteMessage" role="status" aria-live="polite"></p>
+                <button type="button" class="tc-setup-primary" onclick="tradeCoreCloseBusinessFeatures()">{% trans "Done" %}</button>
+            </section>
+            <footer id="businessFeaturesActions" class="tc-features-dialog-footer">
+                <p id="businessFeaturesStatus" role="status" aria-live="polite"></p>
+                <button type="button" class="tc-setup-secondary" onclick="tradeCoreCloseBusinessFeatures()">{% trans 'Funga' %}</button>
+                <button type="submit" id="businessFeaturesSave" class="tc-setup-primary" disabled>{% trans 'Hifadhi' %}</button>
+            </footer>
+        </form>
+    </dialog>
+    <script src="{% static 'tradecore_business_features_dialog.js' %}?v=1" defer></script>
+    {% endif %}
+
     {% with business_duka=request.user.profile.duka|default:request.user.duka %}
     {% if request.user.profile.ni_admin %}
     <div id="businessProfileModal" class="fixed inset-0 z-[270] hidden items-center justify-center bg-slate-950/65 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="businessProfileModalTitle" aria-hidden="true" onclick="if(event.target===this)fungaBusinessProfileModal()">
@@ -1949,7 +1980,6 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
             </header>
             <form id="businessProfileForm" action="{% url 'business_profile_settings_api' %}" method="post" enctype="multipart/form-data" onsubmit="hifadhiBusinessProfile(event)" class="min-h-0 flex-1 overflow-y-auto">
                 {% csrf_token %}
-                <div class="px-5 pt-4"><a href="{% url 'business_features' %}" class="inline-flex rounded-xl bg-purple-100 px-4 py-2 text-sm font-bold text-purple-900">{% trans "Business Features" %}</a></div>
                 <div class="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 sm:p-6">
                     <label class="text-xs font-bold text-slate-700">{% trans "Jina la biashara" %}<input name="jina_la_duka" type="text" maxlength="150" required value="{{ business_duka.jina_la_duka|default:'' }}" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold outline-none focus:border-purple-500"></label>
                     <label class="text-xs font-bold text-slate-700">{% trans "Aina ya biashara" %}<select name="business_type" required class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold outline-none focus:border-purple-500">

@@ -5559,3 +5559,6 @@ msgstr "المبنى أو قطعة الأرض أو معلم قريب (اختيا
 
 msgid "Paint Shop"
 msgstr "متجر الدهانات"
+
+msgid "Not available for this business"
+msgstr "غير متاح لهذا النوع من الأنشطة التجارية"

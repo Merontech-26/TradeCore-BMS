@@ -31,5 +31,7 @@ SUGGESTED = {
 def enabled(duka, key):
     return bool(duka and (duka.business_features or {}).get(key, False))
 
-def selected_features(values):
-    return {key: True for key in FEATURES if key in values}
+def selected_features(values, business_type):
+    """Accept only choices offered for this business type."""
+    allowed = SUGGESTED.get(business_type, ())
+    return {key: True for key in allowed if key in FEATURES and values.get(key) == "on"}

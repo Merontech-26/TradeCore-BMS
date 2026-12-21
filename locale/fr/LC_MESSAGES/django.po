@@ -5551,3 +5551,6 @@ msgstr "Bâtiment, parcelle ou point de repère (facultatif)"
 
 msgid "Paint Shop"
 msgstr "Magasin de peinture"
+
+msgid "Not available for this business"
+msgstr "Non disponible pour ce type d’activité"

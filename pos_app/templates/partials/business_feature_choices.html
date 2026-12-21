@@ -1,12 +1,12 @@
 {% load i18n %}
 <div class="tc-feature-grid">
   {% for key, feature in features %}
-  <label class="tc-feature-choice">
-    <input type="checkbox" name="{{ key }}" {% if key in selected %}checked{% endif %}>
+  <label class="tc-feature-choice{% if key not in suggested %} is-unavailable{% endif %}">
+    <input type="checkbox" name="{{ key }}" {% if key in suggested %}{% if key in selected %}checked{% endif %}{% else %}disabled{% endif %}>
     <span class="tc-feature-copy">
       <strong>{{ feature.0 }}</strong>
       <span>{{ feature.1 }}</span>
-      {% if key in suggested %}<small>{% trans "Recommended for your business" %}</small>{% endif %}
+      {% if key in suggested %}<small>{% trans "Recommended for your business" %}</small>{% else %}<small>{% trans "Not available for this business" %}</small>{% endif %}
     </span>
   </label>
   {% endfor %}

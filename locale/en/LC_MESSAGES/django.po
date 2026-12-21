@@ -14324,3 +14324,7 @@ msgstr "TIN is optional. You can add it later."
 
 msgid "You can add your logo and receipt details later."
 msgstr "You can add your logo and receipt details later."
+
+
+msgid "Not available for this business"
+msgstr "Not available for this business"

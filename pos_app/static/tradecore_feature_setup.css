@@ -120,3 +120,41 @@
 @media (prefers-reduced-motion: reduce) {
   .tc-setup-steps .active b { animation: none; }
 }
+
+.tc-features-dialog {
+  width: min(720px, calc(100% - 24px));
+  max-height: min(90vh, 850px);
+  padding: 0; border: 1px solid #e5dfed; border-top: 3px solid #d4af37;
+  border-radius: 22px; background: white; color: #251a32;
+  box-shadow: 0 20px 65px #24113440;
+}
+.tc-features-dialog::backdrop { background: #1e142b99; backdrop-filter: blur(3px); }
+.tc-features-dialog[open] { display: flex; flex-direction: column; }
+.tc-features-dialog-header, .tc-features-dialog-footer {
+  display: flex; align-items: center; gap: 12px; padding: 16px 20px;
+}
+.tc-features-dialog-header { justify-content: space-between; border-bottom: 1px solid #ece6f2; }
+.tc-features-dialog-header h2 { margin: 0; color: #40206a; font-size: 20px; font-weight: 750; }
+.tc-features-dialog-header p { margin: 4px 0 0; color: #62576e; font-size: 12px; }
+.tc-features-close { width: 36px; height: 36px; border: 0; border-radius: 50%; background: #f1edf6; color: #502482; font-size: 24px; cursor: pointer; }
+.tc-features-dialog form { display: flex; flex-direction: column; min-height: 0; }
+.tc-features-dialog-body { overflow-y: auto; padding: 16px 20px; min-height: 80px; }
+.tc-features-dialog-footer { justify-content: flex-end; border-top: 1px solid #ece6f2; flex-wrap: wrap; }
+.tc-features-dialog-footer [role=status] { margin-right: auto; color: #62576e; font-size: 12px; }
+.tc-features-dialog button:disabled { opacity: .55; cursor: not-allowed; }
+
+.tc-feature-choice.is-unavailable {
+  opacity: .48; background: #f3f1f5; border-color: #e5e1e9;
+  cursor: not-allowed;
+}
+.tc-feature-choice.is-unavailable small { background: #e8e4ec; color: #62576e; }
+.tc-feature-choice.is-unavailable input { cursor: not-allowed; }
+
+.tc-features-dialog [hidden] { display: none !important; }
+.tc-features-complete { padding: 32px 20px; text-align: center; }
+.tc-features-complete-icon {
+  display: grid; place-items: center; width: 54px; height: 54px; margin: 0 auto 12px;
+  border-radius: 50%; background: #e5f5eb; color: #176343; font-size: 28px; font-weight: 700;
+}
+.tc-features-complete h3 { margin: 0; color: #40206a; font-size: 20px; font-weight: 750; }
+.tc-features-complete p { margin: 6px 0 18px; color: #62576e; font-size: 13px; }

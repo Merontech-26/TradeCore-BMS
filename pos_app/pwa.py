@@ -10,7 +10,7 @@ APP_VERSION = "1.3.9"
 # No Django business data is cached here. Sales data lives in the PWA's
 # IndexedDB queue and is posted back to the existing /mauzo/ endpoint.
 SERVICE_WORKER_JS = r'''const APP_VERSION = "1.3.9";
-const CACHE_NAME = "tradecore-static-v1.3.9-build11";
+const CACHE_NAME = "tradecore-static-v1.3.9-build12";
 const CACHE_PREFIX = "tradecore-static-";
 // Required app shell assets. Never cache authenticated HTML or business data.
 const CORE_ASSETS = [
@@ -26,6 +26,8 @@ const CORE_ASSETS = [
 ];
 // Optional enhancements are cached when available, but cannot block an update.
 const OPTIONAL_ASSETS = [
+  "/static/tradecore_feature_setup.css",
+  "/static/tradecore_business_features_dialog.js",
   "/static/tradecore_hardware_settings.js",
   "/static/tradecore_error_feedback.js",
   "/static/tradecore_print_options.js",

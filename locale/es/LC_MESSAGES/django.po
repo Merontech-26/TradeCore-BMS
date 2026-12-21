@@ -5562,3 +5562,6 @@ msgstr "Edificio, parcela o referencia (opcional)"
 
 msgid "Paint Shop"
 msgstr "Tienda de pinturas"
+
+msgid "Not available for this business"
+msgstr "No disponible para este tipo de negocio"

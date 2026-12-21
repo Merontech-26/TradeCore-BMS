@@ -38,12 +38,13 @@ class BusinessFeatureOnboardingTests(TestCase):
 
     def test_settings_can_change_choices_after_setup(self):
         self.client.post(self.setup_url, {"hold": "on"})
-        response = self.client.post(reverse("business_features"), {"packs": "on"})
+        response = self.client.post(reverse("business_features"), {"devices": "on", "packs": "on"})
         self.assertEqual(response.status_code, 200)
         self.shop.refresh_from_db()
-        self.assertEqual(self.shop.business_features, {"packs": True})
+        self.assertEqual(self.shop.business_features, {"devices": True})
         response = self.client.get(reverse("business_features"))
-        self.assertContains(response, 'name="packs" checked')
+        self.assertContains(response, 'name="devices" checked')
+        self.assertContains(response, 'name="packs" disabled')
 
     def test_other_user_cannot_change_owner_setup(self):
         other = User.objects.create_user(username="other", password="test-password")
@@ -51,3 +52,45 @@ class BusinessFeatureOnboardingTests(TestCase):
         self.assertEqual(self.client.post(self.setup_url, {"hold": "on"}).status_code, 403)
         self.shop.refresh_from_db()
         self.assertTrue(self.shop.feature_setup_pending)
+
+    def test_settings_modal_loads_and_saves_for_owner(self):
+        self.shop.feature_setup_pending = False
+        self.shop.save(update_fields=["feature_setup_pending"])
+        headers = {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"}
+        response = self.client.get(reverse("business_features"), **headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('name="hold"', response.json()["html"])
+        response = self.client.post(reverse("business_features"), {"hold": "on"}, **headers)
+        self.assertTrue(response.json()["ok"])
+        self.shop.refresh_from_db()
+        self.assertEqual(self.shop.business_features, {"hold": True})
+
+    def test_legacy_owner_can_manage_features(self):
+        self.shop.feature_setup_pending = False
+        self.shop.save(update_fields=["feature_setup_pending"])
+        profile = self.owner.profile
+        profile.ni_admin = False
+        profile.save()
+        response = self.client.get(reverse("business_features"), HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertEqual(response.status_code, 200)
+
+    def test_staff_cannot_change_features(self):
+        staff = User.objects.create_user(username="staff", password="test-password")
+        staff.profile.duka = self.shop
+        staff.profile.save()
+        self.client.force_login(staff)
+        response = self.client.post(reverse("business_features"), {"hold": "on"}, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertEqual(response.status_code, 403)
+
+    def test_onboarding_blocks_unrecommended_choices(self):
+        self.client.post(self.setup_url, {"devices": "on", "packs": "on"})
+        self.shop.refresh_from_db()
+        self.assertEqual(self.shop.business_features, {"devices": True})
+
+    def test_settings_preserve_legacy_unavailable_choices(self):
+        self.shop.feature_setup_pending = False
+        self.shop.business_features = {"packs": True}
+        self.shop.save()
+        self.client.post(reverse("business_features"), {"devices": "on", "shift": "on"})
+        self.shop.refresh_from_db()
+        self.assertEqual(self.shop.business_features, {"packs": True, "devices": True})
