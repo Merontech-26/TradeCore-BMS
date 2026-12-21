@@ -329,16 +329,16 @@ body > .bg-white.rounded-\[28px\] .bg-white {
 
 <style id="tradecore-login-brand-spacing">
     .tc-login-card { height: auto; min-height: 550px; }
-    body .tc-login-panel { padding-top: calc(2rem + 24px); }
+    body .tc-login-card .tc-login-panel { padding-top: calc(2rem + 24px); }
     .tc-login-panel .tc-season--login { margin-top: .55rem; }
     .tc-login-panel .tc-season--login .tc-season-text { font-size: .875rem; line-height: 1.3; }
     .tc-login-panel .tc-season--login .tc-season-tree { width: 30px; }
     @media (min-width: 1024px) {
-        body .tc-login-panel { padding-top: calc(2.5rem + 24px); }
+        body .tc-login-card .tc-login-panel { padding-top: calc(2.5rem + 24px); }
     }
     @media (max-width: 767px) {
         .tc-login-card { min-height: 0; }
-        body .tc-login-panel { padding-top: calc(2rem + 16px); }
+        body .tc-login-card .tc-login-panel { padding-top: calc(2rem + 16px); }
     }
 </style>
 </head>
@@ -401,7 +401,7 @@ body > .bg-white.rounded-\[28px\] .bg-white {
     })();
     </script>
 
-    <div class="tc-login-card bg-white rounded-[28px] shadow-2xl flex w-full max-w-4xl overflow-hidden relative">
+    <div class="{% if season_greeting_enabled %}tc-login-card{% else %}h-[550px]{% endif %} bg-white rounded-[28px] shadow-2xl flex w-full max-w-4xl overflow-hidden relative">
         
         <div id="dynamic-bg" class="hidden md:flex md:w-1/2 relative bg-cover bg-center transition-all duration-1000" style="background-image: url('{% static 'login_bg_1.jpg' %}');">
 
