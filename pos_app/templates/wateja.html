@@ -1194,6 +1194,7 @@
                 border border-white relative scale-95 opacity-0
                 transition-all duration-300">
 
+        {% include 'partials/season_greeting.html' with season_variant="search" %}
         <div class="flex items-start justify-between gap-4 mb-5">
             <div>
                 <p class="text-[9px] uppercase tracking-[.2em]
@@ -2890,7 +2891,7 @@ const WATEJA_I18N = {
                                     px-3">
                             ${itemRows || `
                                 <div class="py-3 text-[10px] font-semibold text-gray-400">
-                                    Hakuna item details zilizohifadhiwa.
+                                    {% trans "Hakuna maelezo ya bidhaa yaliyohifadhiwa." %}
                                 </div>
                             `}
                         </div>

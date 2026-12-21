@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<section class="mx-auto max-w-2xl space-y-5 p-5">
+  <a href="{% url 'mauzo' %}" class="font-bold text-purple-700">{% trans "Rudi mauzo" %}</a>
+  <h1 class="text-2xl font-black">{% trans "Kufunga zamu" %}</h1>
+  {% if error %}<p role="alert" class="text-red-700">{{ error }}</p>{% endif %}
+  {% if open_shift %}
+  <form method="post" class="space-y-3 rounded-2xl bg-white p-5">{% csrf_token %}
+    <input type="hidden" name="action" value="close">
+    {% if signout %}<input type="hidden" name="signout" value="1">{% endif %}
+    <p>{% trans "Hesabu fedha taslimu zilizopo kabla ya kufunga zamu." %}</p>
+    <label>{% trans "Fedha ulizohesabu" %}<input required name="counted" type="number" min="0" step=".01"></label>
+    <label>{% trans "Marekebisho ya fedha" %}<input name="adjustment" type="number" step=".01" value="0"></label>
+    <p class="text-sm text-slate-600">{% trans "Jumuisha fedha zilizoingizwa au kutolewa, pamoja na marejesho ya fedha taslimu ambayo hayapo kwenye malipo yaliyorekodiwa." %}</p>
+    <label>{% trans "Sababu" %}<input name="note" maxlength="255"></label>
+    <button class="rounded-xl bg-purple-900 px-5 py-3 text-white font-bold">{% if signout %}{% trans "Funga zamu na utoke" %}{% else %}{% trans "Funga zamu" %}{% endif %}</button>
+  </form>
+  {% else %}
+  <form method="post" class="space-y-3 rounded-2xl bg-white p-5">{% csrf_token %}
+    <input type="hidden" name="action" value="open">
+    <label>{% trans "Fedha za kuanzia" %}<input required name="opening" type="number" min="0" step=".01" value="0"></label>
+    <button class="rounded-xl bg-purple-900 px-5 py-3 text-white font-bold">{% trans "Fungua zamu" %}</button>
+  </form>{% endif %}
+  <h2 class="font-bold">{% trans "Zamu zilizofungwa" %}</h2>
+  {% for shift in closed_shifts %}
+  <a href="{% url 'cash_shift_report' shift.pk %}" class="block rounded-xl border bg-white p-4">
+    {{ shift.closed_at }} · {% trans "Zilizohesabiwa" %} {{ shift.counted_cash }} · {% trans "Zilizotarajiwa" %} {{ shift.expected_cash }}
+    <p>{% trans "Tofauti" %} {{ shift.difference }} · {{ shift.adjustment_note }}</p>
+  </a>{% endfor %}
+</section>
+<style>section form input:not([type=hidden]){display:block;border:1px solid #cbd5e1;border-radius:.6rem;padding:.5rem;width:100%}</style>
+{% endblock %}

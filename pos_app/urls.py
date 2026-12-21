@@ -1,9 +1,22 @@
 from django.urls import path, reverse_lazy
+from django.views.decorators.cache import never_cache
+from django.views.i18n import JavaScriptCatalog
 from . import views
+from . import retail_views
 from django.contrib.auth import views as auth_views
 from .pwa import service_worker
 
 urlpatterns = [
+    path("tradecore-jsi18n/", never_cache(JavaScriptCatalog.as_view(domain="django")), name="tradecore_jsi18n"),
+    path("mauzo/cash-shift/", retail_views.cash_shift_view, name="cash_shift"),
+    path("mauzo/cash-shift/<int:shift_id>/report/", retail_views.cash_shift_report, name="cash_shift_report"),
+    path("stoo/product/<int:product_id>/retail/", retail_views.product_profile_view, name="retail_product_profile"),
+    path("stoo/product/<int:product_id>/tracking/", retail_views.tracking_register, name="retail_tracking"),
+    path("api/product-options/<int:product_id>/", retail_views.product_options, name="product_options"),
+    path("api/address-options/", retail_views.address_options, name="address_options"),
+    path("settings/business-features/", retail_views.business_features_view, name="business_features"),
+    path("api/held-carts/", retail_views.held_carts_api, name="held_carts_api"),
+    path("api/held-carts/<int:cart_id>/", retail_views.held_carts_api, name="held_cart_detail"),
     path("service-worker.js", service_worker, name="service_worker"),
     # --- DASHBOARD & AUTHENTICATION ---
     path("demo/start/", views.quick_demo_start, name="quick_demo_start"),

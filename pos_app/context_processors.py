@@ -1,4 +1,7 @@
+from datetime import date
+
 from django.conf import settings
+from django.utils import timezone
 from django.core.exceptions import ObjectDoesNotExist
 
 
@@ -18,7 +21,23 @@ def tradecore_feature_flags(request):
         and (user.is_superuser or getattr(profile, "ni_admin", False))
     )
     role = getattr(profile, "jukumu", None)
+    shift_available = False
+    shift_open = False
+    if user and user.is_authenticated and profile:
+        duka = getattr(user, "duka", None) or getattr(profile, "duka", None)
+        if duka:
+            from .models import CashShift
+            from .retail_features import enabled
+            shift_open = CashShift.objects.filter(duka=duka, cashier=user, closed_at__isnull=True).exists()
+            shift_available = shift_open or (enabled(duka, "shift") and
+                (is_admin or bool(profile.ruhusa_mauzo or profile.ni_cashier)))
     return {
+        "season_greeting_enabled": bool(
+            getattr(settings, "TRADECORE_SEASON_GREETING_ENABLED", False)
+            and date(2026, 12, 1) <= timezone.localdate() <= date(2027, 1, 7)
+        ),
+        "cash_shift_available": shift_available,
+        "cash_shift_open": shift_open,
         "communications_enabled": bool(
             getattr(settings, "TRADECORE_COMMUNICATIONS_ENABLED", False)
         ),

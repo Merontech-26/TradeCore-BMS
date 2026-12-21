@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<section class="mx-auto max-w-4xl p-5 sm:p-8">
+  <a href="{% url 'stoo_bidhaa' %}" class="text-purple-700 font-bold">{% trans "Rudi Stoo" %}</a>
+  <h1 class="mt-4 text-2xl font-black text-purple-950">{{ product.jina_la_bidhaa }}</h1>
+  <p class="text-sm text-slate-500">{% trans "Taarifa za ziada za bidhaa" %} · {{ product.barcode }}</p>
+  <a href="{% url 'retail_tracking' product.pk %}" class="inline-flex rounded-xl bg-purple-100 px-4 py-2 font-bold text-purple-900">{% trans "Sajili batch / serial" %}</a>
+  <form method="post" class="mt-5 space-y-4">{% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    {% for field in form %}
+      <label class="rounded-xl border border-slate-200 bg-white p-3 text-sm font-semibold">
+        {{ field.label }} {{ field }} {{ field.errors }}
+      </label>
+    {% endfor %}
+    </div>
+    <button class="rounded-xl bg-purple-900 px-6 py-3 font-bold text-white">{% trans "Hifadhi" %}</button>
+  </form>
+</section>
+<style>
+section form input:not([type=checkbox]), section form select, section form textarea {display:block;width:100%;margin-top:.4rem;padding:.55rem;border:1px solid #cbd5e1;border-radius:.65rem;background:white}
+section form input[type=checkbox] {margin-left:.5rem}
+</style>
+{% endblock %}

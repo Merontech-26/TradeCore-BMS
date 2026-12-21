@@ -1599,7 +1599,7 @@ const DASHBOARD_T = {
     noSalesHistory: "{% translate 'Hakuna sales history iliyopatikana.' %}",
     noExpenseHistory: "{% translate 'Hakuna historia ya matumizi.' %}",
     noOrderHistory: "{% translate 'Hakuna order history iliyopatikana.' %}",
-    smartReorderFailed: "{% translate 'Smart reorder imeshindikana.' %}",
+    smartReorderFailed: "{% translate 'Imeshindikana kupanga upya bidhaa.' %}",
     smartReorderCreated: "{% translate 'Smart reorder imetengenezwa kutoka low-stock data.' %}",
     smartReorderCreateFailed: "{% translate 'Imeshindikana kutengeneza smart reorder.' %}",
     stockList: "{% translate 'Stock List' %}",
@@ -1968,7 +1968,7 @@ const DASHBOARD_T = {
         if(!body || !summary) return;
         const rows = buildProductProfitRows();
         if(!rows.length){
-            body.innerHTML = '<tr><td colspan="7" class="px-4 py-12 text-center text-gray-400 font-bold">Hakuna mauzo ya bidhaa yaliyopatikana.</td></tr>';
+            body.innerHTML = `<tr><td colspan="7" class="px-4 py-12 text-center text-gray-400 font-bold">${gettext("Hakuna mauzo ya bidhaa yaliyopatikana.")}</td></tr>`;
             summary.innerHTML = '';
             return;
         }
@@ -2238,8 +2238,8 @@ const DASHBOARD_T = {
         const allowed=['sales','expenses','orders']; if(!allowed.includes(type)) type='sales';
         window.__dashboardHistoryType = type;
         document.querySelectorAll('[data-history-tab]').forEach(btn=>btn.classList.toggle('is-active',btn.dataset.historyTab===type));
-        const titles={sales:'Sales History',expenses:'Matumizi History',orders:'Order History'};
-        const subtitles={sales:'Mauzo yaliyorekodiwa kutoka kwenye database, grouped kwa invoice.',expenses:'Historia ya matumizi yaliyosajiliwa kwenye mfumo.',orders:'Historia ya Purchase Requests kutoka Stoo.'};
+        const titles={sales:gettext('Historia ya mauzo'),expenses:gettext('Historia ya matumizi'),orders:gettext('Historia ya maagizo')};
+        const subtitles={sales:gettext('Historia ya mauzo yaliyopangwa kwa ankara.'),expenses:gettext('Historia ya matumizi yaliyorekodiwa.'),orders:gettext('Historia ya maombi ya kuagiza bidhaa kutoka stoo.')};
         const title=document.getElementById('dashboardHistoryCardTitle'); if(title) title.textContent=titles[type];
         const modalTitle=document.getElementById('salesHistoryModalTitle'); if(modalTitle) modalTitle.textContent=titles[type];
         const subtitle=document.getElementById('salesHistoryModalSubtitle'); if(subtitle) subtitle.textContent=subtitles[type];
@@ -2382,7 +2382,7 @@ const DASHBOARD_T = {
             });
 
             if (!response.ok) {
-                throw new Error('Smart reorder imeshindikana.');
+                throw new Error(gettext('Imeshindikana kupanga upya bidhaa.'));
             }
 
             showToast(DASHBOARD_T.smartReorderCreated);
@@ -2496,12 +2496,12 @@ const DASHBOARD_T = {
                 headers:{'X-CSRFToken':getCsrfToken(),'X-Requested-With':'XMLHttpRequest','Accept':'application/json'}
             });
             const data=await response.json();
-            if(!response.ok || !data.ok) throw new Error(data.message || 'Imeshindikana kutekeleza kitendo.');
+            if(!response.ok || !data.ok) throw new Error(data.message || gettext('Imeshindikana kutekeleza kitendo.'));
             window.fungaFloatingAlert();
             if(typeof showToast==='function') showToast(successMessage);
         } catch(error) {
             buttons.forEach(button=>button.disabled=false);
-            if(typeof showToast==='function') showToast(error.message || 'Imeshindikana kutekeleza kitendo.');
+            if(typeof showToast==='function') showToast(error.message || gettext('Imeshindikana kutekeleza kitendo.'));
         }
     }
     window.somaFloatingOrderAlert = function () {

@@ -664,6 +664,10 @@
         <div>
           <div class="item-name">{{ line.bidhaa.jina_la_bidhaa }}</div>
           <div class="item-unit">{{ currency }} {{ line.bei_ya_kuuzia_stoo|default:0|intcomma }} / {% trans "unit" %}</div>
+          {% if line.retail_warranty_months and not row.devices %}<div class="item-unit">{% trans "Dhamana" %}: {{ line.retail_warranty_months }} {% trans "miezi" %}</div>{% endif %}
+          {% for device in row.devices %}
+          <div class="item-unit">{{ device.serial }} {{ device.imei1 }} {{ device.imei2 }}{% if device.warranty_months %} · {% trans "Dhamana" %}: {{ device.warranty_months }} {% trans "miezi" %}{% endif %}</div>
+          {% endfor %}
         </div>
         <div class="item-qty">{{ line.idadi }}</div>
         <div class="item-total">{{ currency }} {{ line_total|default:0|intcomma }}</div>

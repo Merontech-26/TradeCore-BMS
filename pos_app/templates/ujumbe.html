@@ -617,9 +617,9 @@ body:has(#ujumbeRechargeColumn) #ujumbeRechargeCard input::placeholder {
 <!-- PAGE SCROLL LOCK CONTROL -->
 <button id="ujumbePageScrollLock"
         type="button"
-        aria-label="{% trans 'Funga scroll ya ukurasa' %}"
+        aria-label="{% trans 'Funga usogezaji wa ukurasa' %}"
         aria-pressed="true"
-        title="{% trans 'Funga scroll ya ukurasa' %}"
+        title="{% trans 'Funga usogezaji wa ukurasa' %}"
         onclick="toggleUjumbePageScroll()">
     <svg id="ujumbeLockIcon"
          class="w-4.5 h-4.5"
@@ -2945,11 +2945,11 @@ function applyUjumbePageScrollLock(locked) {
         button.setAttribute('aria-pressed', locked ? 'true' : 'false');
         button.setAttribute(
             'aria-label',
-            locked ? 'Fungua scroll ya ukurasa' : 'Funga scroll ya ukurasa'
+            locked ? gettext('Fungua usogezaji wa ukurasa') : gettext('Funga usogezaji wa ukurasa')
         );
         button.setAttribute(
             'title',
-            locked ? 'Fungua scroll ya ukurasa' : 'Funga scroll ya ukurasa'
+            locked ? gettext('Fungua usogezaji wa ukurasa') : gettext('Funga usogezaji wa ukurasa')
         );
     }
 
@@ -3124,7 +3124,7 @@ function tengenezaInvoice() {
     if (!kiasi || kiasi < 1000) {
 
         showToast(
-            "Weka kiasi kisichopungua TZS 1,000."
+            gettext("Weka kiasi kisichopungua TZS 1,000.")
         );
 
         return;
@@ -3349,17 +3349,17 @@ async function tumaUjumbe(channel) {
     const text = message.value.trim();
 
     if (!target) {
-        showToast("Tafadhali chagua mlengwa.", "error", "Chagua mlengwa");
+        showToast(gettext("Tafadhali chagua mlengwa."), "error", gettext("Chagua mlengwa"));
         return;
     }
 
     if (!text) {
-        showToast("Tafadhali andika ujumbe.", "error", "Ujumbe unahitajika");
+        showToast(gettext("Tafadhali andika ujumbe."), "error", gettext("Ujumbe unahitajika"));
         return;
     }
 
     if (target === "all" || target === "leo" || target === "deni") {
-        showToast("Kwa sasa tuma WhatsApp kwa mteja mmoja. Bulk messaging itaunganishwa baadaye bila kubadili composer.");
+        showToast(gettext("Kwa sasa tuma ujumbe wa WhatsApp kwa mteja mmoja."));
         return;
     }
 
@@ -3373,7 +3373,7 @@ async function tumaUjumbe(channel) {
             return;
         }
 
-        showToast("WhatsApp inatumwa...", "info", "Inatumwa");
+        showToast("WhatsApp inatumwa...", "info", gettext("Inatumwa"));
 
         try {
             const body = new URLSearchParams();
@@ -3410,7 +3410,7 @@ async function tumaUjumbe(channel) {
 
         } catch (error) {
             console.error("WhatsApp send failed", error);
-            showToast("Imeshindikana kuwasiliana na WhatsApp provider.", "error", "WhatsApp haijapatikana");
+            showToast(gettext("Imeshindikana kuwasiliana na huduma ya WhatsApp."), "error", gettext("WhatsApp haijapatikana"));
             return;
         }
     }
@@ -3458,7 +3458,7 @@ function funguaEditAutoModal(
     if (!modal || !card || !titleBox || !textarea) return;
 
     titleBox.innerText =
-        "Hariri: " + title;
+        gettext("Hariri") + ': ' + title;
 
     textarea.value =
         currentText || "";
@@ -3562,8 +3562,8 @@ async function tumaTestReport() {
 
     const originalText = button.innerText;
     button.disabled = true;
-    button.innerText = "Inatuma...";
-    showToast("Test report inatumwa kupitia Momo WhatsApp...", "info", "Inatumwa");
+    button.innerText = gettext("Inatuma...");
+    showToast(gettext("Ripoti ya majaribio inatumwa kupitia WhatsApp..."), "info", gettext("Inatumwa"));
 
     try {
         const response = await fetch("{% url 'send_daily_report' %}", {
@@ -3587,7 +3587,7 @@ async function tumaTestReport() {
             showToast(
                 data.message || "Test report haikutumwa.",
                 "error",
-                "Report haijatumwa"
+                gettext("Ripoti haijatumwa")
             );
             return;
         }
@@ -3606,9 +3606,9 @@ async function tumaTestReport() {
     } catch (error) {
         console.error("Daily report test send failed", error);
         showToast(
-            "Imeshindikana kuwasiliana na TradeCore backend.",
+            gettext("Imeshindikana kuwasiliana na TradeCore."),
             "error",
-            "Report haijatumwa"
+            gettext("Ripoti haijatumwa")
         );
     } finally {
         button.disabled = false;

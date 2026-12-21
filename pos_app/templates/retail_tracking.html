@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<section class="mx-auto max-w-3xl space-y-5 p-5">
+  <a href="{% url 'retail_product_profile' product.pk %}" class="font-bold text-purple-700">{% trans "Taarifa za bidhaa" %}</a>
+  <h1 class="text-2xl font-black">{{ product.jina_la_bidhaa }}</h1>
+  <p class="text-sm text-slate-600">{% trans "Sajili batch au serial kwa stock ambayo tayari ipo kwenye eneo husika." %}</p>
+  {% if error %}<p role="alert" class="text-red-700">{{ error }}</p>{% endif %}
+  {% if profile.track_batches %}
+  <form method="post" class="space-y-3 rounded-2xl border bg-white p-5">{% csrf_token %}
+    <h2 class="font-bold">Batch</h2><input type="hidden" name="kind" value="batch">
+    <select name="location" required><option value="">{% trans "Chagua eneo" %}</option>{% for loc in locations %}<option value="{{ loc.pk }}">{{ loc.jina }}</option>{% endfor %}</select>
+    <input name="lot" required maxlength="80" placeholder="Batch / lot">
+    <label>{% trans "Mwisho wa matumizi" %} <input name="expiry" type="date"></label>
+    <input name="quantity" type="number" min="1" required placeholder="{% trans 'Idadi' %}">
+    <button class="rounded-xl bg-purple-900 px-4 py-2 text-white">{% trans "Hifadhi batch" %}</button>
+  </form>{% endif %}
+  {% if profile.track_devices %}
+  <form method="post" class="space-y-3 rounded-2xl border bg-white p-5">{% csrf_token %}
+    <h2 class="font-bold">Serial / IMEI</h2><input type="hidden" name="kind" value="device">
+    <select name="location" required><option value="">{% trans "Chagua eneo" %}</option>{% for loc in locations %}<option value="{{ loc.pk }}">{{ loc.jina }}</option>{% endfor %}</select>
+    <input name="serial" maxlength="100" placeholder="Serial">
+    <input name="imei1" maxlength="15" placeholder="IMEI 1">
+    <input name="imei2" maxlength="15" placeholder="IMEI 2">
+    <button class="rounded-xl bg-purple-900 px-4 py-2 text-white">{% trans "Hifadhi kifaa" %}</button>
+  </form>{% endif %}
+</section>
+<style>section form input:not([type=hidden]),section form select{display:block;border:1px solid #cbd5e1;border-radius:.6rem;padding:.55rem;width:100%}</style>
+{% endblock %}

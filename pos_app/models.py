@@ -15,6 +15,7 @@ BUSINESS_TYPE_CHOICES = (
     ("PHONES", "Mobile Phones & Accessories"),
     ("AUTOPARTS", "Auto Parts"),
     ("FURNITURE", "Furniture & Home"),
+    ("PAINT", "Paint Shop"),
     ("GENERAL", "General Retail"),
 )
 
@@ -809,6 +810,10 @@ class Duka(models.Model):
         default="TZS",
     )
 
+    # Structured address supplements the existing receipt address.
+    business_location = models.JSONField(default=dict, blank=True)
+    business_features = models.JSONField(default=dict, blank=True)
+
     # Additive inventory switch: legacy aggregate stock remains supported.
     inventory_location_mode = models.BooleanField(
         default=True,
@@ -1300,8 +1305,13 @@ class Mauzo(models.Model):
             return subtotal_after_discount * (amount / Decimal("100"))
         return amount
 
+    retail_gross = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    retail_warranty_months = models.PositiveSmallIntegerField(default=0)
+
     @property
     def subtotal(self):
+        if self.retail_gross is not None:
+            return self.retail_gross
         price = self.bei_ya_kuuzia_stoo or Decimal("0.00")
         return price * self.idadi
 
@@ -2333,3 +2343,99 @@ class CommunicationLog(models.Model):
     def __str__(self):
         return f"{self.channel} - {self.recipient} - {self.status}"
     
+
+
+class HeldCart(models.Model):
+    """A saved, uncommitted POS cart. Saving never reserves or moves stock."""
+    duka = models.ForeignKey(Duka, on_delete=models.CASCADE, related_name="held_carts")
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    payload = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["duka", "owner", "-created_at"])]
+
+
+class ProductProfile(models.Model):
+    """Optional retail attributes attached to an existing SKU."""
+    product = models.OneToOneField(Bidhaa, on_delete=models.CASCADE, related_name="retail_profile")
+    variant_group = models.CharField(max_length=120, blank=True)
+    colour = models.CharField(max_length=80, blank=True)
+    size = models.CharField(max_length=80, blank=True)
+    material = models.CharField(max_length=80, blank=True)
+    part_number = models.CharField(max_length=100, blank=True, db_index=True)
+    shelf = models.CharField(max_length=100, blank=True)
+    specifications = models.TextField(blank=True)
+    condition = models.CharField(max_length=20, blank=True, choices=[
+        ("", "—"), ("NEW", "New"), ("USED", "Used"), ("REFURBISHED", "Refurbished"),
+    ])
+    warranty_months = models.PositiveSmallIntegerField(default=0)
+    base_unit = models.CharField(max_length=30, default="piece")
+    packs = models.JSONField(default=list, blank=True)
+    wholesale_tiers = models.JSONField(default=list, blank=True)
+    quick_key = models.BooleanField(default=False)
+    track_batches = models.BooleanField(default=False)
+    track_devices = models.BooleanField(default=False)
+
+
+class ProductBatch(models.Model):
+    """Lot quantities by location for products explicitly enrolled in batch tracking."""
+    product = models.ForeignKey(Bidhaa, on_delete=models.PROTECT, related_name="retail_batches")
+    location = models.ForeignKey(StockLocation, on_delete=models.PROTECT)
+    lot = models.CharField(max_length=80)
+    expiry = models.DateField(null=True, blank=True)
+    quantity = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["product", "location", "lot"], name="unique_retail_batch_location")]
+
+
+class DeviceRecord(models.Model):
+    product = models.ForeignKey(Bidhaa, on_delete=models.PROTECT, related_name="retail_devices")
+    location = models.ForeignKey(StockLocation, on_delete=models.PROTECT)
+    serial = models.CharField(max_length=100, blank=True)
+    imei1 = models.CharField(max_length=20, blank=True)
+    imei2 = models.CharField(max_length=20, blank=True)
+    sale = models.ForeignKey(Mauzo, on_delete=models.SET_NULL, null=True, blank=True)
+    warranty_months = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class DeviceIdentifier(models.Model):
+    """One unique identifier per business, including both IMEIs."""
+    duka = models.ForeignKey(Duka, on_delete=models.CASCADE)
+    device = models.ForeignKey(DeviceRecord, on_delete=models.CASCADE, related_name="identifiers")
+    value = models.CharField(max_length=100)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["duka", "value"], name="unique_retail_device_identifier")]
+
+
+class RetailAudit(models.Model):
+    duka = models.ForeignKey(Duka, on_delete=models.CASCADE)
+    actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
+    product = models.ForeignKey(Bidhaa, on_delete=models.PROTECT, null=True)
+    event = models.CharField(max_length=40)
+    details = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class CashShift(models.Model):
+    duka = models.ForeignKey(Duka, on_delete=models.CASCADE)
+    cashier = models.ForeignKey(User, on_delete=models.PROTECT)
+    opening_cash = models.DecimalField(max_digits=14, decimal_places=2)
+    opened_at = models.DateTimeField(auto_now_add=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    counted_cash = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    expected_cash = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    cash_adjustment = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    adjustment_note = models.CharField(max_length=255, blank=True)
+
+    @property
+    def difference(self):
+        return self.counted_cash - self.expected_cash if self.counted_cash is not None and self.expected_cash is not None else None
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['duka', 'cashier'],
+            condition=Q(closed_at__isnull=True), name='one_open_cash_shift')]

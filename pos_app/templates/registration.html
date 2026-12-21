@@ -1576,39 +1576,48 @@
                             <div class="tc-input-wrap">
                                 <select class="tc-select" id="business_type" name="business_type" required>
                                     <option value="">{% trans 'Chagua aina' %}</option>
-                                    <option value="FASHION" {% if registration_values.business_type == 'FASHION' %}selected{% endif %}>{% trans 'Fashion & Clothing' %}</option>
-                                    <option value="COMPUTERS" {% if registration_values.business_type == 'COMPUTERS' %}selected{% endif %}>{% trans 'Computers & Electronics' %}</option>
-                                    <option value="SUPERMARKET" {% if registration_values.business_type == 'SUPERMARKET' %}selected{% endif %}>{% trans 'Supermarket / Grocery' %}</option>
-                                    <option value="COSMETICS" {% if registration_values.business_type == 'COSMETICS' %}selected{% endif %}>{% trans 'Cosmetics & Beauty' %}</option>
-                                    <option value="PHARMACY" {% if registration_values.business_type == 'PHARMACY' %}selected{% endif %}>{% trans 'Pharmacy / Health Shop' %}</option>
-                                    <option value="HARDWARE" {% if registration_values.business_type == 'HARDWARE' %}selected{% endif %}>{% trans 'Hardware & Building Materials' %}</option>
-                                    <option value="RESTAURANT" {% if registration_values.business_type == 'RESTAURANT' %}selected{% endif %}>{% trans 'Restaurant / Food' %}</option>
-                                    <option value="STATIONERY" {% if registration_values.business_type == 'STATIONERY' %}selected{% endif %}>{% trans 'Stationery & Bookshop' %}</option>
-                                    <option value="PHONES" {% if registration_values.business_type == 'PHONES' %}selected{% endif %}>{% trans 'Mobile Phones & Accessories' %}</option>
-                                    <option value="AUTOPARTS" {% if registration_values.business_type == 'AUTOPARTS' %}selected{% endif %}>{% trans 'Auto Parts' %}</option>
-                                    <option value="FURNITURE" {% if registration_values.business_type == 'FURNITURE' %}selected{% endif %}>{% trans 'Furniture & Home' %}</option>
-                                    <option value="GENERAL" {% if registration_values.business_type == 'GENERAL' %}selected{% endif %}>{% trans 'General Retail' %}</option>
+                                    {% for key, label in business_type_choices %}
+                                    <option value="{{ key }}" {% if registration_values.business_type == key %}selected{% endif %}>{% trans label %}</option>
+                                    {% endfor %}
                                 </select>
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m7 10 5 5 5-5"></path></svg>
                             </div>
                         </div>
 
-                        <div class="tc-field">
-                            <label class="tc-label" for="location">{% trans 'Location / Eneo' %} <span class="tc-required">*</span></label>
-                            <div class="tc-input-wrap">
-                                <input class="tc-input" id="location" name="location" type="text" placeholder="{% trans 'Mfano: Dodoma Mjini' %}" value="{{ registration_values.location }}" required>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11Z"></path><circle cx="12" cy="10" r="2.4"></circle></svg>
-                            </div>
+                        <div class="tc-field tc-full" id="businessAddressPicker"
+                             data-url="{% url 'address_options' %}"
+                             data-region="{{ registration_values.address_region }}"
+                             data-district="{{ registration_values.address_district }}"
+                             data-ward="{{ registration_values.address_ward }}"
+                             data-street="{{ registration_values.address_street }}">
+                            <label class="tc-label" for="address_region">{% trans "Region" %} *</label>
+                            <select class="tc-select" id="address_region" name="address_region" required><option value="">{% trans "Chagua mkoa" %}</option></select>
+                            <label class="tc-label mt-3" for="address_district">{% trans "District" %} *</label>
+                            <select class="tc-select" id="address_district" name="address_district" required disabled><option value="">{% trans "Chagua wilaya" %}</option></select>
+                            <label class="tc-label mt-3" for="address_ward">{% trans "Ward" %}</label>
+                            <select class="tc-select" id="address_ward" name="address_ward" disabled><option value="">{% trans "Chagua kata" %}</option></select>
+                            <label class="tc-label mt-3" for="street_select">{% trans "Street or village" %}</label>
+                            <select class="tc-select" id="street_select" disabled><option value="">{% trans "Chagua mtaa au kijiji" %}</option></select>
+                            <input class="tc-input mt-2" id="address_street" name="address_street" maxlength="100" placeholder="{% trans 'Andika mtaa au kijiji ikiwa hakipo kwenye orodha' %}" value="{{ registration_values.address_street }}">
+                            <input type="hidden" id="location" name="location" value="{{ registration_values.location }}">
+                            <p id="addressStatus" class="tc-help" role="status"></p>
                         </div>
-
                         <div class="tc-field tc-full">
-                            <label class="tc-label" for="business_address">{% trans 'Anwani ya Biashara' %}</label>
-                            <div class="tc-input-wrap">
-                                <input class="tc-input" id="business_address" name="business_address" type="text" placeholder="{% trans 'Mfano: Barabara ya 9, karibu na...' %}" value="{{ registration_values.business_address }}">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h16"></path><path d="M6 20V8l6-4 6 4v12"></path><path d="M9 20v-5h6v5"></path></svg>
-                            </div>
+                            <label class="tc-label" for="business_address">{% trans 'Building, plot or landmark (optional)' %}</label>
+                            <input class="tc-input" id="business_address" name="business_address" maxlength="70" value="{{ registration_values.business_address }}">
                         </div>
-
+                        <fieldset class="tc-field tc-full" id="featureChoices">
+                            <legend class="tc-label">{% trans "Optional business features" %}</legend>
+                            <p class="tc-help">{% trans "Chagua vipengele unavyohitaji. Unaweza kuvibadili kwenye Settings." %}</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {% for key, feature in retail_features.items %}
+                            <label class="flex items-start gap-2 rounded-xl border border-purple-100 p-3">
+                                <input type="checkbox" name="feature_{{ key }}" value="on" data-feature="{{ key }}" {% if key in selected_features %}checked{% endif %}>
+                                <span><strong>{% trans feature.0 %}</strong><small class="block">{% trans feature.1 %}</small></span>
+                            </label>
+                            {% endfor %}
+                            </div>
+                        </fieldset>
                         <div class="tc-field">
                             <label class="tc-label" for="business_phone">{% trans 'Simu ya Biashara' %} <span class="tc-required">*</span></label>
                             <div class="tc-input-wrap">
@@ -1769,6 +1778,8 @@
     </div>
 </div>
 
+{{ feature_suggestions|json_script:"feature-suggestions" }}
+<script src="{% static 'tradecore_address_picker.js' %}" defer></script>
 <script>
 (function(){
     const form = document.getElementById('tradecoreRegisterForm');
@@ -1898,7 +1909,7 @@
             FASHION:"{% trans 'Fashion & Clothing' %}", COMPUTERS:"{% trans 'Computers & Electronics' %}", SUPERMARKET:"{% trans 'Supermarket / Grocery' %}",
             COSMETICS:"{% trans 'Cosmetics & Beauty' %}", PHARMACY:"{% trans 'Pharmacy / Health Shop' %}", HARDWARE:"{% trans 'Hardware & Building Materials' %}",
             RESTAURANT:"{% trans 'Restaurant / Food' %}", STATIONERY:"{% trans 'Stationery & Bookshop' %}", PHONES:"{% trans 'Mobile Phones & Accessories' %}",
-            AUTOPARTS:"{% trans 'Auto Parts' %}", FURNITURE:"{% trans 'Furniture & Home' %}", GENERAL:"{% trans 'General Retail' %}"
+            PAINT:"{% trans 'Paint Shop' %}", AUTOPARTS:"{% trans 'Auto Parts' %}", FURNITURE:"{% trans 'Furniture & Home' %}", GENERAL:"{% trans 'General Retail' %}"
         };
         return map[value] || '—';
     }
@@ -1918,6 +1929,14 @@
     ['business_name','location','full_name','business_phone','tin'].forEach(id => {
         const el = document.getElementById(id);
         if(el) el.addEventListener('input', syncReview);
+    });
+    const suggestions = JSON.parse(document.getElementById('feature-suggestions').textContent);
+    let touchedFeatures = false;
+    document.querySelectorAll('[data-feature]').forEach(el => el.addEventListener('change', () => { touchedFeatures = true; }));
+    businessType.addEventListener('change', () => {
+        if (!touchedFeatures) document.querySelectorAll('[data-feature]').forEach(el => {
+            el.checked = (suggestions[businessType.value] || []).includes(el.dataset.feature);
+        });
     });
     businessType.addEventListener('change', syncReview);
     syncReview();

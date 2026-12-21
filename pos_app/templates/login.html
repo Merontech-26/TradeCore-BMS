@@ -24,6 +24,7 @@
         })();
     </script>
     {% include 'partials/tradecore_auth_launch_head.html' %}
+    <link rel="stylesheet" href="{% static 'tradecore_season.css' %}">
     <title>TradeCore BMS | {% trans 'Secure Login' %}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -422,6 +423,7 @@ body > .bg-white.rounded-\[28px\] .bg-white {
                 <span class="bg-[#FBF6E5] text-[#8C6A12] text-[8px] font-semibold px-2 py-0.5 rounded-full border border-[#E3C966]/60 mb-2 shadow-sm">{% trans 'TradeCore BMS v1.3.9' %}</span>
                 
                 <h1 class="text-2xl font-black text-gray-900 tracking-tight">{% trans 'Welcome to Trade' %}<span class="text-[#501b87]">Core</span></h1>
+                {% include 'partials/season_greeting.html' with season_variant="login" %}
             </div>
 
             <form action="{% url 'login' %}" method="POST" class="space-y-4" id="loginForm" onsubmit="handleLoginSubmit(event)">

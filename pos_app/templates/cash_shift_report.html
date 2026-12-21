@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<section class="mx-auto max-w-2xl space-y-5 p-5">
+  <h1 class="text-2xl font-black">{% trans "Ripoti ya kufunga zamu" %}</h1>
+  <div class="space-y-3 rounded-2xl border bg-white p-5 text-slate-900">
+    <p><strong>{% trans "Mhudumu wa Kaunta" %}</strong> {{ shift.cashier.get_username }}</p>
+    <p><strong>{% trans "Ilifungwa" %}</strong> {{ shift.closed_at }}</p>
+    <p><strong>{% trans "Fedha za kuanzia" %}</strong> TZS {{ shift.opening_cash|floatformat:2 }}</p>
+    <p><strong>{% trans "Zilizotarajiwa" %}</strong> TZS {{ shift.expected_cash|floatformat:2 }}</p>
+    <p><strong>{% trans "Zilizohesabiwa" %}</strong> TZS {{ shift.counted_cash|floatformat:2 }}</p>
+    {% if shift.difference > 0 %}
+      <p class="font-bold text-amber-700">{% trans "Fedha zimezidi" %} · TZS {{ shift.difference|floatformat:2 }}</p>
+    {% elif shift.difference < 0 %}
+      <p class="font-bold text-red-700">{% trans "Fedha zimepungua" %} · TZS {{ difference_absolute|floatformat:2 }}</p>
+    {% else %}
+      <p class="font-bold text-emerald-700">{% trans "Hakuna tofauti ya fedha" %}</p>
+    {% endif %}
+    <p><strong>{% trans "Marekebisho ya fedha" %}</strong> TZS {{ shift.cash_adjustment|floatformat:2 }}</p>
+    {% if shift.adjustment_note %}<p><strong>{% trans "Sababu" %}</strong> {{ shift.adjustment_note }}</p>{% endif %}
+  </div>
+  <button type="button" onclick="window.print()" class="rounded-xl bg-purple-900 px-5 py-3 font-bold text-white">{% trans "Chapisha ripoti" %}</button>
+  <a href="{% url 'dashboard' %}" class="font-bold text-purple-700">{% trans "Rudi mwanzo" %}</a>
+</section>
+{% endblock %}

@@ -112,6 +112,9 @@ from .inventory_services import (
 )
 from .demo_services import cleanup_expired_demo_sessions, create_guided_demo
 from .tanzania_locations import TANZANIA_LOCATIONS
+from .retail_views import parse_address, address_text
+from .retail_features import FEATURES, SUGGESTED, enabled
+from .retail_catalog import sale_units, sale_quantity
 
 from .tenant import reset_current_duka, set_current_duka_id
 from .control_room_security import (
@@ -370,6 +373,7 @@ BUSINESS_CATEGORY_PACKS = {
     "SUPERMARKET": ["Beverages", "Water", "Juices", "Soft Drinks", "Milk & Dairy", "Bread & Bakery", "Biscuits", "Rice", "Sugar", "Flour", "Cooking Oil", "Spices", "Canned Foods", "Snacks", "Personal Care", "Cleaning Products", "Baby Products", "Household", "Stationery", "Toiletries", "Fresh Foods"],
     "COSMETICS": ["Skincare", "Face Care", "Body Care", "Hair Care", "Shampoo", "Conditioner", "Lotions", "Perfumes", "Makeup", "Lip Products", "Foundation", "Powder", "Hair Extensions", "Wigs", "Nail Care", "Beauty Tools", "Men's Grooming", "Baby Care", "Accessories"],
     "PHARMACY": ["Pain Relief", "Cold & Flu", "Digestive Care", "First Aid", "Vitamins", "Personal Care", "Baby Care", "Medical Devices", "Bandages", "Antiseptics", "Oral Care", "Skin Care", "Women's Health", "Men's Health", "Supplements", "Other Health Products"],
+    "PAINT": ["Emulsion Paint", "Gloss Paint", "Primer", "Undercoat", "Exterior Paint", "Wood Varnish", "Waterproofing", "Thinners", "Brushes", "Rollers", "Sandpaper", "Paint Accessories"],
     "HARDWARE": ["Cement", "Sand", "Aggregate", "Steel", "Iron Sheets", "Timber", "Paint", "Plumbing", "Electrical", "Tools", "Nails", "Screws", "Bolts & Nuts", "Locks", "Door Hardware", "Building Chemicals", "Tiles", "Pipes", "Fittings", "Safety Equipment", "Adhesives"],
     "RESTAURANT": ["Breakfast", "Lunch", "Dinner", "Main Dishes", "Snacks", "Fast Food", "Rice Dishes", "Ugali Dishes", "Meat", "Chicken", "Fish", "Vegetarian", "Salads", "Soups", "Desserts", "Juices", "Soft Drinks", "Hot Drinks", "Combos", "Takeaway"],
     "STATIONERY": ["Exercise Books", "Notebooks", "Pens", "Pencils", "Markers", "Erasers", "Rulers", "Files & Folders", "Paper", "Printing Paper", "Envelopes", "Staplers", "Staples", "Calculators", "School Supplies", "Office Supplies", "Art Supplies", "Books", "Textbooks", "Printing Accessories"],
@@ -786,7 +790,7 @@ def inventory_view(request):
 
     if request.method == "POST" and action == "set_business_type":
         value = (request.POST.get("business_type") or "GENERAL").strip().upper()
-        valid = {key for key, _ in BUSINESS_TYPE_CHOICES}
+        valid = {key for key, _unused in BUSINESS_TYPE_CHOICES}
         if value not in valid:
             value = "GENERAL"
         duka = get_store_profile(request, create=True)
@@ -878,35 +882,35 @@ def inventory_view(request):
                 delivery_date = (request.POST.get("delivery_date") or "").strip()[:10]
                 notes = (request.POST.get("notes") or "").strip()[:1200]
                 if not supplier_name:
-                    raise ValueError("Weka jina la supplier.")
+                    raise ValueError(_("Weka jina la supplier."))
                 if len(supplier_name) > 160:
                     raise ValueError("Jina la supplier limezidi herufi 160.")
                 if delivery_date:
                     try:
                         datetime.strptime(delivery_date, "%Y-%m-%d")
                     except ValueError:
-                        raise ValueError("Tarehe ya kuhitaji mzigo si sahihi.")
+                        raise ValueError(_("Tarehe ya kuhitaji mzigo si sahihi."))
                 requested_items = json.loads(request.POST.get("items") or "[]")
             if not isinstance(requested_items, list) or not requested_items:
-                raise ValueError("Chagua angalau bidhaa moja.")
+                raise ValueError(_("Chagua angalau bidhaa moja."))
             if len(requested_items) > 1000:
-                raise ValueError("Orodha imezidi bidhaa 1,000 kwa PDF moja.")
+                raise ValueError(_("Orodha imezidi bidhaa 1,000 kwa PDF moja."))
 
             products_by_id = {p.id: p for p in bidhaa_zote}
             pending_items = []
             seen_ids = set()
             for raw_item in requested_items:
                 if not isinstance(raw_item, dict):
-                    raise ValueError("Muundo wa bidhaa kwenye order si sahihi.")
+                    raise ValueError(_("Muundo wa bidhaa kwenye order si sahihi."))
                 product_id = int(raw_item.get("id") or 0)
                 quantity = int(raw_item.get("quantity") or 0)
                 if product_id <= 0 or product_id in seen_ids:
-                    raise ValueError("Bidhaa haijatambulika au imejirudia.")
+                    raise ValueError(_("Bidhaa haijatambulika au imejirudia."))
                 if quantity <= 0 or quantity > 1000000:
-                    raise ValueError("Weka quantity kati ya 1 na 1,000,000.")
+                    raise ValueError(_("Weka quantity kati ya 1 na 1,000,000."))
                 product = products_by_id.get(product_id)
                 if not product:
-                    raise ValueError("Bidhaa haipo kwenye biashara hii. Refresh Inventory ujaribu tena.")
+                    raise ValueError(_("Bidhaa haipo kwenye biashara hii. Refresh Inventory ujaribu tena."))
                 current_stock = int(
                     getattr(product, "inventory_total_stock", getattr(product, "inventory_store_stock", 0)) or 0
                 )
@@ -918,7 +922,7 @@ def inventory_view(request):
                 seen_ids.add(product_id)
 
             if not pending_items:
-                raise ValueError("Hakuna bidhaa halali zilizochaguliwa.")
+                raise ValueError(_("Hakuna bidhaa halali zilizochaguliwa."))
 
             live_snapshots = _purchase_request_stock_snapshot(duka, [entry["product"] for entry in pending_items]) if not approved_request else {}
             normalized_items = []
@@ -1135,7 +1139,7 @@ def inventory_view(request):
             if value < 0:
                 errors.append("Weka stock sahihi.")
             elif duka and getattr(duka, "inventory_location_mode", False):
-                store_location, _ = ensure_inventory_locations(duka)
+                store_location, _unused = ensure_inventory_locations(duka)
                 current = current_quantity(bidhaa, store_location) if store_location else int(bidhaa.idadi_stoo or 0)
                 if value != current and store_location:
                     direction = "ADD" if value > current else "REMOVE"
@@ -1206,6 +1210,7 @@ def inventory_view(request):
         "current_business_type_label": dict(BUSINESS_TYPE_CHOICES).get(current_business_type, "General Retail"),
         "import_completion_json": json.dumps(import_queue),
         "inventory_location_mode": bool(duka and getattr(duka, "inventory_location_mode", False)),
+        "inventory_damage_enabled": enabled(duka, "damage"),
         "supplier_order_requires_approval": is_storekeeper_for_orders(request.user),
         "store_location_id": store_location.id if store_location else "",
         "shop_location_id": shop_location.id if shop_location else "",
@@ -1397,21 +1402,21 @@ def inventory_stock_in(request):
     if denied: return denied
     if request.method != "POST": return JsonResponse({"ok": False, "message": _("POST only.")}, status=405)
     duka = get_store_profile(request)
-    store, _ = ensure_inventory_locations(duka)
+    store, _unused = ensure_inventory_locations(duka)
     if not duka or not store: return JsonResponse({"ok": False, "message": _("Inventory locations hazijapatikana.")}, status=400)
     try:
         items = json.loads(request.POST.get("items") or "[]")
         supplier = (request.POST.get("supplier") or "").strip()
         notes = (request.POST.get("notes") or "").strip()
         ref = (request.POST.get("reference") or "").strip() or f"GRN-{timezone.now():%Y%m%d%H%M%S}-{uuid.uuid4().hex[:6].upper()}"
-        if not supplier: raise ValueError("Weka supplier.")
-        if not isinstance(items, list) or not items: raise ValueError("Hakuna bidhaa za Stock In.")
+        if not supplier: raise ValueError(_("Weka supplier."))
+        if not isinstance(items, list) or not items: raise ValueError(_("Hakuna bidhaa za Stock In."))
         with transaction.atomic():
             results=[]
             for item in items:
                 bidhaa=get_object_or_404(Bidhaa,pk=int(item.get("id")), duka=duka)
                 qty=int(item.get("qty") or 0)
-                movement, after, _=add_stock(duka=duka,bidhaa=bidhaa,location=store,quantity=qty,actor=request.user,reference=ref,reason="Stock In",notes=notes,movement_type="STOCK_IN",supplier=supplier,source_ref=ref)
+                movement, after, _unused=add_stock(duka=duka,bidhaa=bidhaa,location=store,quantity=qty,actor=request.user,reference=ref,reason="Stock In",notes=notes,movement_type="STOCK_IN",supplier=supplier,source_ref=ref)
                 results.append({"id":bidhaa.id,"name":bidhaa.jina_la_bidhaa,"quantity":after})
         try:
             create_activity(request.user, f"Stock In {ref} — {len(items)} products", "stoo")
@@ -1471,7 +1476,7 @@ def inventory_transfer(request):
                 pk=transfer_id, duka=duka, completed_at__isnull=True
             ).first()
             if not transfer_guard:
-                raise ValueError("Mzigo huu si wa biashara hii au tayari umeshashughulikiwa.")
+                raise ValueError(_("Mzigo huu si wa biashara hii au tayari umeshashughulikiwa."))
             if transfer_guard.destination_location_id == getattr(store, "id", None):
                 store_denied = require_roles(request, "admin", "stoo")
                 if store_denied:
@@ -1519,7 +1524,7 @@ def inventory_transfer(request):
                 pk=transfer_id, duka=duka, completed_at__isnull=True
             ).first()
             if not transfer_guard:
-                raise ValueError("Mzigo huu si wa biashara hii au tayari umeshashughulikiwa.")
+                raise ValueError(_("Mzigo huu si wa biashara hii au tayari umeshashughulikiwa."))
             if transfer_guard.destination_location_id == getattr(store, "id", None):
                 store_denied = require_roles(request, "admin", "stoo")
                 if store_denied:
@@ -1701,14 +1706,17 @@ def product_search_api(request):
     min_price = parse_decimal(min_price_raw, None) if min_price_raw not in (None, "") else None
     max_price = parse_decimal(max_price_raw, None) if max_price_raw not in (None, "") else None
 
-    qs = Bidhaa.objects.select_related("kategoria").all()
+    qs = Bidhaa.objects.select_related("kategoria", "retail_profile").all()
     if q:
         query_filter = Q(jina_la_bidhaa__icontains=q) | Q(barcode__icontains=q) | Q(qr_code__icontains=q)
+        search_duka = get_store_profile(request)
+        if enabled(search_duka, "parts"):
+            query_filter |= Q(retail_profile__part_number__icontains=q) | Q(retail_profile__shelf__icontains=q)
         if q.isdigit():
             query_filter |= Q(id=int(q))
         qs = qs.filter(query_filter)
     if category and category != "ALL":
-        qs = qs.filter(kategoria_id=category)
+        qs = qs.filter(kategoria_id=int(category)) if category.isdigit() else qs.filter(kategoria__jina=category)
     if min_price is not None:
         qs = qs.filter(bei_ya_kuuzia__gte=min_price)
     if max_price is not None:
@@ -1742,7 +1750,7 @@ def product_search_api(request):
 
     values_fields = [
         "id", "jina_la_bidhaa", "barcode", "kategoria__jina",
-        "idadi_stoo", "bei_ya_kununulia", "bei_ya_kuuzia",
+        "idadi_stoo", "bei_ya_kununulia", "bei_ya_kuuzia", "retail_profile__part_number", "retail_profile__shelf",
     ]
     if requested_location:
         values_fields.append("_location_stock")
@@ -1755,6 +1763,8 @@ def product_search_api(request):
             "barcode": item["barcode"] or "",
             "barcode_type": item["barcode"],
             "category": item["kategoria__jina"] if item["kategoria__jina"] else "Kawaida",
+            "part_number": item["retail_profile__part_number"] or "",
+            "shelf": item["retail_profile__shelf"] or "",
             "stock": int(item_stock or 0),
             "buying_price": str(item["bei_ya_kununulia"]),
             "selling_price": str(item["bei_ya_kuuzia"]),
@@ -1801,7 +1811,7 @@ def sajili_bidhaa(request):
         maelekezo_maalum=maelezo or None,
     )
     if duka and getattr(duka, "inventory_location_mode", True):
-        store_location, _ = ensure_inventory_locations(duka)
+        store_location, _unused = ensure_inventory_locations(duka)
         if idadi > 0 and store_location:
             add_stock(duka=duka, bidhaa=bidhaa, location=store_location, quantity=idadi, actor=request.user, reference=f"OPEN-{bidhaa.id}", reason="Opening stock ya bidhaa mpya", movement_type="OPENING")
     create_activity(request.user, f"Bidhaa mpya imesajiliwa: {bidhaa.jina_la_bidhaa} [{bidhaa.barcode}]", "stoo")
@@ -1850,12 +1860,16 @@ def edit_product(request, product_id):
         bidhaa.kategoria = selected_category
     bidhaa.maelekezo_maalum = (request.POST.get("maelekezo_maalum") or "").strip() or None
     if duka and getattr(duka, "inventory_location_mode", True):
-        store_location, _ = ensure_inventory_locations(duka)
+        store_location, _unused = ensure_inventory_locations(duka)
         current = current_quantity(bidhaa, store_location) if store_location else int(bidhaa.idadi_stoo or 0)
         if requested_stock != current and store_location:
             direction = "ADD" if requested_stock > current else "REMOVE"
             qty = abs(requested_stock-current)
-            perform_adjustments(duka=duka, location=store_location, items=[{"id": bidhaa.id, "qty": qty, "direction": direction, "reason": "Edit ya stock"}], actor=request.user, notes="Stock imebadilishwa kupitia Edit Product")
+            try:
+                perform_adjustments(duka=duka, location=store_location, items=[{"id": bidhaa.id, "qty": qty, "direction": direction, "reason": "Edit ya stock"}], actor=request.user, notes="Stock imebadilishwa kupitia Edit Product")
+            except ValueError as exc:
+                messages.error(request, str(exc))
+                return redirect("stoo_bidhaa")
     else:
         bidhaa.idadi_stoo = requested_stock
     bidhaa.save()
@@ -2071,7 +2085,7 @@ def _barcode_export_dimensions(request):
             raise ValueError("Sticker dimensions out of bounds")
         return width, height
     except (TypeError, ValueError, OverflowError):
-        raise ValueError("Vipimo vya sticker si sahihi (10–100 mm).")
+        raise ValueError(_("Vipimo vya sticker si sahihi (10–100 mm)."))
 
 
 def _barcode_label_svg(barcode_svg, product_name, barcode_value, width_mm, height_mm):
@@ -2679,7 +2693,7 @@ def import_products(request):
                         raw_category = str(get("category") or "").strip()
                         cat = None
                         if raw_category:
-                            cat, _ = Kategoria.objects.get_or_create(
+                            cat, _unused = Kategoria.objects.get_or_create(
                                 jina=raw_category,
                                 business_type=business_type,
                                 defaults={"is_custom": True},
@@ -2729,7 +2743,7 @@ def import_products(request):
                             maelekezo_maalum=str(notes_raw or "").strip() or None,
                         )
                         if location_mode and qty_value > 0:
-                            store_location, _ = ensure_inventory_locations(duka)
+                            store_location, _unused = ensure_inventory_locations(duka)
                             add_stock(
                                 duka=duka, bidhaa=bidhaa, location=store_location, quantity=qty_value,
                                 actor=request.user, reference=f"IMPORT-{bidhaa.id}",
@@ -2833,7 +2847,7 @@ def import_stock_to_location(request):
         reference = (request.POST.get("reference") or "").strip() or f"GRN-{timezone.now():%Y%m%d%H%M%S}-{uuid.uuid4().hex[:6].upper()}"
         notes = (request.POST.get("notes") or "").strip()
         if not supplier:
-            raise ValueError("Weka jina la supplier.")
+            raise ValueError(_("Weka jina la supplier."))
 
         wb = load_workbook(upload, read_only=True, data_only=True)
         ws = wb.active
@@ -2893,7 +2907,7 @@ def import_stock_to_location(request):
                     selling = parse_decimal(raw_selling, Decimal("0.00")) if raw_selling not in (None, "") else Decimal("0.00")
                     category = None
                     if raw_category:
-                        category, _ = Kategoria.objects.get_or_create(
+                        category, _unused = Kategoria.objects.get_or_create(
                             jina=raw_category,
                             business_type=getattr(duka, "business_type", "GENERAL") or "GENERAL",
                             defaults={"is_custom": True},
@@ -3075,6 +3089,8 @@ def create_proforma(request):
             quantity = parse_positive_int(item.get("qty"))
             if product_id <= 0 or quantity <= 0:
                 raise ValueError
+            if item.get("pack_name"):
+                raise ValueError
             grouped[product_id] = grouped.get(product_id, 0) + quantity
         products = list(
             Bidhaa.objects.filter(pk__in=grouped, duka=duka).order_by("pk")
@@ -3097,8 +3113,7 @@ def create_proforma(request):
     subtotal = Decimal("0.00")
     for product in products:
         quantity = grouped[product.pk]
-        unit_price = product.bei_ya_kuuzia or Decimal("0.00")
-        gross = unit_price * quantity
+        _base_quantity, gross, unit_price = sale_units(product, quantity, "", duka)
         subtotal += gross
         priced_items.append((product, quantity, unit_price, gross))
 
@@ -3612,9 +3627,9 @@ def mauzo_view(request):
                 prepared_items = []
                 for item in cart_data:
                     bidhaa_id = item.get("id")
-                    quantity = parse_positive_int(item.get("qty"))
+                    quantity = sale_quantity(item.get("qty"), str(item.get("pack_name") or ""))
                     if not bidhaa_id or quantity <= 0:
-                        raise ValueError("Kuna bidhaa yenye taarifa zisizo sahihi.")
+                        raise ValueError(_("Kuna bidhaa yenye taarifa zisizo sahihi."))
 
                     bidhaa = (
                         Bidhaa.objects
@@ -3623,21 +3638,26 @@ def mauzo_view(request):
                         .first()
                     )
                     if not bidhaa:
-                        raise ValueError("Bidhaa fulani haipo tena kwenye database.")
+                        raise ValueError(_("Bidhaa fulani haipo tena kwenye database."))
+                    base_quantity = quantity
+                    if not proforma_lines:
+                        base_quantity, _line_total, _base_price = sale_units(bidhaa, quantity, str(item.get("pack_name") or ""), sale_duka)
                     available = current_quantity(bidhaa, sale_shop_location) if sale_shop_location else int(bidhaa.idadi_stoo or 0)
-                    if available < quantity:
+                    if available < base_quantity:
                         raise ValueError(
                             f"Samahani, bidhaa '{bidhaa.jina_la_bidhaa}' "
                             f"imebaki {available} tu kwenye Duka!"
                         )
 
                     proforma_line = proforma_lines.get(bidhaa.pk)
-                    unit_price = (
-                        proforma_line.unit_price
-                        if proforma_line
-                        else (bidhaa.bei_ya_kuuzia or Decimal("0.00"))
-                    )
-                    gross_line = unit_price * quantity
+                    pack_name = str(item.get("pack_name") or "")
+                    if proforma_line:
+                        if pack_name:
+                            raise ValueError(_("Tumia vipimo vya proforma wakati wa malipo."))
+                        unit_price = proforma_line.unit_price
+                        gross_line = unit_price * quantity
+                    else:
+                        quantity, gross_line, unit_price = sale_units(bidhaa, quantity, pack_name, sale_duka)
                     prepared_items.append((bidhaa, quantity, gross_line, unit_price))
 
                 order_subtotal = sum(
@@ -3704,7 +3724,11 @@ def mauzo_view(request):
                     # Save the line with zero adjustments first. The model's
                     # create-time save then records the correct selling price
                     # and reduces stock safely.
+                    retail_profile = getattr(bidhaa, "retail_profile", None)
+                    warranty_months = (retail_profile.warranty_months if retail_profile and enabled(sale_duka, "warranty") else 0)
                     sale = Mauzo(
+                        retail_gross=_gross_line,
+                        retail_warranty_months=warranty_months,
                         bidhaa=bidhaa,
                         mteja=mteja_obj,
                         muuzaji=request.user,
@@ -3718,7 +3742,19 @@ def mauzo_view(request):
                         aina_ya_ongezeko=aina_ya_ongezeko,
                         ongezeko=Decimal("0.00"),
                     )
+                    from .retail_tracking import consume_tracking
+                    original_item = cart_data[index]
+                    devices, batch_audits = consume_tracking(product=bidhaa, location=sale_shop_location,
+                        quantity=quantity, codes=original_item.get("device_codes") or [], actor=request.user)
                     sale.save()
+                    from .models import RetailAudit
+                    for audit in RetailAudit.objects.filter(pk__in=batch_audits):
+                        audit.details["sale"] = sale.pk
+                        audit.save(update_fields=["details"])
+                    for device in devices:
+                        device.sale = sale
+                        device.warranty_months = warranty_months
+                        device.save(update_fields=["sale", "warranty_months"])
 
                     # Attach the order-level adjustment only to the first line
                     # as metadata, while persisting its allocated final line
@@ -3863,7 +3899,7 @@ def mauzo_view(request):
         # Hii inazuia bidhaa za Store ambazo hazijawahi kuja dukani kutoonekana kabisa kwenye POS.
         sold_out_ids = set(ProductStock.objects.filter(location=sale_shop_location, quantity__lte=0).values_list("bidhaa_id", flat=True))
         
-        bidhaa_zote = list(Bidhaa.objects.filter(id__in=available_ids).order_by("jina_la_bidhaa"))
+        bidhaa_zote = list(Bidhaa.objects.select_related("retail_profile").filter(id__in=available_ids).order_by("jina_la_bidhaa"))
         bidhaa_zilizokwisha = list(Bidhaa.objects.filter(id__in=sold_out_ids).order_by("jina_la_bidhaa"))
         
         for p in bidhaa_zote + bidhaa_zilizokwisha:
@@ -3923,6 +3959,12 @@ def mauzo_view(request):
 
     context = {
         "title": "Point of Sale (POS)",
+        "pos_packs_enabled": enabled(sale_duka, "packs"),
+        "pos_wholesale_enabled": enabled(sale_duka, "wholesale"),
+        "pos_shift_enabled": enabled(sale_duka, "shift"),
+        "pos_hold_enabled": enabled(sale_duka, "hold"),
+        "pos_quick_products": [p for p in bidhaa_zote if enabled(sale_duka, "quick_keys") and
+                               getattr(getattr(p, "retail_profile", None), "quick_key", False)],
         "bidhaa_zote": bidhaa_zote,
         "bidhaa_zilizokwisha": bidhaa_zilizokwisha,
         "wateja_wote": wateja_wote,
@@ -4459,6 +4501,14 @@ def _receipt_snapshot(request, sale):
             for line in lines
         ]
 
+    from .models import DeviceRecord
+    device_rows = DeviceRecord.objects.filter(sale_id__in=[line.pk for line in lines])
+    devices_by_sale = {}
+    for device in device_rows:
+        devices_by_sale.setdefault(device.sale_id, []).append(device)
+    for row in receipt_lines:
+        row["devices"] = devices_by_sale.get(row["line"].pk, [])
+
     duka = getattr(sale, "duka", None) or get_store_profile(request, create=True)
     customer = sale.mteja
     customer_name = (
@@ -4757,6 +4807,7 @@ def _receipt_pdf_response(request, sale, data, *, print_size=None, custom_width=
     for row in data["receipt_lines"]:
         text = str(row["line"].bidhaa.jina_la_bidhaa or "")
         estimated_height += (max(1, (len(text) + (18 if width_mm <= 60 else 27)) // (19 if width_mm <= 60 else 28)) * 4.2 + 8) * mm
+        estimated_height += len(row.get("devices", [])) * 18 * mm
     # Reserve room below the QR for both company identity lines. The previous
     # estimate was tight for wrapped item names and clipped these lines in
     # downloaded thermal PDFs even though the on-screen receipt showed them.
@@ -4857,7 +4908,7 @@ def _receipt_pdf_response(request, sale, data, *, print_size=None, custom_width=
     if data["store_address"]:
         draw_center(data["store_address"], "Helvetica", small_font, gray, 3.5 * mm)
     if data["store_phone"]:
-        draw_center(f"Simu: {data['store_phone']}", "Helvetica", small_font, gray, 3.5 * mm)
+        draw_center(f"{_('Phone')}: {data['store_phone']}", "Helvetica", small_font, gray, 3.5 * mm)
     if data["store_email"]:
         draw_center(data["store_email"], "Helvetica", small_font, gray, 3.5 * mm)
     if data["store_tin"]:
@@ -4869,28 +4920,28 @@ def _receipt_pdf_response(request, sale, data, *, print_size=None, custom_width=
     y -= 5 * mm
 
     # Normal-weight tracked title so the letters spread across the thermal receipt.
-    title = "RISITI YA MAUZO"
+    title = _("Sales receipt").upper()
     c.setFont("Helvetica-Bold", header_font)
     c.setFillColor(purple)
     draw_center(title, "Helvetica-Bold", header_font, purple, 4 * mm)
     c.setFillColor(black)
-    draw_right(f"Invoice No: {data['invoice']}", "Helvetica-Bold", 7.2 if width_mm <= 60 else 8, black, 4 * mm)
+    draw_right(f"{_('Invoice No')}: {data['invoice']}", "Helvetica-Bold", 7.2 if width_mm <= 60 else 8, black, 4 * mm)
     y -= 1 * mm
 
-    draw_left(f"Mteja: {data['customer_name']}", "Helvetica-Bold", 8, black, 4 * mm)
+    draw_left(f"{_('Customer')}: {data['customer_name']}", "Helvetica-Bold", 8, black, 4 * mm)
     if data["customer_phone"]:
-        draw_left(f"Simu: {data['customer_phone']}", "Helvetica", 7.5, gray, 4 * mm)
+        draw_left(f"{_('Phone')}: {data['customer_phone']}", "Helvetica", 7.5, gray, 4 * mm)
     if data["customer_location"]:
-        draw_left(f"Mahali: {data['customer_location']}", "Helvetica", 7.5, gray, 4 * mm)
+        draw_left(f"{_('Location')}: {data['customer_location']}", "Helvetica", 7.5, gray, 4 * mm)
     draw_left(
-        sale.tarehe_ya_mauzo.strftime("Tarehe: %d %b %Y %H:%M"),
+        _("Date") + ": " + sale.tarehe_ya_mauzo.strftime("%d %m %Y %H:%M"),
         "Helvetica",
         7.5,
         gray,
         4.5 * mm,
     )
     draw_left(
-        f"Njia ya malipo: {sale.get_njia_ya_malipo_display()}",
+        f"{_('Payment method')}: {sale.get_njia_ya_malipo_display()}",
         "Helvetica",
         7.5,
         gray,
@@ -4904,9 +4955,9 @@ def _receipt_pdf_response(request, sale, data, *, print_size=None, custom_width=
     # Smart columns: product / qty / total.
     c.setFont("Helvetica-Bold", 7.2 if not is_a4 else 8.5)
     c.setFillColor(gray)
-    c.drawString(margin, y, "Bidhaa")
-    c.drawCentredString(qty_x, y, "Qty")
-    c.drawRightString(right_x, y, "Jumla")
+    c.drawString(margin, y, _("Product"))
+    c.drawCentredString(qty_x, y, _("Qty"))
+    c.drawRightString(right_x, y, _("Total"))
     y -= 4.5 * mm
     c.setFillColor(black)
 
@@ -4932,9 +4983,19 @@ def _receipt_pdf_response(request, sale, data, *, print_size=None, custom_width=
         c.setFont("Helvetica", small_font)
         unit = line.bei_ya_kuuzia_stoo or Decimal("0.00")
         c.setFillColor(gray)
-        for unit_line in wrap_text(f"Bei: {data['currency']} {unit:,.0f} / unit", "Helvetica", small_font, item_name_width):
+        for unit_line in wrap_text(f"{_('Price')}: {data['currency']} {unit:,.0f} / {_("unit")}", "Helvetica", small_font, item_name_width):
             c.drawString(margin, y, unit_line)
             y -= 3.5 * mm
+        if line.retail_warranty_months and not row.get("devices"):
+            c.drawString(margin, y, f"{_('Warranty')}: {line.retail_warranty_months} {_('months')}")
+            y -= 3.5 * mm
+        for device in row.get("devices", []):
+            label = " / ".join(x for x in (device.serial, device.imei1, device.imei2) if x)
+            if device.warranty_months:
+                label += f" · {_('Warranty')}: {device.warranty_months} {_('months')}"
+            for part in wrap_text(label, "Helvetica", small_font, content_width):
+                c.drawString(margin, y, part.replace(" · ", " - "))
+                y -= 3.5 * mm
         c.setFillColor(black)
         y -= 4.3 * mm
 
@@ -4943,7 +5004,7 @@ def _receipt_pdf_response(request, sale, data, *, print_size=None, custom_width=
     y -= 5 * mm
 
     draw_right(
-        f"Jumla ya bidhaa: {data['currency']} {data['subtotal_total']:,.0f}",
+        f"{_('Subtotal')}: {data['currency']} {data['subtotal_total']:,.0f}",
         "Helvetica",
         8,
         gray,
@@ -4951,9 +5012,9 @@ def _receipt_pdf_response(request, sale, data, *, print_size=None, custom_width=
     )
     if data["discount_amount"]:
         discount_label = (
-            f"Punguzo ({data['discount_input']:,.2f}%):"
+            f"{_('Discount')} ({data['discount_input']:,.2f}%):"
             if data["discount_type"] == "PERCENT"
-            else "Punguzo:"
+            else _("Discount") + ":"
         )
         draw_right(
             f"{discount_label} - {data['currency']} {data['discount_amount']:,.0f}",
@@ -4964,9 +5025,9 @@ def _receipt_pdf_response(request, sale, data, *, print_size=None, custom_width=
         )
     if data["markup_amount"]:
         markup_label = (
-            f"Ongezeko ({data['markup_input']:,.2f}%):"
+            f"{_('Markup')} ({data['markup_input']:,.2f}%):"
             if data["markup_type"] == "PERCENT"
-            else "Ongezeko:"
+            else _("Markup") + ":"
         )
         draw_right(
             f"{markup_label} + {data['currency']} {data['markup_amount']:,.0f}",
@@ -4980,7 +5041,7 @@ def _receipt_pdf_response(request, sale, data, *, print_size=None, custom_width=
     c.line(margin, y, right_x, y)
     y -= 5 * mm
     draw_right(
-        f"JUMLA KUU: {data['currency']} {data['receipt_total']:,.0f}",
+        f"{_('Grand total')}: {data['currency']} {data['receipt_total']:,.0f}",
         "Helvetica-Bold",
         9.2 if width_mm <= 60 else (10.2 if not is_a4 else 13),
         purple,
@@ -5007,7 +5068,7 @@ def _receipt_pdf_response(request, sale, data, *, print_size=None, custom_width=
         mask="auto",
     )
     y -= qr_size + 4.5 * mm
-    draw_center("Scan kuthibitisha risiti", "Helvetica", 6.8, gray, 4 * mm)
+    draw_center(_("Scan to verify receipt"), "Helvetica", 6.8, gray, 4 * mm)
 
     draw_center("Powered by Meron Tech", "Helvetica-Bold", 7.2, purple, 3.8 * mm)
     draw_center("© 2026 Meron Tech. All rights reserved.", "Helvetica", 6.5, gray, 2 * mm)
@@ -7106,103 +7167,103 @@ def _daily_whatsapp_message(report, store_name, kind="full"):
     lines = []
     if kind == "morning":
         lines += [
-            "TRADECORE — HABARI ZA ASUBUHI",
+            _("TRADECORE — HABARI ZA ASUBUHI"),
             store_name or "TradeCore",
-            f"Taarifa ya {d}",
+            f"{_('Taarifa ya')} {d}",
             "",
-            "MAUZO YA JANA",
-            f"• Items: {report['total_items']}",
-            f"• Mauzo: TZS {report['gross_sales']:,.0f}",
-            f"• Faida: TZS {report['profit']:,.0f}",
-            f"• Matumizi: TZS {report['expenses_total']:,.0f}",
-            f"• Bakio ya Mauzo − Matumizi: TZS {report['balance']:,.0f}",
+            _("MAUZO YA JANA"),
+            f"• {_('Items')}: {report['total_items']}",
+            f"• {_('Mauzo')}: TZS {report['gross_sales']:,.0f}",
+            f"• {_('Faida')}: TZS {report['profit']:,.0f}",
+            f"• {_('Matumizi')}: TZS {report['expenses_total']:,.0f}",
+            f"• {_('Bakio ya Mauzo − Matumizi')}: TZS {report['balance']:,.0f}",
             "",
-            "BIDHAA ZILIZOUZWA",
+            _("BIDHAA ZILIZOUZWA"),
         ]
         if report["product_rows"]:
             for x in report["product_rows"]:
-                lines.append(f"• {x['name']} × {x['quantity']} — TZS {x['sales']:,.0f} — Faida TZS {x['profit']:,.0f}")
+                lines.append(f"• {x['name']} × {x['quantity']} — TZS {x['sales']:,.0f} — {_('Faida')} TZS {x['profit']:,.0f}")
         else:
-            lines.append("• Hakuna bidhaa iliyouzwa.")
+            lines.append(_("• Hakuna bidhaa iliyouzwa."))
         lines += [
             "",
-            f"Stock In: {report['stock_in_count']}",
-            f"Transfers: {report['transfer_count']}",
-            f"Adjustments/Checks: {report['adjustment_count']}",
+            f"{_('Mizigo iliyoingia')}: {report['stock_in_count']}",
+            f"{_('Uhamisho')}: {report['transfer_count']}",
+            f"{_('Marekebisho na ukaguzi')}: {report['adjustment_count']}",
             "",
-            "Ripoti kamili: PDF",
+            _("Ripoti kamili: PDF"),
         ]
     else:
         lines += [
-            "TRADECORE — FULL DAILY REPORT",
+            _("TRADECORE — FULL DAILY REPORT"),
             store_name or "TradeCore",
-            f"Tarehe: {d}",
+            f"{_('Tarehe')}: {d}",
             "",
-            "1. MAUZO — PRODUCT DETAIL",
+            _("1. MAUZO — PRODUCT DETAIL"),
         ]
         if report["product_rows"]:
             for x in report["product_rows"]:
-                lines.append(f"• {x['name']} × {x['quantity']} | Mauzo TZS {x['sales']:,.0f} | COGS TZS {x['cogs']:,.0f} | Faida TZS {x['profit']:,.0f}")
+                lines.append(f"• {x['name']} × {x['quantity']} | {_('Mauzo')} TZS {x['sales']:,.0f} | COGS TZS {x['cogs']:,.0f} | {_('Faida')} TZS {x['profit']:,.0f}")
         else:
-            lines.append("• Hakuna bidhaa iliyouzwa siku hii.")
+            lines.append(_("• Hakuna bidhaa iliyouzwa siku hii."))
         lines += [
-            f"Jumla Items: {report['total_items']}",
-            f"Jumla Mauzo: TZS {report['gross_sales']:,.0f}",
-            f"Jumla COGS: TZS {report['cogs']:,.0f}",
-            f"Jumla Faida: TZS {report['profit']:,.0f}",
+            f"{_('Jumla ya bidhaa')}: {report['total_items']}",
+            f"{_('Jumla ya mauzo')}: TZS {report['gross_sales']:,.0f}",
+            f"{_('Jumla ya gharama ya bidhaa zilizouzwa')}: TZS {report['cogs']:,.0f}",
+            f"{_('Jumla ya faida')}: TZS {report['profit']:,.0f}",
             "",
-            "2. SALES TRANSACTIONS",
+            _("2. SALES TRANSACTIONS"),
         ]
         if report["sales_rows"]:
             for x in report["sales_rows"]:
                 lines.append(f"• {x['time']} | {x['invoice']} | {x['product']} × {x['quantity']} | TZS {x['amount']:,.0f} | {x['user']}")
         else:
-            lines.append("• Hakuna invoice/line ya mauzo.")
-        lines += ["", "3. STOCK IN"]
+            lines.append(_("• Hakuna invoice/line ya mauzo."))
+        lines += ["", _("3. STOCK IN")]
         if report["stock_in_rows"]:
             for m in report["stock_in_rows"]:
                 lines.append(f"• {m['time']} | {m['product']} | {m['detail']} | {m['reference']} | {m['user']} | {m['reason'] or '—'}")
         else:
-            lines.append("• Hakuna Stock In.")
-        lines += ["", "4. TRANSFERS"]
+            lines.append(_("• Hakuna Stock In."))
+        lines += ["", _("4. TRANSFERS")]
         if report["transfer_rows"]:
             for t in report["transfer_rows"]:
                 lines.append(f"• {t['time']} | {t['reference']} | {t['from']} → {t['to']} | {t['reason'] or '—'} | By {t['user']}")
                 for item in t["items"]:
                     lines.append(f"   - {item['product']} × {item['quantity']}")
         else:
-            lines.append("• Hakuna transfer.")
-        lines += ["", "5. RETURNS / DAMAGE / ADJUSTMENTS"]
+            lines.append(_("• Hakuna transfer."))
+        lines += ["", _("5. RETURNS / DAMAGE / ADJUSTMENTS")]
         detail_rows = [m for m in report["movements"] if m["type"] in {"Return", "Damage", "Adjustment", "Stock Take"}]
         if detail_rows:
             for m in detail_rows:
-                lines.append(f"• {m['time']} | {m['type']} | {m['product']} | {m['detail']} | {m['reference']} | {m['user']} | {m['reason'] or '—'}")
+                lines.append(f"• {m['time']} | {_(m['type'])} | {m['product']} | {m['detail']} | {m['reference']} | {m['user']} | {m['reason'] or '—'}")
         else:
-            lines.append("• Hakuna return/damage/adjustment.")
-        lines += ["", "6. MATUMIZI"]
+            lines.append(_("• Hakuna return/damage/adjustment."))
+        lines += ["", _("6. MATUMIZI")]
         if report["expense_rows"]:
             for e in report["expense_rows"]:
                 lines.append(f"• {e['time']} | {e['category']} | {e['description']} | TZS {e['amount']:,.0f} | {e['user']}")
         else:
-            lines.append("• Hakuna matumizi yaliyorekodiwa.")
+            lines.append(_("• Hakuna matumizi yaliyorekodiwa."))
         lines += [
-            f"Jumla Matumizi: TZS {report['expenses_total']:,.0f}",
+            f"{_('Jumla ya matumizi')}: TZS {report['expenses_total']:,.0f}",
             "",
-            "7. CLOSING STOCK — PRODUCT ZILIZOGUSWA LEO",
+            _("7. CLOSING STOCK — PRODUCT ZILIZOGUSWA LEO"),
         ]
         if report["closing_stock_rows"]:
             for x in report["closing_stock_rows"]:
-                lines.append(f"• {x['name']} | Store {x['store']} | Duka {x['shop']} | Total {x['total']}")
+                lines.append(f"• {x['name']} | Store {x['store']} | {_('Duka')} {x['shop']} | Total {x['total']}")
         else:
-            lines.append("• Hakuna stock position ya bidhaa zilizoguswa leo.")
+            lines.append(_("• Hakuna stock position ya bidhaa zilizoguswa leo."))
         lines += [
             "",
-            "8. MUHTASARI WA FEDHA",
-            f"• Mauzo: TZS {report['gross_sales']:,.0f}",
+            _("8. MUHTASARI WA FEDHA"),
+            f"• {_('Mauzo')}: TZS {report['gross_sales']:,.0f}",
             f"• COGS: TZS {report['cogs']:,.0f}",
-            f"• Faida: TZS {report['profit']:,.0f}",
-            f"• Matumizi: TZS {report['expenses_total']:,.0f}",
-            f"• Bakio ya Mauzo − Matumizi: TZS {report['balance']:,.0f}",
+            f"• {_('Faida')}: TZS {report['profit']:,.0f}",
+            f"• {_('Matumizi')}: TZS {report['expenses_total']:,.0f}",
+            f"• {_('Bakio ya Mauzo − Matumizi')}: TZS {report['balance']:,.0f}",
         ]
     return "\n".join(lines)
 
@@ -7255,19 +7316,19 @@ def _build_daily_report_pdf(duka, report_date):
     )
     story = [
         Paragraph("TRADECORE", title),
-        Paragraph("Full Daily Business Report", sub),
+        Paragraph(_("Full Daily Business Report"), sub),
         Paragraph(f"{store_name} · {report_date.strftime('%d %b %Y')}", sub),
         Spacer(1, 7 * mm),
     ]
 
     summary = [
-        ["Metric", "Value"],
-        ["Sales", f"TZS {report['gross_sales']:,.0f}"],
-        ["Items", str(report["total_items"])],
-        ["COGS", f"TZS {report['cogs']:,.0f}"],
-        ["Profit", f"TZS {report['profit']:,.0f}"],
-        ["Expenses", f"TZS {report['expenses_total']:,.0f}"],
-        ["Balance", f"TZS {report['balance']:,.0f}"],
+        [_("Metric"), _("Value")],
+        [_("Sales"), f"TZS {report['gross_sales']:,.0f}"],
+        [_("Items"), str(report["total_items"])],
+        [_("COGS"), f"TZS {report['cogs']:,.0f}"],
+        [_("Profit"), f"TZS {report['profit']:,.0f}"],
+        [_("Expenses"), f"TZS {report['expenses_total']:,.0f}"],
+        [_("Balance"), f"TZS {report['balance']:,.0f}"],
     ]
     t = Table(summary, colWidths=[65 * mm, 65 * mm])
     t.setStyle(TableStyle([
@@ -7281,14 +7342,14 @@ def _build_daily_report_pdf(duka, report_date):
         ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
         ("TOPPADDING", (0, 0), (-1, -1), 5),
     ]))
-    story += [t, Spacer(1, 5 * mm), Paragraph("1. PRODUCTS SOLD", h)]
+    story += [t, Spacer(1, 5 * mm), Paragraph(_("1. PRODUCTS SOLD"), h)]
 
-    sales = [["Product", "Qty", "Sales", "Profit"]] + [
+    sales = [[_("Product"), _("Qty"), _("Sales"), _("Profit")]] + [
         [x["name"], x["quantity"], f"TZS {x['sales']:,.0f}", f"TZS {x['profit']:,.0f}"]
         for x in report["product_rows"]
     ]
     if len(sales) == 1:
-        sales.append(["Hakuna bidhaa iliyouzwa", "0", "TZS 0", "TZS 0"])
+        sales.append([_("Hakuna bidhaa iliyouzwa"), "0", "TZS 0", "TZS 0"])
     t = Table(sales, colWidths=[72 * mm, 18 * mm, 40 * mm, 40 * mm], repeatRows=1)
     t.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f3f0f7")),
@@ -7302,8 +7363,8 @@ def _build_daily_report_pdf(duka, report_date):
     ]))
     story.append(t)
 
-    story += [Spacer(1, 5 * mm), Paragraph("2. STOCK MOVEMENTS", h)]
-    mv = [["Time", "Type", "Product", "Detail", "User"]] + [
+    story += [Spacer(1, 5 * mm), Paragraph(_("2. STOCK MOVEMENTS"), h)]
+    mv = [[_("Time"), _("Type"), _("Product"), _("Detail"), _("User")]] + [
         [
             m["time"],
             m["type"],
@@ -7314,7 +7375,7 @@ def _build_daily_report_pdf(duka, report_date):
         for m in report["movements"]
     ]
     if len(mv) == 1:
-        mv.append(["—", "—", "—", "Hakuna stock movement", "—"])
+        mv.append(["—", "—", "—", _("Hakuna stock movement"), "—"])
     t = Table(mv, colWidths=[15 * mm, 28 * mm, 45 * mm, 65 * mm, 25 * mm], repeatRows=1)
     t.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f3f0f7")),
@@ -7327,8 +7388,8 @@ def _build_daily_report_pdf(duka, report_date):
     ]))
     story.append(t)
 
-    story += [Spacer(1, 5 * mm), Paragraph("3. TRANSFERS", h)]
-    transfer_rows = [["Time", "Ref", "From", "To", "Product", "Qty", "Reason"]]
+    story += [Spacer(1, 5 * mm), Paragraph(_("3. TRANSFERS"), h)]
+    transfer_rows = [[_("Time"), _("Ref"), _("From"), _("To"), _("Product"), _("Qty"), _("Reason")]]
     for tr in report["transfer_rows"]:
         for item in tr["items"]:
             transfer_rows.append([
@@ -7336,7 +7397,7 @@ def _build_daily_report_pdf(duka, report_date):
                 item["product"], str(item["quantity"]), tr["reason"] or "—",
             ])
     if len(transfer_rows) == 1:
-        transfer_rows.append(["—", "—", "—", "—", "Hakuna transfer", "0", "—"])
+        transfer_rows.append(["—", "—", "—", "—", _("Hakuna transfer"), "0", "—"])
     t = Table(
         transfer_rows,
         colWidths=[14 * mm, 23 * mm, 27 * mm, 27 * mm, 47 * mm, 14 * mm, 30 * mm],
@@ -7353,13 +7414,13 @@ def _build_daily_report_pdf(duka, report_date):
     ]))
     story.append(t)
 
-    story += [Spacer(1, 5 * mm), Paragraph("4. CLOSING STOCK", h)]
-    closing = [["Product", "Store", "Duka", "Total"]] + [
+    story += [Spacer(1, 5 * mm), Paragraph(_("4. CLOSING STOCK"), h)]
+    closing = [[_("Product"), _("Store"), _("Duka"), _("Total")]] + [
         [x["name"], str(x["store"]), str(x["shop"]), str(x["total"])]
         for x in report["closing_stock_rows"]
     ]
     if len(closing) == 1:
-        closing.append(["Hakuna stock position", "0", "0", "0"])
+        closing.append([_("Hakuna stock position"), "0", "0", "0"])
     t = Table(closing, colWidths=[100 * mm, 24 * mm, 24 * mm, 24 * mm], repeatRows=1)
     t.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f3f0f7")),
@@ -7373,13 +7434,13 @@ def _build_daily_report_pdf(duka, report_date):
     ]))
     story.append(t)
 
-    story += [Spacer(1, 5 * mm), Paragraph("5. EXPENSES", h)]
-    ex = [["Time", "Category", "Description", "Amount", "User"]] + [
+    story += [Spacer(1, 5 * mm), Paragraph(_("5. EXPENSES"), h)]
+    ex = [[_("Time"), _("Category"), _("Description"), _("Amount"), _("User")]] + [
         [e["time"], e["category"], e["description"], f"TZS {e['amount']:,.0f}", e["user"]]
         for e in report["expense_rows"]
     ]
     if len(ex) == 1:
-        ex.append(["—", "—", "Hakuna matumizi yaliyorekodiwa", "TZS 0", "—"])
+        ex.append(["—", "—", _("Hakuna matumizi yaliyorekodiwa"), "TZS 0", "—"])
     t = Table(ex, colWidths=[15 * mm, 30 * mm, 70 * mm, 32 * mm, 28 * mm], repeatRows=1)
     t.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f3f0f7")),
@@ -8438,7 +8499,7 @@ def create_smart_reorder_request(request):
         return redirect("dashboard")
 
     if getattr(duka, "inventory_location_mode", False):
-        store_location, _ = ensure_inventory_locations(duka)
+        store_location, _unused = ensure_inventory_locations(duka)
         low_stock_rows = (
             ProductStock.objects
             .filter(
@@ -8762,7 +8823,7 @@ def create_purchase_request(request):
         store_location = None
         current_stock_map = {}
         if getattr(duka, "inventory_location_mode", False):
-            store_location, _ = ensure_inventory_locations(duka)
+            store_location, _unused = ensure_inventory_locations(duka)
             if store_location:
                 current_stock_map = dict(
                     ProductStock.objects.filter(
@@ -8810,7 +8871,7 @@ def create_purchase_request(request):
 
             if not purchase_request.items.exists():
                 raise ValueError(
-                    "Hakuna item halali kwenye purchase request."
+                    _("Hakuna item halali kwenye purchase request.")
                 )
 
             reviewers = (
@@ -9164,7 +9225,7 @@ def mark_all_notifications_read(request):
                     valid_keys.add(key)
 
     if valid_keys:
-        profile, _ = Profile.objects.get_or_create(user=request.user)
+        profile, _unused = Profile.objects.get_or_create(user=request.user)
         preferences = profile.ui_preferences if isinstance(profile.ui_preferences, dict) else {}
         dismissed = set(str(value) for value in preferences.get("dismissed_live_alerts", []) if value)
         dismissed.update(valid_keys)
@@ -9230,9 +9291,9 @@ def clear_notifications(request):
 
     queryset = Notification.objects.filter(Q(recipient=request.user) & tenant_filter)
     linked_order_ids = list(queryset.exclude(purchase_request__isnull=True).values_list("purchase_request_id", flat=True))
-    deleted, _ = queryset.delete()
+    deleted, _unused = queryset.delete()
 
-    profile, _ = Profile.objects.get_or_create(user=request.user)
+    profile, _unused = Profile.objects.get_or_create(user=request.user)
     preferences = profile.ui_preferences if isinstance(profile.ui_preferences, dict) else {}
     dismissed = set(str(value) for value in preferences.get("dismissed_live_alerts", []) if value)
     dismissed.update(f"order:{order_id}" for order_id in linked_order_ids if order_id)
@@ -9269,7 +9330,7 @@ def mark_pending_purchase_request_notifications_read(request):
         purchase_request__duka=duka,
         purchase_request__status="PENDING",
     ).update(is_read=True)
-    profile, _ = Profile.objects.get_or_create(user=request.user)
+    profile, _unused = Profile.objects.get_or_create(user=request.user)
     preferences = profile.ui_preferences if isinstance(profile.ui_preferences, dict) else {}
     dismissed = set(str(value) for value in preferences.get("dismissed_live_alerts", []) if value)
     pending_ids = PurchaseRequest.objects.filter(duka=duka, status="PENDING").values_list("id", flat=True)[:300]
@@ -9287,7 +9348,7 @@ def dismiss_pending_purchase_request_alerts(request):
     duka = get_store_profile(request)
     if duka is None:
         return JsonResponse({"ok": False, "message": _("Biashara haijapatikana.")}, status=400)
-    profile, _ = Profile.objects.get_or_create(user=request.user)
+    profile, _unused = Profile.objects.get_or_create(user=request.user)
     preferences = profile.ui_preferences if isinstance(profile.ui_preferences, dict) else {}
     dismissed = set(str(value) for value in preferences.get("dismissed_live_alerts", []) if value)
     pending_ids = PurchaseRequest.objects.filter(duka=duka, status="PENDING").values_list("id", flat=True)[:300]
@@ -9318,7 +9379,7 @@ def dismiss_live_notification_alert(request):
         valid = Bidhaa.objects.filter(pk=int(parts[1]), duka=duka).exists()
     if not valid:
         return JsonResponse({"ok": False, "message": _("Alert hii haipo tena au si ya biashara yako.")}, status=404)
-    profile, _ = Profile.objects.get_or_create(user=request.user)
+    profile, _unused = Profile.objects.get_or_create(user=request.user)
     preferences = profile.ui_preferences if isinstance(profile.ui_preferences, dict) else {}
     dismissed = set(str(value) for value in preferences.get("dismissed_live_alerts", []) if value)
     dismissed.add(key)
@@ -9798,7 +9859,7 @@ def register_view(request):
         # Passwords and uploaded files must be entered/selected again.
         value_names = (
             "full_name", "phone", "email", "username", "business_name",
-            "business_type", "location", "business_address", "business_phone",
+            "business_type", "location", "business_address", "address_region", "address_district", "address_ward", "address_street", "business_phone",
             "business_email", "tin", "tagline", "terminal_name",
             "receipt_footer", "currency",
         )
@@ -9808,7 +9869,10 @@ def register_view(request):
         } if request.method == "POST" else {}
         values["agree"] = request.method == "POST" and request.POST.get("agree") == "on"
         return {
-            "business_type_choices": BUSINESS_TYPE_CHOICES,
+            "business_type_choices": [(k, v) for k, v in BUSINESS_TYPE_CHOICES if k not in {"PHARMACY", "RESTAURANT"}],
+            "retail_features": FEATURES,
+            "feature_suggestions": SUGGESTED,
+            "selected_features": [k for k in FEATURES if request.POST.get("feature_" + k) == "on"] if request.method == "POST" else [],
             "registration_values": values,
             "registration_step": step,
             "registration_submitted": request.method == "POST",
@@ -9858,6 +9922,15 @@ def register_view(request):
         or "Asante kwa kufanya manunuzi nasi!"
     )
     currency = (request.POST.get("currency") or "TZS").strip().upper() or "TZS"
+    try:
+        structured_address, has_address = parse_address(request.POST)
+    except ValueError as exc:
+        structured_address, has_address = {}, False
+        address_error = str(exc)
+    else:
+        address_error = ""
+    if has_address:
+        location = address_text(structured_address)
     agreed = request.POST.get("agree") == "on"
 
     # ---------------------------------------------------------
@@ -9900,6 +9973,10 @@ def register_view(request):
         add_registration_error(_("Weka jina la biashara."), 2)
     if business_type not in dict(BUSINESS_TYPE_CHOICES):
         add_registration_error(_("Aina ya biashara haijatambuliwa."), 2)
+    if address_error:
+        add_registration_error(address_error, 2)
+    if len(", ".join(x for x in [location, business_address] if x)) > 150:
+        add_registration_error(_("Anwani ya biashara isizidi herufi 150."), 2)
     if not location:
         add_registration_error(_("Weka location / eneo la biashara."), 2)
 
@@ -10006,6 +10083,8 @@ def register_view(request):
                 mwenye_duka=user,
                 jina_la_duka=business_name,
                 anwani_au_mahali=store_address,
+                business_location=structured_address,
+                business_features={k: True for k in FEATURES if request.POST.get("feature_" + k) == "on"},
                 simu=business_phone,
                 tin=tin or None,
                 email=business_email or None,
@@ -10307,6 +10386,13 @@ def unlock_session(request):
 
 @login_required(login_url="login")
 def logout_view(request):
+    from .retail_views import open_cash_shift
+    if open_cash_shift(request):
+        return redirect(f"{reverse('cash_shift')}?signout=1")
+    return complete_tradecore_logout(request)
+
+
+def complete_tradecore_logout(request):
     if hasattr(
         request.user,
         "profile",
@@ -10503,6 +10589,9 @@ def approve_sale_return(
                 )
             )
 
+            from .retail_tracking import restore_tracking
+            restore_tracking(sale=sale, quantity=sale_return.quantity_returned,
+                             already_returned=already_returned, actor=request.user)
             if sale.stock_location_id and sale.duka_id and getattr(sale.duka, "inventory_location_mode", False):
                 add_stock(
                     duka=sale.duka,
@@ -10537,6 +10626,9 @@ def approve_sale_return(
                 "refund",
             )
 
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return redirect("ripoti")
     except SaleReturn.DoesNotExist:
         messages.error(
             request,
@@ -10739,7 +10831,7 @@ def delete_profile_picture(request):
 @require_http_methods(["GET", "POST"])
 def user_preferences_api(request):
     """Read or update validated, per-user UI preferences."""
-    profile, _ = Profile.objects.get_or_create(user=request.user)
+    profile, _unused = Profile.objects.get_or_create(user=request.user)
     current = profile.ui_preferences if isinstance(profile.ui_preferences, dict) else {}
 
     if request.method == "GET":
@@ -11180,7 +11272,21 @@ def notifications_feed_api(request):
     for row in records:
         title = row.title
         message = row.message
-        if row.notification_type == "SALE" and row.title == "Mauzo Mapya":
+        if row.notification_type == "SYSTEM" and row.title == "Cash shift closed" and row.link_url and duka:
+            from django.urls import resolve, Resolver404
+            from .retail_views import cash_shift_notice
+            from .models import CashShift
+            try:
+                match = resolve(row.link_url)
+                shift = (CashShift.objects.select_related("cashier").filter(
+                    pk=match.kwargs["shift_id"], duka=duka, closed_at__isnull=False
+                ).first() if match.url_name == "cash_shift_report" else None)
+            except (Resolver404, KeyError):
+                shift = None
+            if shift:
+                title = _("Zamu imefungwa")
+                message = cash_shift_notice(shift)
+        elif row.notification_type == "SALE" and row.title == "Mauzo Mapya":
             actor = (row.message or "").split(" ", 1)[0]
             title = _("New sale")
             message = _("%(user)s completed a new sale.") % {"user": actor}
@@ -11553,7 +11659,7 @@ def calculate_premium_pricing(months):
     try:
         months = int(months)
     except (TypeError, ValueError):
-        raise ValueError("Idadi ya miezi si sahihi.")
+        raise ValueError(_("Idadi ya miezi si sahihi."))
     if months < 1 or months > PREMIUM_MAX_MONTHS:
         raise ValueError(f"Chagua kati ya mwezi 1 na miezi {PREMIUM_MAX_MONTHS}.")
     unit_price = (
@@ -11875,7 +11981,7 @@ def submit_bank_payment(request):
     except ValueError as exc:
         return JsonResponse({"status": "error", "message": str(exc)}, status=400)
 
-    subscription, _ = BusinessSubscription.objects.get_or_create(user=request.user)
+    subscription, _unused = BusinessSubscription.objects.get_or_create(user=request.user)
     if subscription.plan_type == "PREMIUM" and not subscription.is_premium_expired:
         return JsonResponse({"status": "success", "state": "already_active", "message": _("TradeCore Premium yako bado iko active.")})
 
@@ -11943,7 +12049,7 @@ def daily_report_settings_api(request):
             status=400,
         )
 
-    report_settings, _ = DailyReportSettings.objects.get_or_create(duka=duka)
+    report_settings, _unused = DailyReportSettings.objects.get_or_create(duka=duka)
 
     if request.method == "GET":
         return JsonResponse(

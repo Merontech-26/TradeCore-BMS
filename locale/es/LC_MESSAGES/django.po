@@ -5416,3 +5416,8 @@ msgstr "Estado del inventario"
 msgid "Chagua kipindi na uchambue mauzo, matumizi, faida na cash flow."
 msgstr "Elige un período para analizar ventas, gastos, beneficios y flujo de caja."
 
+
+
+#: pos_app/templates/partials/season_greeting.html
+msgid "Merry Christmas and Happy New Year"
+msgstr "Feliz Navidad y próspero Año Nuevo"

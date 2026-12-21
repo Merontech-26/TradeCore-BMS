@@ -1,0 +1,35 @@
+/* Seasonal greeting, controlled centrally by the template context. */
+.tc-season {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: .42rem .85rem;
+  border: 1px solid #d7ac48;
+  border-radius: 999px;
+  background: linear-gradient(115deg, #fff8df, #f5e3a8 55%, #fff9e9);
+  color: #573708;
+  font-size: .8rem;
+  line-height: 1.35;
+  font-weight: 750;
+  letter-spacing: .015em;
+  text-align: center;
+  box-shadow: 0 2px 9px #a7792824;
+}
+.tc-season-spark { color: #94630a; flex: none; }
+.tc-season--banner { margin: 0 0 1rem; }
+.tc-season--login { margin: .65rem auto 0; }
+.tc-season--splash {
+  margin: .8rem auto 0;
+  background: #38214f;
+  color: #ffe39a;
+  border-color: #a77d37;
+}
+.tc-season--splash .tc-season-spark { color: #f4cd67; }
+.tc-season--search { margin: .65rem 1rem; font-size: .75rem; }
+@media (max-width: 480px) {
+  .tc-season { font-size: .72rem; padding: .35rem .65rem; gap: .35rem; }
+}

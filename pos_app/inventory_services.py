@@ -295,6 +295,8 @@ def perform_transfer(*, duka, source, destination, items, actor, reason_code="OT
         )
         for pid, qty in normalized:
             bidhaa = Bidhaa.objects.select_for_update().get(pk=pid)
+            from .retail_tracking import require_untracked
+            require_untracked(bidhaa)
             if bidhaa.duka_id != duka.id:
                 raise ValueError(_('Bidhaa %(pid)s si ya biashara hii.') % {'pid': str(pid)})
             src, _created = ProductStock.objects.select_for_update().get_or_create(bidhaa=bidhaa, location=source, defaults={"quantity": 0})
@@ -513,6 +515,8 @@ def perform_adjustments(*, duka, location, items, actor, notes=None):
             if not reason:
                 raise ValueError(_("Andika sababu ya adjustment kwa kila marekebisho."))
             bidhaa = Bidhaa.objects.select_for_update().get(pk=pid)
+            from .retail_tracking import require_untracked
+            require_untracked(bidhaa)
             if bidhaa.duka_id != duka.id:
                 raise ValueError(_('Bidhaa %(pid)s si ya biashara hii.') % {'pid': str(pid)})
             ps, _created = ProductStock.objects.select_for_update().get_or_create(
@@ -596,6 +600,9 @@ def perform_stock_take(*, duka, location, items, actor, notes=None):
                         % {"product": bidhaa.jina_la_bidhaa, "expected": str(expected), "current": str(before)}
                     )
             variance = physical - before
+            if variance:
+                from .retail_tracking import require_untracked
+                require_untracked(bidhaa)
             ps.quantity = physical
             ps.save(update_fields=["quantity", "updated_at"])
             sync_legacy_total(bidhaa, duka)

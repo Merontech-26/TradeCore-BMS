@@ -63,6 +63,7 @@ DEBUG = _env_bool("DEBUG", default=False)
 
 # Keep outbound messaging unavailable until the provider Sender ID is approved.
 TRADECORE_COMMUNICATIONS_ENABLED = _env_bool("TRADECORE_COMMUNICATIONS_ENABLED", default=False)
+TRADECORE_SEASON_GREETING_ENABLED = _env_bool("TRADECORE_SEASON_GREETING_ENABLED", default=True)
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "").strip()
 if not SECRET_KEY:

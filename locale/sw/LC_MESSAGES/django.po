@@ -422,7 +422,7 @@ msgstr "Duka / POS"
 
 #: pos_app/models.py:774
 msgid "Warehouse"
-msgstr "Ghala"
+msgstr "Stoo"
 
 #: pos_app/models.py:775 pos_app/models.py:852
 #: pos_app/templates/inventory.html:1130
@@ -3541,7 +3541,7 @@ msgstr "Maelezo ya kila ankara"
 #: pos_app/templates/daily_report.html:40
 #: pos_app/templates/daily_report.html:44
 msgid "Time"
-msgstr "Muda"
+msgstr "Wakati"
 
 #: pos_app/templates/daily_report.html:36 pos_app/templates/mauzo.html:1618
 msgid "Invoice"
@@ -3660,7 +3660,7 @@ msgstr "Hakuna taarifa za salio la bidhaa zilizosasishwa leo."
 #: pos_app/templates/registration/dashboard.html:1133
 #: pos_app/templates/registration/dashboard.html:1299
 msgid "Category"
-msgstr "Kategoria"
+msgstr "Kundi"
 
 #: pos_app/templates/daily_report.html:44
 #| msgid "Destination"
@@ -4159,7 +4159,7 @@ msgstr "Iliyouziwa"
 #: pos_app/templates/dashboard.html:1439 pos_app/templates/receipt.html:657
 #: pos_app/templates/registration/dashboard.html:1218
 msgid "Qty"
-msgstr "Qty"
+msgstr "Idadi"
 
 #: pos_app/templates/dashboard.html:1440
 #: pos_app/templates/registration/dashboard.html:1219
@@ -7561,11 +7561,11 @@ msgstr "Bei ya kipande"
 
 #: pos_app/templates/proforma.html:69 pos_app/templates/ujumbe.html:2367
 msgid "Subtotal"
-msgstr "Jumla Ndogo"
+msgstr "Jumla ya bidhaa"
 
 #: pos_app/templates/proforma.html:71 pos_app/templates/ujumbe.html:2379
 msgid "Markup"
-msgstr "Ongezeko la Bei"
+msgstr "Ongezeko"
 
 #: pos_app/templates/proforma.html:76
 #| msgid "Powered by"
@@ -8306,7 +8306,7 @@ msgstr "RISITI YA MAUZO"
 
 #: pos_app/templates/receipt.html:618
 msgid "Invoice No"
-msgstr "Namba ya Ankara"
+msgstr "Namba ya ankara"
 
 #: pos_app/templates/receipt.html:635 pos_app/templates/receipt.html:637
 #: pos_app/templates/receipt.html:639 pos_app/templates/receipt.html:641
@@ -8324,7 +8324,7 @@ msgstr "Jumla"
 
 #: pos_app/templates/receipt.html:666
 msgid "unit"
-msgstr "kipande"
+msgstr "unit"
 
 #: pos_app/templates/receipt.html:674
 msgid "Hakuna bidhaa"
@@ -10377,7 +10377,7 @@ msgstr "Wote"
 
 #: pos_app/templates/wateja.html:1234 pos_app/templates/wateja.html:1927
 msgid "Location"
-msgstr "Eneo"
+msgstr "Mahali"
 
 #: pos_app/templates/wateja.html:1278
 msgid "Filter Suggestions"
@@ -12708,3 +12708,623 @@ msgstr "Tathmini ya mteja"
 #: pos_app/models.py
 msgid "Customer reviews"
 msgstr "Tathmini za wateja"
+
+msgid "Product variants"
+msgstr "Aina za bidhaa"
+
+msgid "Track colour, size and material for each SKU."
+msgstr "Fuatilia rangi, ukubwa na nyenzo kwa kila bidhaa."
+
+msgid "Unit conversion"
+msgstr "Ubadilishaji wa vipimo"
+
+msgid "Sell cartons, packs and pieces from the same stock."
+msgstr "Uza katoni, pakiti na vipande kutoka stoo moja."
+
+msgid "Batch and expiry"
+msgstr "Batch na muda wa matumizi"
+
+msgid "Track lots and expiry dates."
+msgstr "Fuatilia batch na tarehe za mwisho wa matumizi."
+
+msgid "Serial and IMEI"
+msgstr "Serial na IMEI"
+
+msgid "Track each device and its sales history."
+msgstr "Tambua kila kifaa na historia yake ya mauzo."
+
+msgid "Warranty"
+msgstr "Udhamini"
+
+msgid "Record warranty periods for sold devices."
+msgstr "Rekodi muda wa dhamana kwa vifaa vilivyouzwa."
+
+msgid "Wholesale pricing"
+msgstr "Bei za jumla"
+
+msgid "Set prices based on quantity."
+msgstr "Weka bei kulingana na kiasi."
+
+msgid "Quick keys"
+msgstr "Vifungo vya haraka"
+
+msgid "Select frequently sold products quickly at the till."
+msgstr "Chagua bidhaa zinazouzwa mara nyingi kwa haraka."
+
+msgid "Hold and resume"
+msgstr "Hifadhi na endelea na kikapu"
+
+msgid "Save and resume a sales cart across sessions."
+msgstr "Hifadhi kikapu cha mauzo na uendelee baadaye."
+
+msgid "Blind cash count"
+msgstr "Hesabu ya fedha bila kuona salio"
+
+msgid "Count cash before closing a shift."
+msgstr "Hesabu fedha kabla ya kufunga zamu."
+
+msgid "Part numbers and shelves"
+msgstr "Namba za vipuri na rafu"
+
+msgid "Search by part number and shelf location."
+msgstr "Tafuta kwa namba ya kipuri na mahali kilipo."
+
+msgid "Damage tracking"
+msgstr "Ufuatiliaji wa uharibifu"
+
+msgid "Record damaged goods and the reason."
+msgstr "Rekodi bidhaa zilizoharibika na sababu."
+
+msgid "Region"
+msgstr "Mkoa"
+
+msgid "District"
+msgstr "Wilaya"
+
+msgid "Ward"
+msgstr "Kata"
+
+msgid "Business Features"
+msgstr "Vipengele vya biashara"
+
+msgid "Paint Shop"
+msgstr "Duka la rangi"
+
+msgid "Chagua vipengele vya biashara yako. Taarifa zilizohifadhiwa hazitafutwa unapobadili uteuzi."
+msgstr "Chagua vipengele vya biashara yako. Taarifa zilizohifadhiwa hazitafutwa unapobadili uteuzi."
+
+msgid "Uteuzi umehifadhiwa."
+msgstr "Uteuzi umehifadhiwa."
+
+msgid "Rudi Stoo"
+msgstr "Rudi Stoo"
+
+msgid "Sajili batch / serial"
+msgstr "Sajili batch / serial"
+
+msgid "Taarifa za ziada za bidhaa"
+msgstr "Taarifa za ziada za bidhaa"
+
+msgid "Chagua eneo"
+msgstr "Chagua eneo"
+
+msgid "Hifadhi batch"
+msgstr "Hifadhi batch"
+
+msgid "Hifadhi kifaa"
+msgstr "Hifadhi kifaa"
+
+msgid "Mwisho wa matumizi"
+msgstr "Mwisho wa matumizi"
+
+msgid "Sajili batch au serial kwa stock ambayo tayari ipo kwenye eneo husika."
+msgstr "Sajili batch au serial kwa stock ambayo tayari ipo kwenye eneo husika."
+
+msgid "Taarifa za bidhaa"
+msgstr "Taarifa za bidhaa"
+
+msgid "Fedha ulizohesabu"
+msgstr "Fedha ulizohesabu"
+
+msgid "Fedha za kuanzia"
+msgstr "Fedha za kuanzia"
+
+msgid "Funga zamu"
+msgstr "Funga zamu"
+
+msgid "Fungua zamu"
+msgstr "Fungua zamu"
+
+msgid "Hesabu fedha taslimu zilizopo kabla ya kufunga zamu."
+msgstr "Hesabu fedha taslimu zilizopo kabla ya kufunga zamu."
+
+msgid "Jumuisha fedha zilizoingizwa au kutolewa, pamoja na marejesho ya fedha taslimu ambayo hayapo kwenye malipo yaliyorekodiwa."
+msgstr "Jumuisha fedha zilizoingizwa au kutolewa, pamoja na marejesho ya fedha taslimu ambayo hayapo kwenye malipo yaliyorekodiwa."
+
+msgid "Kufunga zamu"
+msgstr "Kufunga zamu"
+
+msgid "Marekebisho ya fedha"
+msgstr "Marekebisho ya fedha"
+
+msgid "Rudi mauzo"
+msgstr "Rudi mauzo"
+
+msgid "Sababu"
+msgstr "Sababu"
+
+msgid "Tofauti"
+msgstr "Tofauti"
+
+msgid "Zamu zilizofungwa"
+msgstr "Zamu zilizofungwa"
+
+msgid "Zilizohesabiwa"
+msgstr "Zilizohesabiwa"
+
+msgid "Zilizotarajiwa"
+msgstr "Zilizotarajiwa"
+
+msgid "Chagua kata"
+msgstr "Chagua kata"
+
+msgid "Chagua mkoa"
+msgstr "Chagua mkoa"
+
+msgid "Chagua mtaa au kijiji"
+msgstr "Chagua mtaa au kijiji"
+
+msgid "Chagua wilaya"
+msgstr "Chagua wilaya"
+
+msgid "Andika mtaa au kijiji ikiwa hakipo kwenye orodha"
+msgstr "Andika mtaa au kijiji ikiwa hakipo kwenye orodha"
+
+msgid "Chagua vipengele unavyohitaji. Unaweza kuvibadili kwenye Settings."
+msgstr "Chagua vipengele unavyohitaji. Unaweza kuvibadili kwenye Settings."
+
+msgid "Optional business features"
+msgstr "Vipengele vya ziada vya biashara"
+
+msgid "Street or village"
+msgstr "Mtaa au kijiji"
+
+msgid "Building, plot or landmark (optional)"
+msgstr "Jengo, kiwanja au alama ya eneo (hiari)"
+
+msgid "Aina ya marekebisho"
+msgstr "Aina ya marekebisho"
+
+msgid "Bidhaa zilizoharibika"
+msgstr "Bidhaa zilizoharibika"
+
+msgid "Marekebisho ya idadi"
+msgstr "Marekebisho ya idadi"
+
+msgid "Chagua kupunguza stoo kwa bidhaa zilizoharibika."
+msgstr "Chagua kupunguza stoo kwa bidhaa zilizoharibika."
+
+msgid "Chagua kifungashio"
+msgstr "Chagua kifungashio"
+
+msgid "Kifungashio"
+msgstr "Kifungashio"
+
+msgid "Kipande"
+msgstr "Kipande"
+
+msgid "Zamu"
+msgstr "Zamu"
+
+msgid "Stock haitoshi kwa idadi hii."
+msgstr "Stock haitoshi kwa idadi hii."
+
+msgid "Idadi ya serial lazima ilingane na idadi ya vifaa."
+msgstr "Idadi ya serial lazima ilingane na idadi ya vifaa."
+
+msgid "Imeshindikana kuhifadhi kikapu."
+msgstr "Imeshindikana kuhifadhi kikapu."
+
+msgid "Imeshindikana kupata vifungashio."
+msgstr "Imeshindikana kupata vifungashio."
+
+msgid "Ufuta kikapu hiki kilichohifadhiwa?"
+msgstr "Ufuta kikapu hiki kilichohifadhiwa?"
+
+msgid "Weka serial au IMEI ya kila kifaa, ukitenganisha kwa koma."
+msgstr "Weka serial au IMEI ya kila kifaa, ukitenganisha kwa koma."
+
+msgid "Bei za jumla zimesasishwa. Hakiki jumla kabla ya kulipa."
+msgstr "Bei za jumla zimesasishwa. Hakiki jumla kabla ya kulipa."
+
+msgid "Imeshindikana kufuta kikapu."
+msgstr "Imeshindikana kufuta kikapu."
+
+msgid "Tumia vipande vya msingi kwa proforma."
+msgstr "Tumia vipande vya msingi kwa proforma."
+
+msgid "Variant group"
+msgstr "Kundi la aina"
+
+msgid "Colour"
+msgstr "Rangi"
+
+msgid "Size"
+msgstr "Ukubwa"
+
+msgid "Material"
+msgstr "Nyenzo"
+
+msgid "Part number"
+msgstr "Namba ya kipuri"
+
+msgid "Shelf location"
+msgstr "Mahali kwenye rafu"
+
+msgid "Specifications"
+msgstr "Maelezo ya kiufundi"
+
+msgid "Condition"
+msgstr "Hali ya bidhaa"
+
+msgid "Warranty months"
+msgstr "Miezi ya dhamana"
+
+msgid "Base unit"
+msgstr "Kipimo cha msingi"
+
+msgid "Show in quick keys"
+msgstr "Onyesha kwenye vifungo vya haraka"
+
+msgid "Track batches"
+msgstr "Fuatilia batch"
+
+msgid "Track serial or IMEI"
+msgstr "Fuatilia serial au IMEI"
+
+msgid "Pack %(number)s name"
+msgstr "Jina la kifungashio %(number)s"
+
+msgid "Pack %(number)s units"
+msgstr "Vipimo vya kifungashio %(number)s"
+
+msgid "Pack %(number)s price"
+msgstr "Bei ya kifungashio %(number)s"
+
+msgid "Tier %(number)s minimum units"
+msgstr "Kiasi cha chini cha kiwango %(number)s"
+
+msgid "Tier %(number)s unit price"
+msgstr "Bei kwa kipimo ya kiwango %(number)s"
+
+msgid "Weka kiasi cha kifungashio"
+msgstr "Weka kiasi cha kifungashio"
+
+msgid "Kiasi si sahihi kwa kipimo hiki."
+msgstr "Kiasi si sahihi kwa kipimo hiki."
+
+msgid "Badili kiasi"
+msgstr "Badili kiasi"
+
+msgid "Warranty: %(months)s months"
+msgstr "Udhamini: miezi %(months)s"
+
+msgid "Price"
+msgstr "Bei"
+
+msgid "Full Daily Business Report"
+msgstr "Ripoti kamili ya biashara ya kila siku"
+
+msgid "Metric"
+msgstr "Kipimo"
+
+msgid "Value"
+msgstr "Thamani"
+
+msgid "Items"
+msgstr "Bidhaa"
+
+msgid "COGS"
+msgstr "Gharama ya bidhaa zilizouzwa"
+
+msgid "1. PRODUCTS SOLD"
+msgstr "1. BIDHAA ZILIZOUZWA"
+
+msgid "2. STOCK MOVEMENTS"
+msgstr "2. MIHAMAO YA STOO"
+
+msgid "3. TRANSFERS"
+msgstr "3. UHAMISHO"
+
+msgid "Detail"
+msgstr "Maelezo"
+
+msgid "User"
+msgstr "Mtumiaji"
+
+msgid "Ref"
+msgstr "Kumbukumbu"
+
+msgid "Hakuna stock movement"
+msgstr "No stock movements"
+
+msgid "Hakuna transfer"
+msgstr "No transfers"
+
+msgid "TRADECORE — FULL DAILY REPORT"
+msgstr "TRADECORE — RIPOTI KAMILI YA KILA SIKU"
+
+msgid "TRADECORE — MORNING BRIEF"
+msgstr "TRADECORE — MUHTASARI WA ASUBUHI"
+
+msgid "1. SALES — PRODUCT DETAIL"
+msgstr "1. MAUZO — MAELEZO YA BIDHAA"
+
+msgid "2. SALES TRANSACTIONS"
+msgstr "2. SALES TRANSACTIONS"
+
+msgid "3. STOCK IN"
+msgstr "3. STOCK IN"
+
+msgid "4. TRANSFERS"
+msgstr "4. TRANSFERS"
+
+msgid "5. RETURNS / DAMAGE / ADJUSTMENTS"
+msgstr "5. RETURNS / DAMAGE / ADJUSTMENTS"
+
+msgid "6. EXPENSES"
+msgstr "6. MATUMIZI"
+
+msgid "7. CLOSING STOCK — PRODUCTS UPDATED TODAY"
+msgstr "7. SALIO LA STOO — BIDHAA ZILIZOBADILIKA LEO"
+
+msgid "8. FINANCIAL SUMMARY"
+msgstr "8. MUHTASARI WA FEDHA"
+
+msgid "4. CLOSING STOCK"
+msgstr "4. SALIO LA STOO"
+
+msgid "5. EXPENSES"
+msgstr "5. MATUMIZI"
+
+msgid "Hakuna bidhaa iliyouzwa"
+msgstr "No products sold"
+
+msgid "Hakuna stock position"
+msgstr "No closing stock"
+
+msgid "Hakuna matumizi yaliyorekodiwa"
+msgstr "No expenses recorded"
+
+msgid "Sales receipt"
+msgstr "Risiti ya mauzo"
+
+msgid "Grand total"
+msgstr "Jumla kuu"
+
+msgid "Scan to verify receipt"
+msgstr "Scan kuthibitisha risiti"
+
+msgid "MAUZO YA JANA"
+msgstr "MAUZO YA JANA"
+
+msgid "BIDHAA ZILIZOUZWA"
+msgstr "BIDHAA ZILIZOUZWA"
+
+msgid "1. MAUZO — PRODUCT DETAIL"
+msgstr "1. MAUZO — PRODUCT DETAIL"
+
+msgid "6. MATUMIZI"
+msgstr "6. MATUMIZI"
+
+msgid "7. CLOSING STOCK — PRODUCT ZILIZOGUSWA LEO"
+msgstr "7. CLOSING STOCK — PRODUCT ZILIZOGUSWA LEO"
+
+msgid "8. MUHTASARI WA FEDHA"
+msgstr "8. MUHTASARI WA FEDHA"
+
+msgid "• Hakuna bidhaa iliyouzwa."
+msgstr "• Hakuna bidhaa iliyouzwa."
+
+msgid "• Hakuna bidhaa iliyouzwa siku hii."
+msgstr "• Hakuna bidhaa iliyouzwa siku hii."
+
+msgid "• Hakuna invoice/line ya mauzo."
+msgstr "• Hakuna invoice/line ya mauzo."
+
+msgid "• Hakuna Stock In."
+msgstr "• Hakuna Stock In."
+
+msgid "• Hakuna transfer."
+msgstr "• Hakuna transfer."
+
+msgid "• Hakuna return/damage/adjustment."
+msgstr "• Hakuna return/damage/adjustment."
+
+msgid "• Hakuna matumizi yaliyorekodiwa."
+msgstr "• Hakuna matumizi yaliyorekodiwa."
+
+msgid "• Hakuna stock position ya bidhaa zilizoguswa leo."
+msgstr "• Hakuna stock position ya bidhaa zilizoguswa leo."
+
+msgid "Ripoti kamili: PDF"
+msgstr "Ripoti kamili: PDF"
+
+msgid "Report for"
+msgstr "Taarifa ya"
+
+msgid "Total items"
+msgstr "Jumla ya bidhaa"
+
+msgid "Total sales"
+msgstr "Jumla ya mauzo"
+
+msgid "Total cost of goods sold"
+msgstr "Jumla ya gharama ya bidhaa zilizouzwa"
+
+msgid "Total profit"
+msgstr "Jumla ya faida"
+
+msgid "Total expenses"
+msgstr "Jumla ya matumizi"
+
+msgid "7. FINANCIAL SUMMARY"
+msgstr "7. MUHTASARI WA FEDHA"
+
+msgid "Full report: PDF"
+msgstr "Ripoti kamili: PDF"
+
+msgid "Sales less expenses"
+msgstr "Bakio ya mauzo ukitoa matumizi"
+
+msgid "Stock receipts"
+msgstr "Mizigo iliyoingia"
+
+msgid "Adjustments/checks"
+msgstr "Marekebisho na ukaguzi"
+
+msgid "No closing stock"
+msgstr "Hakuna salio la mwisho"
+
+msgid "No products sold"
+msgstr "Hakuna bidhaa iliyouzwa"
+
+msgid "No expenses recorded"
+msgstr "Hakuna matumizi yaliyorekodiwa"
+
+msgid "No stock movements"
+msgstr "Hakuna mihamao ya stoo"
+
+msgid "No transfers"
+msgstr "Hakuna uhamisho"
+
+msgid "TRADECORE — HABARI ZA ASUBUHI"
+msgstr "TRADECORE — HABARI ZA ASUBUHI"
+
+msgid "Taarifa ya"
+msgstr "Taarifa ya"
+
+msgid "Faida"
+msgstr "Faida"
+
+msgid "Bakio ya Mauzo − Matumizi"
+msgstr "Bakio ya Mauzo − Matumizi"
+
+msgid "Mizigo iliyoingia"
+msgstr "Mizigo iliyoingia"
+
+msgid "Uhamisho"
+msgstr "Uhamisho"
+
+msgid "Marekebisho na ukaguzi"
+msgstr "Marekebisho na ukaguzi"
+
+msgid "Na "
+msgstr "Na "
+
+msgid "Jumla ya mauzo"
+msgstr "Jumla ya mauzo"
+
+msgid "Jumla ya faida"
+msgstr "Jumla ya faida"
+
+msgid "Jumla ya matumizi"
+msgstr "Jumla ya matumizi"
+
+msgid "Jumla ya gharama ya bidhaa zilizouzwa"
+msgstr "Jumla ya gharama ya bidhaa zilizouzwa"
+
+msgid "Bidhaa hii imeisha dukani."
+msgstr "Bidhaa hii imeisha dukani."
+
+msgid "Weka supplier."
+msgstr "Chagua msambazaji."
+
+msgid "Weka jina la supplier."
+msgstr "Weka jina la msambazaji."
+
+msgid "Hakuna bidhaa za Stock In."
+msgstr "Hakuna bidhaa zilizoingizwa stooni."
+
+msgid "Vipimo vya sticker si sahihi (10–100 mm)."
+msgstr "Vipimo vya lebo si sahihi (10–100 mm)."
+
+msgid "Muundo wa bidhaa kwenye order si sahihi."
+msgstr "Muundo wa bidhaa kwenye agizo si sahihi."
+
+msgid "Weka quantity kati ya 1 na 1,000,000."
+msgstr "Weka idadi kati ya 1 na 1,000,000."
+
+msgid "Bidhaa haipo kwenye biashara hii. Refresh Inventory ujaribu tena."
+msgstr "Bidhaa haipo kwenye biashara hii. Sasisha orodha ya stoo ujaribu tena."
+
+msgid "Hakuna item halali kwenye purchase request."
+msgstr "Hakuna bidhaa halali kwenye ombi la ununuzi."
+
+msgid "Bidhaa fulani haipo tena kwenye database."
+msgstr "Bidhaa haipo tena kwenye hifadhidata."
+
+msgid "Bidhaa hii ina ufuatiliaji wa batch au serial. Rekodi zake lazima zisawazishwe kabla ya operesheni hii."
+msgstr "Bidhaa hii inafuatiliwa kwa kundi au namba tambulishi. Sawazisha rekodi zake kabla ya kuendelea."
+
+msgid "Taarifa za batch si sahihi."
+msgstr "Taarifa za kundi la bidhaa si sahihi."
+
+msgid "Idadi ya batch imezidi stock ya eneo hili."
+msgstr "Idadi ya kundi la bidhaa imezidi stoo ya eneo hili."
+
+msgid "Tarehe ya batch hii inatofautiana na iliyohifadhiwa."
+msgstr "Tarehe ya kundi hili inatofautiana na iliyohifadhiwa."
+
+msgid "Weka serial au IMEI halali zisizojirudia."
+msgstr "Weka namba tambulishi au IMEI halali zisizojirudia."
+
+msgid "Hakuna stock ya ziada ya kusajili kifaa hiki."
+msgstr "Hakuna bidhaa za ziada za kusajili kifaa hiki."
+
+msgid "Stock ya eneo hili haipo."
+msgstr "Hakuna rekodi ya stoo ya eneo hili."
+
+msgid "Sajili batch za stock yote ya bidhaa hii kabla ya kuuza."
+msgstr "Sajili makundi ya bidhaa zote zilizopo kabla ya kuuza."
+
+msgid "Stock halali haitoshi. Bidhaa zilizoisha muda haziuzwi."
+msgstr "Bidhaa halali hazitoshi. Bidhaa zilizoisha muda haziuzwi."
+
+msgid "Sajili serial za stock yote ya bidhaa hii kabla ya kuuza."
+msgstr "Sajili namba tambulishi za bidhaa zote zilizopo kabla ya kuuza."
+
+msgid "Weka serial au IMEI moja kwa kila kifaa kinachouzwa."
+msgstr "Weka namba tambulishi au IMEI moja kwa kila kifaa kinachouzwa."
+
+msgid "Serial au IMEI haipo kwenye stock ya eneo hili."
+msgstr "Namba tambulishi au IMEI haipo kwenye stoo ya eneo hili."
+
+msgid "Rekodi za batch za mauzo haya hazijakamilika."
+msgstr "Rekodi za makundi ya bidhaa za mauzo haya hazijakamilika."
+
+msgid "Rekodi za serial za mauzo haya hazijakamilika."
+msgstr "Rekodi za namba tambulishi za mauzo haya hazijakamilika."
+
+msgid "Kiasi hiki hakiwezi kubadilishwa kuwa vipimo kamili vya stoo."
+msgstr "Kiasi hiki hakiwezi kubadilishwa kuwa vipimo kamili vya msingi."
+
+msgid "Chagua eneo, scan bidhaa, hakiki stock ya mfumo na uweke idadi halisi."
+msgstr "Chagua eneo, skani bidhaa, hakiki idadi ya mfumo na uweke idadi halisi."
+
+msgid "Stock ya sasa itaonekana unaposcani bidhaa."
+msgstr "Idadi iliyopo itaonekana unaposkani bidhaa."
+
+msgid "Umebadilisha eneo. Scan tena bidhaa hii kwenye eneo jipya."
+msgstr "Umebadilisha eneo. Skani bidhaa hii tena kwenye eneo jipya."
+
+msgid "Hakuna mzigo wa kupokea Store."
+msgstr "Hakuna mzigo wa kupokea stooni."
+
+msgid "Andika sababu ya adjustment kabla ya kuendelea."
+msgstr "Andika sababu ya marekebisho kabla ya kuendelea."
+
+
+#: pos_app/templates/partials/season_greeting.html
+msgid "Merry Christmas and Happy New Year"
+msgstr "Krismasi Njema na Heri ya Mwaka Mpya"

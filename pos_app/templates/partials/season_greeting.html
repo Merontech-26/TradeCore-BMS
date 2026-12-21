@@ -1,0 +1,8 @@
+{% load i18n %}
+{% if season_greeting_enabled %}
+<div class="tc-season tc-season--{{ season_variant|default:'banner' }}">
+  <span class="tc-season-spark" aria-hidden="true">✦</span>
+  <span>{% trans "Merry Christmas and Happy New Year" %}</span>
+  <span class="tc-season-spark" aria-hidden="true">✧</span>
+</div>
+{% endif %}

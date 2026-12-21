@@ -4,6 +4,8 @@
 <html lang="{{ LANGUAGE_CODE|default:'sw' }}" dir="{% if LANGUAGE_CODE == 'ar' %}rtl{% else %}ltr{% endif %}" translate="no">
 <head>
     <meta charset="UTF-8">
+    <script>window.gettext = function (message) { return message; };</script>
+    <script src="{% url 'tradecore_jsi18n' %}"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow, noarchive">
     {% if request.user.is_authenticated %}{{ request.user.profile.ui_preferences|default_if_none:"{}"|json_script:"tradecore-ui-preferences" }}{% endif %}
@@ -371,6 +373,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'tradecore-icon-180.png' %}">
     <link rel="icon" type="image/png" sizes="192x192" href="{% static 'tradecore-icon-192.png' %}">
     <link rel="stylesheet" href="{% static 'tradecore_pwa.css' %}?v=1.3.9-pos-scroll4">
+    <link rel="stylesheet" href="{% static 'tradecore_season.css' %}">
     <style id="tradecore-pwa-critical-visibility">
         /* Critical visibility guard: keeps PWA-only surfaces out of desktop even if the custom stylesheet is loading late. */
         .tradecore-mobile-only, .tradecore-mobile-sheet, #tradecoreMobileTabbar { display: none !important; }
@@ -1157,6 +1160,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
     <div class="tradecore-launch-content">
         <img class="tradecore-launch-icon" src="{% static 'tradecore-icon-512.png' %}" alt="TradeCore" width="144" height="144" fetchpriority="high">
         <div class="tradecore-launch-wordmark">TradeCore</div>
+        {% include 'partials/season_greeting.html' with season_variant="splash" %}
         <div class="tradecore-launch-indicator" aria-label="{% trans 'Inafungua TradeCore' %}"><span></span><span></span><span></span></div>
     </div>
 </div>
@@ -1167,7 +1171,8 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
     <div class="tradecore-launch-content">
       <img class="tradecore-launch-icon" src="{% static 'tradecore-icon-512.png' %}" alt="TradeCore" width="144" height="144">
       <div class="tradecore-launch-wordmark">TradeCore</div>
-      <div class="tradecore-launch-indicator" aria-label="{% trans 'Inafungua TradeCore' %}"><span></span><span></span><span></span></div>
+      {% include 'partials/season_greeting.html' with season_variant="splash" %}
+        <div class="tradecore-launch-indicator" aria-label="{% trans 'Inafungua TradeCore' %}"><span></span><span></span><span></span></div>
     </div>
   </div>
   <div class="tradecore-lock-user">
@@ -1405,6 +1410,7 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
 
         <!-- Global Base keeps the current store name beside the avatar and a day + date row. Page-specific clock displays stay on their own pages. -->
 
+        {% include 'partials/season_greeting.html' with season_variant="banner" %}
         {% block content %}
         {% endblock %}
 
@@ -1936,10 +1942,11 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
             </header>
             <form id="businessProfileForm" action="{% url 'business_profile_settings_api' %}" method="post" enctype="multipart/form-data" onsubmit="hifadhiBusinessProfile(event)" class="min-h-0 flex-1 overflow-y-auto">
                 {% csrf_token %}
+                <div class="px-5 pt-4"><a href="{% url 'business_features' %}" class="inline-flex rounded-xl bg-purple-100 px-4 py-2 text-sm font-bold text-purple-900">{% trans "Business Features" %}</a></div>
                 <div class="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 sm:p-6">
                     <label class="text-xs font-bold text-slate-700">{% trans "Jina la biashara" %}<input name="jina_la_duka" type="text" maxlength="150" required value="{{ business_duka.jina_la_duka|default:'' }}" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold outline-none focus:border-purple-500"></label>
                     <label class="text-xs font-bold text-slate-700">{% trans "Aina ya biashara" %}<select name="business_type" required class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold outline-none focus:border-purple-500">
-                        <option value="FASHION" {% if business_duka.business_type == 'FASHION' %}selected{% endif %}>{% trans 'Fashion & Clothing' %}</option><option value="COMPUTERS" {% if business_duka.business_type == 'COMPUTERS' %}selected{% endif %}>{% trans 'Computers & Electronics' %}</option><option value="SUPERMARKET" {% if business_duka.business_type == 'SUPERMARKET' %}selected{% endif %}>{% trans 'Supermarket / Grocery' %}</option><option value="COSMETICS" {% if business_duka.business_type == 'COSMETICS' %}selected{% endif %}>{% trans 'Cosmetics & Beauty' %}</option><option value="PHARMACY" {% if business_duka.business_type == 'PHARMACY' %}selected{% endif %}>{% trans 'Pharmacy / Health Shop' %}</option><option value="HARDWARE" {% if business_duka.business_type == 'HARDWARE' %}selected{% endif %}>{% trans 'Hardware & Building Materials' %}</option><option value="RESTAURANT" {% if business_duka.business_type == 'RESTAURANT' %}selected{% endif %}>{% trans 'Restaurant / Food' %}</option><option value="STATIONERY" {% if business_duka.business_type == 'STATIONERY' %}selected{% endif %}>{% trans 'Stationery & Bookshop' %}</option><option value="PHONES" {% if business_duka.business_type == 'PHONES' %}selected{% endif %}>{% trans 'Mobile Phones & Accessories' %}</option><option value="AUTOPARTS" {% if business_duka.business_type == 'AUTOPARTS' %}selected{% endif %}>{% trans 'Auto Parts' %}</option><option value="FURNITURE" {% if business_duka.business_type == 'FURNITURE' %}selected{% endif %}>{% trans 'Furniture & Home' %}</option><option value="GENERAL" {% if not business_duka.business_type or business_duka.business_type == 'GENERAL' %}selected{% endif %}>{% trans 'General Retail' %}</option>
+                        <option value="FASHION" {% if business_duka.business_type == 'FASHION' %}selected{% endif %}>{% trans 'Fashion & Clothing' %}</option><option value="COMPUTERS" {% if business_duka.business_type == 'COMPUTERS' %}selected{% endif %}>{% trans 'Computers & Electronics' %}</option><option value="SUPERMARKET" {% if business_duka.business_type == 'SUPERMARKET' %}selected{% endif %}>{% trans 'Supermarket / Grocery' %}</option><option value="COSMETICS" {% if business_duka.business_type == 'COSMETICS' %}selected{% endif %}>{% trans 'Cosmetics & Beauty' %}</option><option value="PHARMACY" {% if business_duka.business_type == 'PHARMACY' %}selected{% endif %}>{% trans 'Pharmacy / Health Shop' %}</option><option value="HARDWARE" {% if business_duka.business_type == 'HARDWARE' %}selected{% endif %}>{% trans 'Hardware & Building Materials' %}</option><option value="RESTAURANT" {% if business_duka.business_type == 'RESTAURANT' %}selected{% endif %}>{% trans 'Restaurant / Food' %}</option><option value="STATIONERY" {% if business_duka.business_type == 'STATIONERY' %}selected{% endif %}>{% trans 'Stationery & Bookshop' %}</option><option value="PHONES" {% if business_duka.business_type == 'PHONES' %}selected{% endif %}>{% trans 'Mobile Phones & Accessories' %}</option><option value="AUTOPARTS" {% if business_duka.business_type == 'AUTOPARTS' %}selected{% endif %}>{% trans 'Auto Parts' %}</option><option value="FURNITURE" {% if business_duka.business_type == 'FURNITURE' %}selected{% endif %}>{% trans 'Furniture & Home' %}</option><option value="PAINT" {% if business_duka.business_type == 'PAINT' %}selected{% endif %}>{% trans 'Paint Shop' %}</option><option value="GENERAL" {% if not business_duka.business_type or business_duka.business_type == 'GENERAL' %}selected{% endif %}>{% trans 'General Retail' %}</option>
                     </select></label>
                     <label class="text-xs font-bold text-slate-700 sm:col-span-2">{% trans "Location / anwani ya biashara" %}<input name="anwani_au_mahali" type="text" maxlength="150" value="{{ business_duka.anwani_au_mahali|default:'' }}" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold outline-none focus:border-purple-500"></label>
                     <label class="text-xs font-bold text-slate-700">{% trans "Simu ya biashara" %}<input name="simu" type="tel" maxlength="30" required value="{{ business_duka.simu|default:'' }}" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold outline-none focus:border-purple-500"></label>
@@ -2116,16 +2123,28 @@ html.dark[data-theme="olive-dark"] [class~="divide-purple-950"] > :not([hidden])
                 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
             </div>
             <h3 class="text-xl font-black text-gray-900 mb-2">{% trans "Je, unataka kutoka?" %}</h3>
+            {% if cash_shift_open %}
+            <p class="text-sm text-gray-500 mb-4">{% trans "Una zamu iliyo wazi. Hesabu fedha na ufunge zamu kabla ya kutoka." %}</p>
+
+            {% else %}
             <p class="text-sm text-gray-500 mb-6">{% trans "Ukitoka utatakiwa kuingiza tena nywila ili kuingia kwenye TradeCore POS." %}</p>
+            {% endif %}
+            {% if cash_shift_available and not cash_shift_open %}
+            <a href="{% url 'cash_shift' %}" class="mb-4 block font-bold text-purple-700">{% trans "Angalia zamu" %}</a>
+            {% endif %}
             <div class="flex gap-3">
                 <button type="button" onclick="fungaLogoutModal()" class="flex-1 px-4 py-2.5 bg-gray-100 text-gray-700 font-bold rounded-xl text-sm hover:bg-gray-200 transition-all">{% trans "Baki Hapa" %}</button>
             
+                {% if cash_shift_open %}
+                <a href="{% url 'cash_shift' %}?signout=1" class="flex-1 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-gray-900">{% trans "Funga zamu na utoke" %}</a>
+                {% else %}
                 <form method="POST" action="{% url 'logout' %}" class="flex-1 flex">
     {% csrf_token %}
     <button type="submit" class="w-full px-4 py-2.5 bg-rose-600 text-white font-bold rounded-xl shadow-md text-sm hover:bg-rose-700 transition-all flex items-center justify-center">
         {% trans "Thibitisha Kutoka" %}
     </button>
 </form>
+                {% endif %}
 
             </div>
         </div>

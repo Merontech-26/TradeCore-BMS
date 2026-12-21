@@ -5413,3 +5413,8 @@ msgstr "حالة المخزون"
 msgid "Chagua kipindi na uchambue mauzo, matumizi, faida na cash flow."
 msgstr "اختر فترة لتحليل المبيعات والمصروفات والأرباح والتدفق النقدي."
 
+
+
+#: pos_app/templates/partials/season_greeting.html
+msgid "Merry Christmas and Happy New Year"
+msgstr "عيد ميلاد مجيد وعام جديد سعيد"

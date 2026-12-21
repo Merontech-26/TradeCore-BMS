@@ -965,6 +965,7 @@ body:has(#posContainer) #paymentDock {
 
 <div id="productSearchModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md hidden items-center justify-center z-[120] p-4">
   <div id="productSearchCard" class="bg-white w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden">
+    {% include 'partials/season_greeting.html' with season_variant="search" %}
     <div class="p-5 border-b border-gray-100 flex items-center gap-3">
       <input id="productSearchInput" autocomplete="off" type="text" placeholder="{% trans "Andika jina / barcode..." %}" class="flex-1 px-4 py-3 rounded-2xl bg-gray-50 border border-gray-200 font-bold outline-none focus:border-purple-900">
       <button type="button" onclick="fungaProductSearch()" class="w-11 h-11 rounded-xl bg-gray-100 text-gray-500">&times;</button>
@@ -1145,6 +1146,7 @@ body:has(#posContainer) #paymentDock {
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                 <span id="liveTime">00:00:00</span>
             </div>
+            {% if pos_shift_enabled %}<a href="{% url 'cash_shift' %}" class="pos-top-btn rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">{% trans "Zamu" %}</a>{% endif %}
             <button type="button" onclick="funguaRecentModal()" class="pos-top-btn bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-3 py-1.5 rounded-xl transition-all flex items-center justify-center gap-1.5 text-xs whitespace-nowrap shadow-sm">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                 {% trans "Mauzo ya Nyuma" %}
@@ -1169,11 +1171,21 @@ body:has(#posContainer) #paymentDock {
                 <span id="liveDate" class="text-[10px] font-black tracking-wide text-gray-700">—</span>
             </div>
         </div>
-        <div id="searchForm" class="pos-search-compact relative bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center gap-2 w-full transition-all duration-300 z-10 cursor-text" onclick="funguaProductSearch()">
-            <div class="pl-3 text-gray-400 shrink-0">
+        {% if pos_quick_products %}
+        <div class="flex flex-wrap gap-2 rounded-xl bg-purple-50 p-2">
+          {% for p in pos_quick_products %}
+          <button type="button" class="rounded-lg bg-white px-3 py-2 text-xs font-bold text-purple-900"
+            onclick="addQuickProduct('{{ p.pk }}')">{{ p.jina_la_bidhaa }}</button>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <div id="searchForm" class="pos-search-compact relative bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center gap-2 w-full transition-all duration-300 z-10">
+            <button type="button" onclick="funguaProductSearch()" aria-haspopup="dialog" aria-controls="productSearchModal" class="flex min-w-0 flex-1 items-center gap-2 py-2 text-left">
+            <span class="pl-3 text-gray-400 shrink-0">
                 <svg class="w-5 h-5 text-purple-900" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 21-6-6m2-5a7 7 0 1 0-14 0 7 7 0 0 0 14 0z"></path></svg>
-            </div>
+            </span>
             <span class="flex-1 text-xs font-bold text-gray-500 truncate">{% trans "Tafuta bidhaa kwa jina au barcode..." %}</span>
+            </button>
             <!-- SURGERY: Imeongezwa lg:hidden ili isionekane kwenye Desktop -->
             <button type="button" class="tradecore-mobile-scan-inline lg:hidden" data-tradecore-open-scanner aria-label="{% trans "Scan barcode kwa kamera" %}" aria-haspopup="dialog" aria-controls="tradecoreScannerSheet">⌁ <span>{% trans "Scan" %}</span></button>
         </div>
@@ -1206,6 +1218,7 @@ body:has(#posContainer) #paymentDock {
                         data-price="{{ bidhaa.bei_ya_kuuzia }}" 
                         data-stock="{{ bidhaa.pos_stock|default:0 }}"
                         data-barcode="{{ bidhaa.barcode|default:'' }}"
+                        data-tracked="{{ bidhaa.retail_profile.track_devices|yesno:'1,0' }}"
                         class="product-card active-product bg-white rounded-xl p-2.5 border border-gray-100 shadow-sm hover:shadow-md hover:border-purple-300 transition-all cursor-pointer group flex flex-col justify-between active:scale-95">
                         <div>
                             <div class="pos-product-media h-14 bg-gradient-to-br from-gray-50 to-purple-50/70 rounded-lg mb-1.5 overflow-hidden flex items-center justify-center relative group-hover:from-purple-50 group-hover:to-white transition-colors" data-ai-product-image="{{ bidhaa.id }}">
@@ -2412,7 +2425,7 @@ function funguaMarekebishoModal(aina) {
 
     const subtotal =
         cart.reduce(
-            (sum, item) => sum + ((parseFloat(item.price) || 0) * (parseInt(item.qty) || 0)),
+            (sum, item) => sum + ((parseFloat(item.price) || 0) * (Number(item.qty) || 0)),
             0
         );
     const currentDiscountAmount =
@@ -2434,17 +2447,17 @@ function funguaMarekebishoModal(aina) {
     if (historyValue) {
         historyValue.textContent = currentValue > 0
             ? (currentType === 'PERCENT' ? currentValue + '%' : 'TZS ' + formatMoney(currentValue))
-                + ' · thamani ya sasa TZS ' + formatMoney(currentAppliedAmount)
-            : 'Hakuna marekebisho yaliyowekwa bado.';
+                + ' · ' + gettext('Thamani ya sasa') + ' TZS ' + formatMoney(currentAppliedAmount)
+            : gettext("Hakuna marekebisho yaliyowekwa bado.");
     }
     if (historyHint) {
         historyHint.textContent = currentValue > 0
-            ? 'Badili kiasi hapa; thamani mpya itachukua nafasi ya hii kabla ya kuuza.'
-            : 'Andika kiasi cha marekebisho unachotaka kutumia kwenye kikapu hiki.';
+            ? gettext("Badili kiasi hapa; thamani mpya itachukua nafasi ya hii kabla ya kuuza.")
+            : gettext("Andika kiasi cha marekebisho unachotaka kutumia kwenye kikapu hiki.");
     }
     if (removeButton) {
         removeButton.classList.toggle('hidden', !(currentValue > 0));
-        removeButton.textContent = aina === 'PUNGUZO' ? 'Ondoa punguzo' : 'Ondoa ongezeko';
+        removeButton.textContent = aina === 'PUNGUZO' ? gettext("Ondoa punguzo") : gettext("Ondoa ongezeko");
     }
 
     const typeEl =
@@ -2468,13 +2481,13 @@ function funguaMarekebishoModal(aina) {
     if (aina === 'PUNGUZO') {
 
         if (title) {
-            title.innerText = 'Weka Punguzo';
+            title.innerText = gettext("Weka punguzo");
             title.className =
                 'text-xl font-bold text-amber-600';
         }
 
         if (button) {
-            button.innerText = 'Tumia Punguzo';
+            button.innerText = gettext("Tumia punguzo");
             button.className =
                 'w-full bg-amber-500 hover:bg-amber-400 text-gray-900 font-black py-3.5 rounded-xl shadow-lg transition-all hover:scale-[1.02] mt-4';
         }
@@ -2482,13 +2495,13 @@ function funguaMarekebishoModal(aina) {
     } else {
 
         if (title) {
-            title.innerText = 'Weka Ongezeko';
+            title.innerText = gettext("Weka ongezeko");
             title.className =
                 'text-xl font-bold text-blue-600';
         }
 
         if (button) {
-            button.innerText = 'Tumia Ongezeko';
+            button.innerText = gettext("Tumia ongezeko");
             button.className =
                 'w-full bg-blue-500 hover:bg-blue-400 text-white font-black py-3.5 rounded-xl shadow-lg transition-all hover:scale-[1.02] mt-4';
         }
@@ -2526,7 +2539,7 @@ function applyDiscount() {
                 sum +
                 (
                     (parseFloat(item.price) || 0) *
-                    (parseInt(item.qty) || 0)
+                    (Number(item.qty) || 0)
                 ),
             0
         );
@@ -2606,7 +2619,7 @@ function updateAdjustmentBadges() {
                 sum +
                 (
                     (parseFloat(item.price) || 0) *
-                    (parseInt(item.qty) || 0)
+                    (Number(item.qty) || 0)
                 ),
             0
         );
@@ -2672,7 +2685,7 @@ function calculateTotal() {
                 sum +
                 (
                     (parseFloat(item.price) || 0) *
-                    (parseInt(item.qty) || 0)
+                    (Number(item.qty) || 0)
                 ),
             0
         );
@@ -2779,6 +2792,7 @@ function addFromCard(element) {
 
     const id =
         element.getAttribute('data-id');
+    const sourceCard = document.querySelector('#productGridContainer .product-card[data-id="' + CSS.escape(id) + '"]');
 
     const name =
         element.getAttribute('data-name');
@@ -2806,7 +2820,7 @@ function addFromCard(element) {
 
     if (existingItem) {
 
-        if (existingItem.qty < stock) {
+        if (existingItem.qty + 1 <= (existingItem.maxStock ?? stock)) {
 
             existingItem.qty += 1;
 
@@ -2827,7 +2841,11 @@ function addFromCard(element) {
 
             qty: 1,
 
-            maxStock: stock
+            maxStock: stock,
+            baseStock: stock,
+            basePrice: price,
+            tracked: sourceCard?.dataset.tracked === '1',
+            pack_name: ''
 
         });
     }
@@ -2839,6 +2857,7 @@ function addFromCard(element) {
 
     renderCart();
     writePosDraft();
+    updateCartTier(cart.find(item => item.id === id));
 
     const itemInCart = cart.find(item => item.id === id);
     if (itemInCart && itemInCart.qty >= stock) {
@@ -2853,6 +2872,107 @@ function addFromCard(element) {
 // UPDATE QUANTITY
 // =========================================================
 
+const productOptionsUrl = "{% url 'product_options' 0 %}";
+function addQuickProduct(id) {
+    const card=document.querySelector('#productGridContainer .product-card[data-id="' + CSS.escape(id) + '"]');
+    if(card) addFromCard(card);
+}
+const retailOptionCache = new Map();
+async function updateCartTier(item) {
+    {% if pos_wholesale_enabled %}
+    if (!item || item.pack_name) return false;
+    try {
+        if (!retailOptionCache.has(item.id)) {
+            retailOptionCache.set(item.id, fetch(productOptionsUrl.replace('/0/', '/' + encodeURIComponent(item.id) + '/'))
+                .then(r => { if(!r.ok) throw new Error('options'); return r.json(); }));
+        }
+        const options=await retailOptionCache.get(item.id);
+        if (!cart.includes(item) || item.pack_name) return false;
+        const old=item.price;
+        let price=Number(item.basePrice ?? item.price);
+        for (const tier of options.tiers || []) if(item.qty >= tier.qty) price=Number(tier.price);
+        item.price=price;
+        if (old !== price) { renderCart(); writePosDraft(); return true; }
+    } catch (_) { retailOptionCache.delete(item.id); }
+    {% endif %}
+    return false;
+}
+
+async function chooseCartPack(id) {
+    const item = cart.find(x => x.id === id);
+    if (!item) return;
+    try {
+        const response = await fetch(productOptionsUrl.replace('/0/', '/' + encodeURIComponent(id) + '/'));
+        if (!response.ok) throw new Error('options');
+        const data = await response.json();
+        const dialog = document.createElement('dialog');
+        dialog.style.cssText = 'border:0;border-radius:18px;padding:24px;max-width:90vw';
+        const title = document.createElement('h3');
+        title.textContent = '{% trans "Chagua kifungashio" %}';
+        dialog.append(title);
+        const options = [{name:'', factor:1, price:item.basePrice || item.price}, ...data.packs];
+        options.forEach(pack => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.style.cssText = 'display:block;width:100%;text-align:left;padding:12px;margin:4px 0;background:#f4efff;border-radius:10px';
+            button.textContent = (pack.name || '{% trans "Kipande" %}') + ' · TZS ' + formatMoney(pack.price);
+            button.onclick = () => {
+                const max = (item.baseStock || item.maxStock) / pack.factor;
+                let nextQty = item.qty;
+                if (!pack.name && item.pack_name) nextQty = Math.round(item.qty * (item.packFactor || 1));
+                if (pack.name && (nextQty > max || Math.abs(nextQty * pack.factor - Math.round(nextQty * pack.factor)) > 0.000001)) {
+                    const gcd = (a,b) => b ? gcd(b,a%b) : a;
+                    const step = 1 / gcd(pack.factor, 1000);
+                    nextQty = Math.floor(Math.min(1,max) / step + 0.0000001) * step;
+                }
+                if (nextQty <= 0 || nextQty > max) { showToast('{% trans "Stock haitoshi kwa idadi hii." %}'); return; }
+                item.qty = Math.round(nextQty * 1000) / 1000;
+                item.pack_name = pack.name;
+                item.price = Number(pack.price);
+                item.maxStock = max;
+                item.packFactor = pack.factor;
+                if (!pack.name) updateCartTier(item);
+                renderCart(); writePosDraft(); dialog.close(); dialog.remove();
+            };
+            dialog.append(button);
+        });
+        const cancel = document.createElement('button');
+        cancel.textContent = '{% trans "Funga" %}';
+        cancel.onclick = () => { dialog.close(); dialog.remove(); };
+        dialog.append(cancel); document.body.append(dialog);
+        dialog.addEventListener('close', () => dialog.remove());
+        dialog.showModal();
+    } catch (_) { showToast('{% trans "Imeshindikana kupata vifungashio." %}'); }
+}
+function editPackQuantity(id) {
+    const item = cart.find(x => x.id === id);
+    if (!item || !item.pack_name) return;
+    const raw = window.prompt('{% trans "Weka kiasi cha kifungashio" %}', String(item.qty));
+    if (raw === null) return;
+    const qty = Number(raw.replace(',', '.'));
+    const base = qty * (item.packFactor || 1);
+    if (!Number.isFinite(qty) || qty <= 0 || qty > item.maxStock ||
+        Math.abs(qty * 1000 - Math.round(qty * 1000)) > 0.000001 ||
+        Math.abs(base - Math.round(base)) > 0.000001) {
+        showToast('{% trans "Kiasi si sahihi kwa kipimo hiki." %}'); return;
+    }
+    item.qty = qty;
+    renderCart(); writePosDraft();
+}
+async function prepareDeviceCodes() {
+    for (const item of cart) {
+        if (!item.tracked) continue;
+        const value = window.prompt('{% trans "Weka serial au IMEI ya kila kifaa, ukitenganisha kwa koma." %}',
+            (item.device_codes || []).join('\n'));
+        if (value === null) return false;
+        item.device_codes = value.split(/[,\n]+/).map(x => x.trim()).filter(Boolean);
+        const count = Math.round(item.qty * (item.packFactor || 1));
+        if (item.device_codes.length !== count || new Set(item.device_codes).size !== count) {
+            showToast('{% trans "Idadi ya serial lazima ilingane na idadi ya vifaa." %}'); return false;
+        }
+    }
+    return true;
+}
 function updateQty(id, delta) {
 
     const item =
@@ -2865,7 +2985,7 @@ function updateQty(id, delta) {
 
 
     const newQty =
-        item.qty + delta;
+        Math.round((Number(item.qty) + delta) * 1000) / 1000;
 
 
     if (
@@ -2882,7 +3002,7 @@ function updateQty(id, delta) {
 
     }
 
-    else if (newQty === 0) {
+    else if (newQty <= 0) {
 
         cart =
             cart.filter(
@@ -2896,6 +3016,7 @@ function updateQty(id, delta) {
 
     renderCart();
     writePosDraft();
+    updateCartTier(item);
 }
 
 
@@ -3108,6 +3229,11 @@ function renderCart() {
                         </span>
 
 
+                        {% if pos_packs_enabled %}
+                        <button type="button" class="text-xs font-bold text-purple-700" onclick="chooseCartPack('${item.id}')">{% trans "Kifungashio" %}</button>
+                        ${item.pack_name ? `<button type="button" class="text-xs font-bold text-purple-700" onclick="editPackQuantity('${item.id}')">${escapeHtml(item.pack_name)} · {% trans "Badili kiasi" %}</button>` : ''}
+
+                        {% endif %}
                         <div class="flex items-center bg-gray-100 rounded-lg p-0.5 cart-item-quantity">
 
                             <button
@@ -3561,15 +3687,43 @@ function cardMatches(card, term, category, stock, minPrice, maxPrice){
     const maxMatch=maxPrice===''||price<=parseFloat(maxPrice);
     return textMatch&&catMatch&&stockMatch&&minMatch&&maxMatch;
 }
-function renderProductSearchResults(){
+let productSearchSequence = 0;
+async function renderProductSearchResults(){
     const box=document.getElementById('productSearchResults'); if(!box) return;
     const term=document.getElementById('productSearchInput')?.value||'';
     const category=document.getElementById('posFilterCategory')?.value||'ALL';
     const stock=document.getElementById('posFilterStock')?.value||'ALL';
-    const min=document.getElementById('posMinPrice')?.value||''; const max=document.getElementById('posMaxPrice')?.value||'';
+    const min=document.getElementById('posMinPrice')?.value||'';
+    const max=document.getElementById('posMaxPrice')?.value||'';
+    const ticket=++productSearchSequence;
     const cards=[...document.querySelectorAll('#productGridContainer .product-card[data-id]')].filter(c=>cardMatches(c,term,category,stock,min,max));
-    if(!cards.length){ box.innerHTML='<div class="md:col-span-2 text-center py-12 text-gray-400 font-bold">Hakuna bidhaa inayolingana.</div>'; return; }
-    box.innerHTML=cards.slice(0,100).map(card=>`<button type="button" onclick="addFromCard(this); fungaProductSearch();" data-id="${card.dataset.id}" data-name="${escapeHtml(card.dataset.name||'')}" data-price="${card.dataset.price}" data-stock="${card.dataset.stock}" class="text-left bg-white border border-gray-100 rounded-2xl p-4 hover:border-purple-300 hover:shadow-md transition-all"><div class="flex items-start justify-between gap-3"><div><div class="font-black text-gray-900">${escapeHtml(card.dataset.name||'')}</div><div class="text-[11px] text-gray-500 mt-1">Barcode: ${escapeHtml(card.dataset.barcode||'-')}</div></div><div class="text-right"><div class="font-black text-purple-900">TZS ${formatMoney(card.dataset.price)}</div><div class="text-[11px] text-gray-400">Stock ${card.dataset.stock}</div></div></div></button>`).join('');
+    let results=cards.map(c=>({id:c.dataset.id,name:c.dataset.name,barcode:c.dataset.barcode,
+        selling_price:c.dataset.price,stock:c.dataset.stock}));
+    if (term.trim()) {
+        try {
+            const params=new URLSearchParams({q:term,category,stock,location:'shop',min_price:min,max_price:max});
+            const response=await fetch('{% url "product_search_api" %}?' + params);
+            if(response.ok) results=(await response.json()).results || [];
+        } catch (_) {}
+    }
+    if(ticket!==productSearchSequence) return;
+    box.replaceChildren();
+    if(!results.length) { box.textContent='{% trans "Hakuna bidhaa inayolingana." %}'; return; }
+    results.forEach(item => {
+        const button=document.createElement('button');
+        button.type='button';
+        button.className='text-left bg-white border border-gray-100 rounded-2xl p-4 hover:border-purple-300';
+        const title=document.createElement('strong'); title.textContent=item.name;
+        const detail=document.createElement('div'); detail.className='text-xs text-gray-500';
+        detail.textContent=[item.barcode,item.part_number,item.shelf,'TZS '+formatMoney(item.selling_price),'Stock '+item.stock].filter(Boolean).join(' · ');
+        button.append(title,detail);
+        button.onclick=()=>{
+            const bridge=document.createElement('button');
+            Object.assign(bridge.dataset,{id:String(item.id),name:item.name,price:item.selling_price,stock:item.stock});
+            if(addFromCard(bridge)!==false) fungaProductSearch();
+        };
+        box.append(button);
+    });
 }
 function escapeHtml(value){ const d=document.createElement('div'); d.textContent=String(value??''); return d.innerHTML; }
 
@@ -3585,7 +3739,7 @@ async function scanBarcodeValue(value){
     if(card){
         const cardStock = parseInt(card.dataset.stock || '0', 10) || 0;
         if (cardStock <= 0) {
-            showToast('⚠️ Bidhaa hii haina stock kwenye Duka.');
+            showToast(gettext("Bidhaa hii imeisha dukani."));
             return false;
         }
         return addFromCard(card) !== false;
@@ -3612,7 +3766,7 @@ async function scanBarcodeValue(value){
         bridge.dataset.stock=String(exact.stock||0);
         bridge.dataset.barcode=String(exact.barcode||'');
         if ((Number(exact.stock)||0) <= 0) {
-            showToast('⚠️ Bidhaa hii haina stock kwenye Duka.');
+            showToast(gettext("Bidhaa hii imeisha dukani."));
             return false;
         }
         return addFromCard(bridge) !== false;
@@ -3678,35 +3832,92 @@ function writePosDraft(){
     } catch(e) {}
 }
 function clearPosDraft(){ try { sessionStorage.removeItem(POS_DRAFT_KEY); } catch(e) {} }
-function readHeldSales(){
+const HELD_API = '{% url "held_carts_api" %}';
+let serverHeldSales = [];
+let holdBusy = false;
+function readLocalHeldSales(){
     try { return JSON.parse(localStorage.getItem(POS_HOLD_KEY) || '[]'); }
     catch(e){ return []; }
 }
-function writeHeldSales(items){ try { localStorage.setItem(POS_HOLD_KEY, JSON.stringify(items)); } catch(e) {} }
-function holdCurrentSale(){
-    if(!cart.length){ showToast(POS_I18N.noHeldToSave); return; }
-    const mtejaSelect=document.getElementById('mtejaSelect');
-    const holds=readHeldSales();
-    holds.unshift({
-        cart: JSON.parse(JSON.stringify(cart)),
-        currentDiscount,
-        currentMarkup,
-        currentDiscountType,
-        currentMarkupType,
-        mtejaId: mtejaSelect?.value || '',
-        customerLabel: mtejaSelect?.selectedOptions?.[0]?.text || POS_I18N.walkInCustomer,
-        savedAt: new Date().toISOString()
-    });
-    writeHeldSales(holds.slice(0,20));
-    clearCart(false, false);
-    clearPosDraft();
-    showToast(POS_I18N.savedToHold);
-    renderHeldSales();
+function writeLocalHeldSales(items){
+    try { localStorage.setItem(POS_HOLD_KEY, JSON.stringify(items)); return true; }
+    catch(e){ return false; }
+}
+function readHeldSales(){ return [...serverHeldSales, ...readLocalHeldSales()]; }
+async function refreshHeldSales(){
+    {% if pos_hold_enabled %}
+    try {
+        const response = await fetch(HELD_API, {credentials:'same-origin', headers:{'Accept':'application/json'}});
+        if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return;
+        const data = await response.json();
+        serverHeldSales = (data.carts || []).map(x => ({...x.payload, serverId:x.id, savedAt:x.created_at}));
+        renderHeldSales();
+    } catch (_) {}
+    {% endif %}
+}
+async function saveHeldPayload(payload){
+    {% if pos_hold_enabled %}
+    try {
+        const csrf = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+        const response = await fetch(HELD_API, {method:'POST', credentials:'same-origin',
+            headers:{'Content-Type':'application/json','X-CSRFToken':csrf,'Accept':'application/json'},
+            body:JSON.stringify(payload)});
+        if (!response.ok) throw new Error('save');
+        const data = await response.json();
+        serverHeldSales.unshift({...payload, serverId:data.id});
+        return true;
+    } catch (_) {
+        // Keep a local copy when the connection is unavailable.
+    }
+    {% endif %}
+    const local = readLocalHeldSales();
+    local.unshift(payload);
+    return writeLocalHeldSales(local);
+}
+function currentHeldPayload(){
+    const sel=document.getElementById('mtejaSelect');
+    return {cart:JSON.parse(JSON.stringify(cart)), currentDiscount, currentMarkup,
+        currentDiscountType, currentMarkupType, mtejaId:sel?.value || '',
+        customerLabel:sel?.selectedOptions?.[0]?.text || POS_I18N.walkInCustomer,
+        savedAt:new Date().toISOString()};
+}
+async function holdCurrentSale(){
+    if(!cart.length){ showToast(POS_I18N.noHeldToSave); return false; }
+    if(holdBusy) return false;
+    holdBusy = true;
+    try {
+        if(!await saveHeldPayload(currentHeldPayload())){
+            showToast('{% trans "Imeshindikana kuhifadhi kikapu." %}'); return false;
+        }
+        clearCart(false, false);
+        clearPosDraft();
+        showToast(POS_I18N.savedToHold);
+        renderHeldSales();
+        return true;
+    } finally { holdBusy = false; }
+}
+async function removeHeldSale(entry){
+    if(entry.serverId){
+        try {
+            const csrf=document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+            const response=await fetch(HELD_API+entry.serverId+'/', {method:'DELETE',
+                credentials:'same-origin',headers:{'X-CSRFToken':csrf,'Accept':'application/json'}});
+            if(!response.ok) return false;
+            serverHeldSales=serverHeldSales.filter(x=>x.serverId!==entry.serverId);
+        } catch (_) { return false; }
+    } else {
+        const local=readLocalHeldSales();
+        const idx=local.findIndex(x=>x.savedAt===entry.savedAt);
+        if(idx<0) return false;
+        local.splice(idx,1);
+        if(!writeLocalHeldSales(local)) return false;
+    }
+    return true;
 }
 function funguaHoldSales(){
     const modal=document.getElementById('holdSalesModal');
     if(!modal) return;
-    renderHeldSales(); modal.classList.remove('hidden'); modal.classList.add('flex'); document.body.classList.add('overflow-hidden');
+    renderHeldSales(); refreshHeldSales(); modal.classList.remove('hidden'); modal.classList.add('flex'); document.body.classList.add('overflow-hidden');
 }
 function fungaHoldSales(){
     const modal=document.getElementById('holdSalesModal');
@@ -3715,22 +3926,35 @@ function fungaHoldSales(){
 function renderHeldSales(){
     const box=document.getElementById('holdSalesList'); if(!box) return;
     const holds=readHeldSales();
-    if(!holds.length){ box.innerHTML='<div class="text-center py-12 text-gray-400 font-bold">Hakuna mauzo yaliyohold.</div>'; return; }
+    if(!holds.length){ box.innerHTML=`<div class="text-center py-12 text-gray-400 font-bold">${gettext("Hakuna mauzo yaliyohifadhiwa kwa muda.")}</div>`; return; }
     box.innerHTML=holds.map((h,i)=>{
-        const qty=(h.cart||[]).reduce((sum,it)=>sum+(parseInt(it.qty)||0),0);
-        const total=(h.cart||[]).reduce((sum,it)=>sum+(Number(it.price)||0)*(parseInt(it.qty)||0),0);
-        const when=new Date(h.savedAt||Date.now()).toLocaleString('sw-TZ');
+        const qty=(h.cart||[]).reduce((sum,it)=>sum+(Number(it.qty)||0),0);
+        const total=(h.cart||[]).reduce((sum,it)=>sum+(Number(it.price)||0)*(Number(it.qty)||0),0);
+        const when=new Date(h.savedAt||Date.now()).toLocaleString(document.documentElement.lang || 'sw');
         return `<div class="p-4 rounded-2xl border border-gray-100 bg-gray-50 flex items-center justify-between gap-3"><div class="min-w-0"><div class="font-black text-gray-900 truncate">${escapeHtml(h.customerLabel||POS_I18N.walkInCustomer)}</div><div class="text-[10px] text-gray-400 mt-1">${qty} items • ${when}</div><div class="text-sm font-black text-purple-900 mt-1">TZS ${formatMoney(total)}</div></div><div class="flex gap-2 shrink-0"><button type="button" class="px-3 py-2 rounded-xl bg-purple-900 text-white text-xs font-black" onclick="resumeHeldSale(${i})">{% trans 'Rejesha' %}</button><button type="button" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-black" onclick="deleteHeldSale(${i})">{% trans 'Futa' %}</button></div></div>`;
     }).join('');
 }
-function resumeHeldSale(index){
-    const holds=readHeldSales(); const h=holds[index]; if(!h) return;
-    if(cart.length && !confirm(POS_I18N.holdConflict)) return;
-    cart=JSON.parse(JSON.stringify(h.cart||[])); currentDiscount=Number(h.currentDiscount||0); currentMarkup=Number(h.currentMarkup||0); currentDiscountType=h.currentDiscountType || 'TZS'; currentMarkupType=h.currentMarkupType || 'TZS';
+async function resumeHeldSale(index){
+    const h=readHeldSales()[index]; if(!h || holdBusy) return;
+    if(cart.length){
+        if(!confirm(POS_I18N.holdConflict)) return;
+        if(!await holdCurrentSale()) return;
+    }
+    cart=JSON.parse(JSON.stringify(h.cart||[]));
+    currentDiscount=Number(h.currentDiscount||0); currentMarkup=Number(h.currentMarkup||0);
+    currentDiscountType=h.currentDiscountType || 'TZS'; currentMarkupType=h.currentMarkupType || 'TZS';
     const sel=document.getElementById('mtejaSelect'); if(sel) sel.value=h.mtejaId||'';
-    holds.splice(index,1); writeHeldSales(holds); updateMtejaDisplay(); updateAdjustmentBadges(); renderCart(); writePosDraft(); fungaHoldSales(); showToast(POS_I18N.heldSaleRestored);
+    updateMtejaDisplay(); updateAdjustmentBadges(); renderCart(); writePosDraft();
+    // Keep the saved copy if deletion fails so the cart cannot be lost.
+    await removeHeldSale(h);
+    renderHeldSales(); fungaHoldSales(); showToast(POS_I18N.heldSaleRestored);
 }
-function deleteHeldSale(index){ const holds=readHeldSales(); holds.splice(index,1); writeHeldSales(holds); renderHeldSales(); }
+async function deleteHeldSale(index){
+    const h=readHeldSales()[index]; if(!h) return;
+    if(!confirm('{% trans "Ufuta kikapu hiki kilichohifadhiwa?" %}')) return;
+    if(!await removeHeldSale(h)) showToast('{% trans "Imeshindikana kufuta kikapu." %}');
+    renderHeldSales();
+}
 function restorePosDraft(){
     const draft=readPosDraft();
     if(!draft || !Array.isArray(draft.cart) || !draft.cart.length) return false;
@@ -3739,8 +3963,10 @@ function restorePosDraft(){
         id: String(item.id),
         name: String(item.name || ''),
         price: Number(item.price || 0),
-        qty: Math.max(1, parseInt(item.qty, 10) || 1),
-        maxStock: Math.max(0, parseInt(item.maxStock, 10) || 0)
+        qty: Math.max(0.001, Number(item.qty) || 1),
+        maxStock: Math.max(0, Number(item.maxStock) || 0),
+        baseStock: item.baseStock, basePrice: item.basePrice, pack_name: item.pack_name || '',
+        packFactor: item.packFactor || 1, tracked: !!item.tracked, device_codes: item.device_codes || []
     }));
     currentDiscount = Number(draft.currentDiscount || 0);
     currentMarkup = Number(draft.currentMarkup || 0);
@@ -4264,7 +4490,7 @@ async function finishGlobalBarcodeScan(){
     resetBarcodeBuffer();
     if(!value || value.length < BARCODE_MIN_BURST_LENGTH) return false;
     const found=await scanBarcodeValue(value);
-    if(!found) showToast("⚠️ Barcode haikupatikana au bidhaa imeisha stoo!");
+    if(!found) showToast(gettext("Msimbo pau haukupatikana au bidhaa imeisha stoo!"));
     return found;
 }
 
@@ -4757,6 +4983,9 @@ document.addEventListener('keydown', event => {
 
 window.saveCurrentProforma = async function() {
     if (!cart.length) { showToast(POS_I18N.addProductFirst); return; }
+    if (cart.some(item => item.pack_name)) {
+        showToast('{% trans "Tumia vipande vya msingi kwa proforma." %}'); return;
+    }
     const button = document.getElementById('btnSaveProforma');
     const formData = new FormData();
     formData.append('csrfmiddlewaretoken', document.querySelector('#checkoutForm input[name="csrfmiddlewaretoken"]')?.value || '');
@@ -4805,6 +5034,9 @@ window.kamilishaMalipoNaSMS = async function() {
     const fullPaid = document.getElementById('fullAmountPaidInput');
     if (fullPaid) fullPaid.value = String(Number(calculateTotal() || 0));
 
+    const priceChanged = (await Promise.all(cart.map(updateCartTier))).some(Boolean);
+    if (priceChanged) { showToast('{% trans "Bei za jumla zimesasishwa. Hakiki jumla kabla ya kulipa." %}'); return; }
+    if (!await prepareDeviceCodes()) return;
     if (cartDataInput) cartDataInput.value = JSON.stringify(cart);
     if (mtejaIdInput) mtejaIdInput.value = mtejaId;
     if (punguzoInput) punguzoInput.value = String(currentDiscount || 0);
@@ -4938,7 +5170,7 @@ window.kamilishaMalipoNaSMS = async function() {
                 btn.classList.remove('opacity-70', 'cursor-not-allowed');
                 btn.disabled = false;
             }
-            showToast('Ombi limechukua muda mrefu. Kagua mauzo kwanza kabla ya kutuma tena.');
+            showToast(gettext("Ombi limechukua muda mrefu. Kagua mauzo kwanza kabla ya kutuma tena."));
             return;
         }
 

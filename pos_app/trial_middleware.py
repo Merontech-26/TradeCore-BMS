@@ -1,3 +1,4 @@
+from django.utils.translation import gettext as _
 from django.contrib import messages
 from django.shortcuts import redirect
 from django.urls import reverse
@@ -50,8 +51,8 @@ class TrialAndSubscriptionMiddleware:
                     if request.method not in self.SAFE_METHODS:
                         messages.info(
                             request,
-                            "Trial yako ya siku 30 imeisha. Taarifa zako bado zipo salama. "
-                            "Fungua Premium ili uanze kufanya shughuli za biashara tena.",
+                            _("Trial yako ya siku 30 imeisha. Taarifa zako bado zipo salama. "
+                            "Fungua Premium ili uanze kufanya shughuli za biashara tena."),
                         )
                         return redirect(self._billing_url())
 
