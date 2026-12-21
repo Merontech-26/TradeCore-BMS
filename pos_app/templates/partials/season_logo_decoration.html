@@ -1,0 +1,20 @@
+{% if season_greeting_enabled %}
+<span class="tc-season-garland" aria-hidden="true">
+  <svg viewBox="0 0 220 76" focusable="false">
+    <path d="M12 42Q110 -15 208 42" fill="none" stroke="#b78a38" stroke-width="3"/>
+    <path d="M14 39Q110 -10 206 39" fill="none" stroke="#176448" stroke-width="9" stroke-linecap="round"/>
+    <g fill="#2d8a60">
+      <path d="M24 32q-13-9-17-1 9 8 17 1m13-6q-9-12-16-8 5 10 16 8m15-6q-6-13-14-11 4 11 14 11m17-5Q61 3 55 5q3 10 14 10m17-4Q80 0 72 2q4 9 14 9m18-2q-4-11-12-9 2 9 12 9m18 0q4-11 12-9-2 9-12 9m18 2q6-11 14-9-4 9-14 9m17 4q8-12 14-10-3 10-14 10m17 5q6-13 14-11-4 11-14 11m15 6q9-12 16-8-5 10-16 8m13 6q13-9 17-1-9 8-17 1"/>
+    </g>
+    <g stroke="#b48a3c" stroke-width="1.5">
+      <path d="M28 34v12m35-29v10m94-10v13m35 4v15"/>
+      <circle cx="28" cy="52" r="6" fill="#c6414a"/><circle cx="63" cy="33" r="5" fill="#e7b94f"/>
+      <circle cx="157" cy="36" r="5" fill="#9b6ad7"/><circle cx="192" cy="55" r="6" fill="#e7b94f"/>
+    </g>
+  </svg>
+</span>
+<span class="tc-logo-snow" aria-hidden="true">
+  {% include 'partials/season_snowflake.html' with snow_class="tc-snow-one" %}
+  {% include 'partials/season_snowflake.html' with snow_class="tc-snow-two" %}
+</span>
+{% endif %}

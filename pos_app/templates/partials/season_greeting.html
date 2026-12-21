@@ -1,8 +1,13 @@
 {% load i18n %}
 {% if season_greeting_enabled %}
 <div class="tc-season tc-season--{{ season_variant|default:'banner' }}">
-  <span class="tc-season-spark" aria-hidden="true">✦</span>
-  <span>{% trans "Merry Christmas and Happy New Year" %}</span>
-  <span class="tc-season-spark" aria-hidden="true">✧</span>
+  <span class="tc-season-tree tc-season-tree--left" aria-hidden="true">{% include 'partials/season_tree.html' %}</span>
+  <span class="tc-season-text">{% trans "Merry Christmas and Happy New Year" %}</span>
+  <span class="tc-season-tree tc-season-tree--right" aria-hidden="true">{% include 'partials/season_tree.html' %}</span>
+  <span class="tc-season-flurries" aria-hidden="true">
+    {% include 'partials/season_snowflake.html' with snow_class="tc-snow-one" %}
+    {% include 'partials/season_snowflake.html' with snow_class="tc-snow-two" %}
+    {% include 'partials/season_snowflake.html' with snow_class="tc-snow-three" %}
+  </span>
 </div>
 {% endif %}

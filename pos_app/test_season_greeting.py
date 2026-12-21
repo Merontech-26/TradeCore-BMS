@@ -38,3 +38,13 @@ class SeasonGreetingTests(SimpleTestCase):
         self.assertFalse(self.flags(date(2026, 12, 21))["season_greeting_enabled"])
         html = render_to_string("partials/season_greeting.html", {"season_greeting_enabled": False})
         self.assertNotIn("tc-season", html)
+
+    def test_decorations_follow_season_flag(self):
+        context = {"season_greeting_enabled": True}
+        greeting = render_to_string("partials/season_greeting.html", context)
+        logo = render_to_string("partials/season_logo_decoration.html", context)
+        self.assertIn("tc-festive-tree", greeting)
+        self.assertIn("tc-festive-snow", greeting)
+        self.assertIn("tc-season-garland", logo)
+        context["season_greeting_enabled"] = False
+        self.assertNotIn("tc-season-garland", render_to_string("partials/season_logo_decoration.html", context))

@@ -1,0 +1,108 @@
+/* Free-standing seasonal decorations. No background or enclosing bar. */
+.tc-season {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(.3rem, 1.2vw, .85rem);
+  width: fit-content;
+  max-width: 100%;
+  padding: .35rem .65rem;
+  color: #582183;
+  text-align: center;
+  isolation: isolate;
+  pointer-events: none;
+}
+.tc-season-text {
+  position: relative;
+  z-index: 1;
+  font-size: clamp(.83rem, 1.6vw, 1.15rem);
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: .015em;
+  text-shadow: 0 1px 0 #fff, 0 2px 5px #c796475c, 0 4px 11px #54207c35;
+}
+.tc-season-tree {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  width: clamp(28px, 5vw, 47px);
+  filter: drop-shadow(0 4px 3px #244b3e55);
+  transform-origin: 50% 95%;
+  animation: tc-tree-sway 4.2s ease-in-out infinite;
+}
+.tc-season-tree--right { animation-delay: -2.1s; }
+.tc-festive-tree { display: block; width: 100%; height: auto; }
+.tc-season-flurries, .tc-logo-snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.tc-festive-snow {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  color: #79b5d5;
+  filter: drop-shadow(0 1px 2px #3f799b66);
+  opacity: 0;
+  animation: tc-snow-pop 3.4s ease-in-out infinite;
+}
+.tc-snow-one { top: -10%; left: 13%; --drift: 12px; animation-delay: -.4s; }
+.tc-snow-two { top: 68%; left: 83%; --drift: -11px; animation-delay: -1.8s; }
+.tc-snow-three { top: 4%; left: 78%; --drift: 9px; animation-delay: -2.6s; }
+.tc-season--banner { margin: 0 0 1rem; }
+.tc-season--login { margin: .8rem auto 0; }
+.tc-season--splash { margin: .65rem auto 0; }
+.tc-season--search { margin: .5rem 1rem; }
+.tc-season--search .tc-season-text, .tc-season--splash .tc-season-text { font-size: .85rem; }
+.tc-season--search .tc-season-tree, .tc-season--splash .tc-season-tree { width: 29px; }
+.dark .tc-season-text, [data-theme="olive-dark"] .tc-season-text {
+  color: #ffe2a0;
+  text-shadow: 0 2px 5px #180f25, 0 0 12px #bc8b4670;
+}
+.tc-season-logo {
+  display: inline-block;
+  position: relative;
+  line-height: 0;
+  isolation: isolate;
+}
+.tc-season-garland {
+  position: absolute;
+  z-index: 2;
+  top: -22%;
+  left: -23%;
+  width: 146%;
+  line-height: 0;
+  pointer-events: none;
+  transform-origin: 50% 30%;
+  filter: drop-shadow(0 3px 3px #29432d55);
+  animation: tc-garland-sway 4s ease-in-out infinite;
+}
+.tc-season-garland svg { width: 100%; height: auto; }
+.tc-logo-snow { inset: -18% -25% 15%; }
+.tc-logo-snow .tc-snow-one { left: 1%; top: 35%; }
+.tc-logo-snow .tc-snow-two { left: 93%; top: 10%; }
+@keyframes tc-tree-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+@keyframes tc-garland-sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+@keyframes tc-snow-pop {
+  0%, 12% { opacity: 0; transform: translate(0, 5px) scale(.25) rotate(0); }
+  28% { opacity: .9; transform: translate(0, 0) scale(1.15) rotate(25deg); }
+  65% { opacity: .75; }
+  90%, 100% { opacity: 0; transform: translate(var(--drift, 10px), -17px) scale(.65) rotate(85deg); }
+}
+@media (max-width: 480px) {
+  .tc-season { gap: .3rem; padding: .3rem; }
+  .tc-season--search { margin: .4rem .6rem; }
+  .tc-festive-snow { width: 10px; height: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-season-tree, .tc-season-garland, .tc-festive-snow { animation: none; }
+  .tc-festive-snow { opacity: .7; }
+}
