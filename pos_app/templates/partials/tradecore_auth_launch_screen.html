@@ -1,9 +1,7 @@
 {% load static %}
 <div id="tradecoreAuthLaunchScreen" aria-hidden="false" role="presentation">
     <div class="tradecore-auth-launch-content">
-        {% if season_greeting_enabled %}<div class="tc-season-logo">{% endif %}
         <img class="tradecore-auth-launch-icon" src="{% static 'tradecore-icon-512.png' %}" alt="" width="144" height="144" fetchpriority="high">
-        {% if season_greeting_enabled %}{% include 'partials/season_logo_decoration.html' %}</div>{% endif %}
         <div class="tradecore-auth-launch-wordmark">TradeCore</div>
         {% include 'partials/season_greeting.html' with season_variant="splash" %}
         <div class="tradecore-auth-launch-indicator" aria-hidden="true"><span></span><span></span><span></span></div>

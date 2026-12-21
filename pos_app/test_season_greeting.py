@@ -39,12 +39,14 @@ class SeasonGreetingTests(SimpleTestCase):
         html = render_to_string("partials/season_greeting.html", {"season_greeting_enabled": False})
         self.assertNotIn("tc-season", html)
 
-    def test_decorations_follow_season_flag(self):
+    def test_snowfall_and_loading_follow_season_flag(self):
         context = {"season_greeting_enabled": True}
         greeting = render_to_string("partials/season_greeting.html", context)
-        logo = render_to_string("partials/season_logo_decoration.html", context)
+        snowfall = render_to_string("partials/season_snowfall.html", context)
+        loading = render_to_string("partials/tradecore_auth_launch_screen.html", context)
         self.assertIn("tc-festive-tree", greeting)
-        self.assertIn("tc-festive-snow", greeting)
-        self.assertIn("tc-season-garland", logo)
+        self.assertIn("tc-falling-flake", snowfall)
+        self.assertIn("tc-snow-impact", snowfall)
+        self.assertNotIn("tc-season-garland", loading)
         context["season_greeting_enabled"] = False
-        self.assertNotIn("tc-season-garland", render_to_string("partials/season_logo_decoration.html", context))
+        self.assertNotIn("tc-snowfall", render_to_string("partials/season_snowfall.html", context))

@@ -24,7 +24,7 @@
         })();
     </script>
     {% include 'partials/tradecore_auth_launch_head.html' %}
-    <link rel="stylesheet" href="{% static 'tradecore_festive.css' %}">
+    <link rel="stylesheet" href="{% static 'tradecore_snowfall.css' %}">
     <title>TradeCore BMS | {% trans 'Secure Login' %}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -343,6 +343,7 @@ body > .bg-white.rounded-\[28px\] .bg-white {
 </style>
 </head>
 <body class="bg-white min-h-screen flex flex-col items-center justify-center p-4">
+{% include 'partials/season_snowfall.html' %}
     {% include 'partials/tradecore_auth_launch_screen.html' %}
 
     <div id="tradecoreLoginLanguageSwitcher" class="notranslate" translate="no">
