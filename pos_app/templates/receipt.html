@@ -557,7 +557,7 @@
         <input id="customThermalWidth" type="number" min="48" max="112" step="1" value="58" aria-label="{% trans 'Thermal roll width in millimetres' %}" style="display:none;width:54px;border:1px solid #e5e7eb;border-radius:8px;padding:4px 5px;background:#fff;color:#111827;font:inherit">
       </label>
 
-      <button type="button" class="receipt-action print" id="printReceiptButton" onclick="openReceiptPrintOptions()">
+      <button type="button" class="receipt-action print" id="receiptPrintAction">
         <svg class="inline h-4 w-4 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#tc-icon-printer"></use></svg> {% trans "Print Receipt" %}
       </button>
 
@@ -578,11 +578,11 @@
 
       <button
         type="button"
-        id="whatsappReceiptButton"
+        id="receiptWhatsAppAction"
         class="receipt-action whatsapp"
-        data-phone="{{ customer_phone|escapejs }}"
-        data-message="{{ whatsapp_message|escapejs }}"
-        onclick="tumaReceiptWhatsApp(this)"
+        data-phone="{{ customer_phone }}"
+        data-phone-prompt="{% trans 'Enter the customer WhatsApp number (for example 0712345678):' %}"
+        data-phone-error="{% trans 'Namba ya WhatsApp ya mteja si sahihi.' %}"
       >
         <svg class="inline h-4 w-4 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#tc-icon-message-circle"></use></svg> {% trans "WhatsApp" %}
       </button>
@@ -793,6 +793,8 @@
 </div>
 {% endif %}
 
+{{ whatsapp_message|json_script:"receiptWhatsAppMessage" }}
+
 <script>
 
   /* =========================================================
@@ -871,46 +873,71 @@
 
   function openReceiptPrintOptions(){
     const options = window.TradeCorePrintOptions;
-    if (!options) return printReceipt();
+    if(!options) return printReceipt();
     const selector = document.getElementById('printSizeSelect');
     const selectedSize = selector?.selectedOptions?.[0]?.textContent || selector?.value || '';
-    try {
-      options.open({
-        title: options.text('receiptTitle', 'Receipt print options'),
-        description: options.text('receiptDescription', 'Choose whether to print the selected receipt size or download a PDF.'),
-        actions: [
-          {
-            label: options.text('receiptPrint', 'Print receipt'),
-            detail: `${options.text('receiptSize', 'Selected receipt size')}: ${selectedSize}`,
-            run: () => printReceipt()
-          },
-          {
-            label: options.text('receiptPdf', 'Download receipt PDF'),
-            run: () => {
-              const link = document.getElementById('downloadReceiptButton');
-              if (link?.href) window.location.assign(link.href);
-            }
-          }
-        ]
-      });
-    } catch (error) {
-      printReceipt();
-    }
+    options.open({
+      title: options.text('receiptTitle', 'Receipt print options'),
+      description: options.text('receiptDescription', 'Choose whether to print the selected receipt size or download a PDF.'),
+      actions: [
+        {
+          label: options.text('receiptPrint', 'Print receipt'),
+          detail: options.text('receiptSize', 'Selected receipt size') + ': ' + selectedSize,
+          run: printReceipt
+        },
+        {
+          label: options.text('receiptPdf', 'Download receipt PDF'),
+          run: () => document.getElementById('downloadReceiptButton')?.click()
+        }
+      ]
+    });
   }
 
   function printReceipt(){
-    const link = document.getElementById('downloadReceiptButton');
-    if(!link?.href){
-      alert('{% trans "Receipt PDF is unavailable." %}');
-      return;
-    }
-    const pdfUrl = new URL(link.href, window.location.href);
-    pdfUrl.searchParams.set('inline', '1');
-    const printWindow = window.open(pdfUrl.toString(), '_blank');
-    if(printWindow){
-      printWindow.opener = null;
-    }else{
-      window.location.assign(pdfUrl.toString());
+    const paper = document.querySelector('.receipt-paper');
+    if(!paper) return;
+    const size = document.getElementById('printSizeSelect')?.value || '80mm';
+    const custom = document.getElementById('customThermalWidth');
+    const width = size === 'A4' ? 210 : size === '58mm' ? 58 :
+      size === 'custom' ? Math.min(112, Math.max(48, Number(custom?.value) || 58)) : 80;
+    document.getElementById('tradecoreReceiptPrintArea')?.remove();
+    document.getElementById('tradecoreReceiptPrintStyle')?.remove();
+    const area = document.createElement('div');
+    area.id = 'tradecoreReceiptPrintArea';
+    area.appendChild(paper.cloneNode(true));
+    const style = document.createElement('style');
+    style.id = 'tradecoreReceiptPrintStyle';
+    style.textContent = `
+      #tradecoreReceiptPrintArea { display:none; }
+      @media print {
+        @page { size: ${size === 'A4' ? 'A4 portrait' : width + 'mm ' + Math.max(150, Math.ceil(paper.scrollHeight * 25.4 / 96 + 12)) + 'mm'}; margin:0; }
+        html, body { margin:0!important; padding:0!important; background:white!important; }
+        body > :not(#tradecoreReceiptPrintArea) { display:none!important; }
+        #tradecoreReceiptPrintArea { display:block!important; width:${width}mm; }
+        #tradecoreReceiptPrintArea .receipt-paper {
+          display:block!important; box-sizing:border-box!important;
+          width:${width}mm!important; max-width:none!important; margin:0!important;
+          padding:${size === 'A4' ? 10 : 3}mm!important;
+          border:0!important; border-radius:0!important; box-shadow:none!important;
+          background:white!important; color:#111827!important;
+        }
+      }`;
+    document.body.appendChild(style);
+    document.body.appendChild(area);
+    const cleanup = () => { area.remove(); style.remove(); };
+    window.addEventListener('afterprint', cleanup, {once:true});
+    try {
+      const print = window.__tradeCoreNativePrint || window.print;
+      if(typeof print !== 'function') throw new Error('Printing unavailable');
+      print.call(window);
+    } catch(error) {
+      cleanup();
+      const link = document.getElementById('downloadReceiptButton');
+      if(link) {
+        const url = new URL(link.href, window.location.href);
+        url.searchParams.set('inline', '1');
+        window.location.assign(url.toString());
+      }
     }
   }
 
@@ -932,32 +959,41 @@
   });
 
   function tumaReceiptWhatsApp(button){
-    const message = button.dataset.message || '';
-    let phone = (button.dataset.phone || '').replace(/\D/g, '');
-
+    let message = '';
+    try {
+      message = JSON.parse(document.getElementById('receiptWhatsAppMessage')?.textContent || '""');
+    } catch(error) { return; }
+    const normalize = value => {
+      let phone = (value || '').replace(/\D/g, '');
+      if(phone.startsWith('00')) phone = phone.slice(2);
+      if(phone.startsWith('0')) phone = '255' + phone.slice(1);
+      else if(/^[67]\d{8}$/.test(phone)) phone = '255' + phone;
+      return /^[1-9]\d{7,14}$/.test(phone) ? phone : '';
+    };
+    let phone = normalize(button.dataset.phone);
     if(!phone){
-      phone = prompt('{% trans "Weka namba ya WhatsApp ya mteja (mf. 0712345678):" %}') || '';
-      phone = phone.replace(/\D/g, '');
+      const entered = window.prompt(button.dataset.phonePrompt);
+      if(entered === null) return;
+      phone = normalize(entered);
+      if(!phone){ window.alert(button.dataset.phoneError); return; }
     }
-
-    if(phone.startsWith('0')) phone = '255' + phone.slice(1);
-    else if(phone.startsWith('7')) phone = '255' + phone;
-
-    if(!phone){
-      alert('{% trans "Namba ya WhatsApp haijawekwa." %}');
+    const url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message);
+    if(window.innerWidth <= 768 || /Android|webOS|iPhone|iPad|iPod/i.test(navigator.userAgent)){
+      window.location.assign(url);
       return;
     }
-
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-    
-    // Kuzuia Pop-up blockers: Simu inatumia direct redirect, PC inatumia tab mpya
-    if (window.innerWidth <= 768 || /Android|webOS|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-        window.location.href = url;
+    let opened = null;
+    try { opened = window.open(url, '_blank'); } catch(error) {}
+    if(opened) {
+      try { opened.opener = null; } catch(error) {}
     } else {
-        const opened = window.open(url, '_blank', 'noopener,noreferrer');
-        if (!opened) window.location.assign(url);
+      window.location.assign(url);
     }
   }
+
+  document.getElementById('receiptPrintAction')?.addEventListener('click', openReceiptPrintOptions);
+  const receiptWhatsAppAction = document.getElementById('receiptWhatsAppAction');
+  receiptWhatsAppAction?.addEventListener('click', () => tumaReceiptWhatsApp(receiptWhatsAppAction));
 </script>
 
 {% endblock %}
