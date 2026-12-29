@@ -21,3 +21,11 @@ class PwaLaunchTests(TestCase):
         response = self.client.get("/dashboard/", follow=True)
         self.assertNotIn(response.status_code, (404, 500))
         self.assertEqual(response.redirect_chain[0][0], reverse("dashboard"))
+
+    def test_collected_manifest_matches_source(self):
+        import gzip
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "pos_app/static/manifest.webmanifest").read_bytes()
+        collected = root / "staticfiles/manifest.webmanifest"
+        self.assertEqual(collected.read_bytes(), source)
+        self.assertEqual(gzip.decompress(collected.with_suffix(".webmanifest.gz").read_bytes()), source)
