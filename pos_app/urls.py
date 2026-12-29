@@ -1,4 +1,5 @@
 from django.urls import path, reverse_lazy
+from django.views.generic import RedirectView
 from django.views.decorators.cache import never_cache
 from django.views.i18n import JavaScriptCatalog
 from . import views
@@ -23,6 +24,8 @@ urlpatterns = [
     path("demo/start/", views.quick_demo_start, name="quick_demo_start"),
     path("demo/feedback/", views.submit_demo_feedback, name="submit_demo_feedback"),
     path('', views.dashboard, name='dashboard'),
+    # Installed versions may still launch the former manifest start URL.
+    path('dashboard/', RedirectView.as_view(pattern_name='dashboard', permanent=False, query_string=True), name='pwa_dashboard_legacy'),
     path('login/', views.login_view, name='login'),
     path('register/', views.register_view, name='register'),
     path('logout/', views.logout_view, name='logout'),

@@ -4,7 +4,7 @@
   "short_name": "TradeCore",
   "description": "Mfumo wa kusimamia biashara, mauzo, stoo, ripoti na wateja.",
   "lang": "sw-TZ",
-  "start_url": "/dashboard/",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "display_override": [
